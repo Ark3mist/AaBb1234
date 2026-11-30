@@ -1198,7 +1198,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-34";
+  const APP_VERSION = "1-11-35";
   $("verTxt").textContent = APP_VERSION;
   // Updates: version.json (never cached) says what is live. A newer version is applied automatically
   // when the app opens or comes back to the front; mid-use it shows "Update available" and applies on tap.
@@ -2015,8 +2015,9 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   if (edpq.a || edpq.b) { edpq.apts = [edpq.a, edpq.b].filter(Boolean); delete edpq.a; delete edpq.b; }   // earlier two-box version
   let mapGeo = null;                                  // set by drawMap, for turning a tap into a position
   const qList = () => edpq.apts.map(airport).filter(Boolean);
-  const qAll = (L) => { const o = []; for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) o.push([L[i], L[j]]); return o; };
-  /** For every pair, every point where the route is equally far from both: ring radius = that distance. */
+  // pairs in the order the airports were added: 1-2, 2-3, 3-4 ...
+  const qAll = (L) => { const o = []; for (let i = 0; i + 1 < L.length; i++) o.push([L[i], L[i + 1]]); return o; };
+  /** For each neighbouring pair (1-2, 2-3 ...), every point where the route is equally far from both: ring radius = that distance. */
   const qEdps = (L) => { const o = []; qAll(L).forEach(([A, B]) => { const q = CRZ.edpBetween(route, A, B); if (!q.error) q.onRoute.forEach((x) => o.push({ A, B, r: x.distA, p: x.p, s: x.s, leg: x.leg, d: q.d })); }); return o; };
   function renderEdpq() {
     const L = qList();
@@ -2026,7 +2027,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     $("qPick").textContent = edpq.pick ? "Tapping: tap airports (tap again to stop)" : "Tap airports on the map";
     $("map").parentElement.classList.toggle("picking", !!edpq.pick);
     const o = $("qOut");
-    if (L.length < 2) { o.innerHTML = `<div class="hint">Add two or more airports: type a code and press Enter, or turn on <b>Tap airports on the map</b>. A ring is drawn round each, as big as the distance to their EDP on your route.</div>`; return; }
+    if (L.length < 2) { o.innerHTML = `<div class="hint">Add two or more airports: type a code and press Enter, or turn on <b>Tap airports on the map</b>. A ring is drawn round each, as big as the distance to their EDP on your route. The pairs follow the order you add them: 1–2, then 2–3, then 3–4.</div>`; return; }
     const leg = (l) => (l && l.before && l.after ? `${esc(l.before.name)} – ${esc(l.after.name)}` : "");
     const rows = qAll(L).map(([A, B]) => {
       const q = CRZ.edpBetween(route, A, B);
@@ -2035,7 +2036,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       return q.onRoute.map((x) => `<tr><td><b>${esc(A.id)}–${esc(B.id)}</b></td><td class="mono"><b>${nm(x.distA)}</b></td><td class="mono">${CRZ.fmtLatLon(x.p)}<div class="s">${leg(x.leg)}</div></td><td class="mono">${nm(x.s)}</td></tr>`).join("");
     }).join("");
     o.innerHTML = `<div class="tablewrap"><table class="qt2"><thead><tr><th>Pair</th><th>Equal distance</th><th>EDP on route</th><th>Along route</th></tr></thead><tbody>${rows}</tbody></table></div>` +
-      `<div class="hint">Equal distance is how far the EDP is from each airport. Each ring is that size, so the two rings meet at the EDP on the route. Still-air distances, WGS84. Equal distance is not equal time: with wind the equal-time point moves into the wind.</div>`;
+      `<div class="hint">Pairs follow the order added (1–2, 2–3, 3–4 ...). Equal distance is how far the EDP is from each airport. Each ring is that size, so the two rings meet at the EDP on the route. Still-air distances, WGS84. Equal distance is not equal time: with wind the equal-time point moves into the wind.</div>`;
   }
   const saveQ = () => store.set("crz.edpq", edpq);
   $("edpq").open = !!edpq.open;   // restore once; after that the user opens and closes it
