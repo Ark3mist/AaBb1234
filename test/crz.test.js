@@ -212,3 +212,16 @@ test("edpBetween: direct halfway point and equal-distance points on the route, a
   assert.ok(C.edpBetween(route, VCBI, VCBI).error);
   assert.deepEqual(C.edpBetween(null, VCBI, VTSP).onRoute, []);       // no route: direct answer only
 });
+
+test("ringPair: two rings of the same radius cross at two points equally far from both airports", () => {
+  const A = { lat: 12.99, lon: 80.1693 }, B = { lat: 3.1, lon: 101.7 };
+  const q = C.ringPair(A, B, 900);
+  assert.equal(q.cross, true); assert.equal(q.pts.length, 2);
+  near(q.half, C.dist(A, B) / 2, 1e-9);
+  for (const p of q.pts) { near(C.dist(p, A), 900, 0.01); near(C.dist(p, B), 900, 0.01); }
+  assert.ok(C.dist(q.pts[0], q.pts[1]) > 500);
+  const no = C.ringPair(A, B, q.half - 1);                      // too small: the rings never meet
+  assert.equal(no.cross, false); assert.deepEqual(no.pts, []); near(no.minR, q.half, 1e-9);
+  assert.equal(C.ringPair(A, B, q.half).cross, false);          // exactly half: they only touch
+  assert.ok(C.ringPair(A, A, 100).error);
+});
