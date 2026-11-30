@@ -235,14 +235,7 @@ td>.cond:first-child{margin-left:0}
 #estDet>summary{font-size:14px;font-weight:700;color:var(--accent);padding:2px 0}
 /* saved diversion routings */
 textarea{resize:vertical;line-height:1.4}
-.rtlist{display:grid;gap:8px;margin-top:8px}
-.rtitem{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--soft)}
-.rtitem .rt1{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;justify-content:space-between}
-.rtitem b{font-size:14px}
-.rtitem .rt2{font-size:12px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px;max-height:4.2em;overflow:hidden}
-.rtitem .rtbtn{display:flex;gap:10px;margin-top:6px}
-.rtitem .rtbtn button{padding:6px 12px;font-size:13px;font-weight:700}
-.rtitem .rtbtn .ld{color:var(--act-ink);background:var(--act-bg);border-color:var(--act-bd)}
+.rtbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
 /* EDP between any two airports */
 .edpq{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
 .edpq summary{font-size:13px;font-weight:700;color:var(--h-ink);padding:2px 0}
@@ -596,11 +589,12 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       <label class="chk"><input type="checkbox" data-p="bStr"> Strategy decided</label>
       <label class="chk"><input type="checkbox" data-p="bMal"> Malfunctions discussed: engine failure or fire, rapid decompression, smoke, fumes or fire without loss of thrust</label>
       <h4 class="qh">Diversion routing note</h4>
+      <label for="rtSel">Saved routings</label>
+      <div class="rtbar"><select id="rtSel" aria-label="Saved routings"></select><button type="button" id="rtDel" class="link danger" hidden>Delete</button></div>
       <label for="bNote">Routing for this flight (airways, direct-tos, MEA, altitude)</label>
       <textarea id="bNote" data-p="bNote" rows="4" class="mono" autocomplete="off" spellcheck="false" placeholder="Eng out after ETP: 90° right, offset, M635 to WSSS, direct to ..."></textarea>
       <div class="inbtn" style="margin-top:8px"><input id="rtName" class="mono" autocomplete="off" spellcheck="false" placeholder="Name, e.g. WMKK-YPPH night"><button type="button" id="rtSave">Save</button></div>
-      <div class="hint">Saves this note with the briefing script fields below (airports, turns, strategy, airways, MEA). It stays after you clear the sheet, so you can load it on a later flight. Same name = update.</div>
-      <div id="rtList" class="rtlist"></div>
+      <div class="hint">Saves this note with the briefing script fields below (airports, turns, strategy, airways, MEA). It stays after you clear the sheet, so you can select it from the menu on a later flight. Same name = update.</div>
       <h4 class="qh">Fill in the script</h4>
       <div class="r2">
         <div><label for="bFrom">From</label><input id="bFrom" data-p="bFrom" class="mono" autocomplete="off" placeholder="WMKK"></div>
@@ -1203,7 +1197,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-38";
+  const APP_VERSION = "1-11-39";
   $("verTxt").textContent = APP_VERSION;
   // Updates: version.json (never cached) says what is live. A newer version is applied automatically
   // when the app opens or comes back to the front; mid-use it shows "Update available" and applies on tap.
@@ -1300,7 +1294,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     store.set(KEY, P); render();
   }));
   $("pNowBtn").addEventListener("click", () => { const d = new Date(); P.now = hhmm(d.getUTCHours() * 60 + d.getUTCMinutes()); store.set(KEY, P); load(); render(); });
-  $("pClear").addEventListener("click", () => { if (!confirm("Clear the whole EDTO worksheet?")) return; P = {}; store.set(KEY, P); load(); render(); });
+  $("pClear").addEventListener("click", () => { if (!confirm("Clear the whole EDTO worksheet?")) return; P = {}; store.set(KEY, P); load(); render(); $("rtName").value = ""; renderRts(""); });
   document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", async () => {
     const t = $(b.dataset.copy).innerText.trim();
     try { await navigator.clipboard.writeText(t); b.textContent = "Copied"; }
@@ -1375,24 +1369,50 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   const RKEY = "edto.routes";
   const BF = [...els].map((e) => e.dataset.p).filter((k, i) => /^b[A-Z]/.test(k) && [...els][i].type !== "checkbox");   // briefing text fields, incl. bNote
   const rts = () => { const v = store.get(RKEY); return Array.isArray(v) ? v : []; };
-  function renderRts(){
-    const L = rts();
-    $("rtList").innerHTML = L.length ? L.map((r, i) => `<div class="rtitem"><div class="rt1"><b>${esc(r.name)}</b><span class="s">${esc(r.date || "")}</span></div>` +
-      `<div class="rt2">${esc(r.note || (r.f && [r.f.bFrom, r.f.bTo].filter(Boolean).join(" → ")) || "")}</div>` +
-      `<div class="rtbtn"><button type="button" class="ld" data-ld="${i}">Load</button><button type="button" class="link danger" data-del="${i}">Delete</button></div></div>`).join("")
-      : `<div class="hint">No saved routings yet.</div>`;
-    $("rtList").querySelectorAll("[data-ld]").forEach((b) => b.addEventListener("click", () => {
-      const r = rts()[+b.dataset.ld]; if (!r) return;
-      const has = BF.some((k) => P[k]);
-      if (has && !confirm("Replace the routing note and briefing script fields with \"" + r.name + "\"?")) return;
-      BF.forEach((k) => { P[k] = (r.f && r.f[k]) ?? ""; });
-      store.set(KEY, P); load(); render(); $("rtName").value = r.name;
-    }));
-    $("rtList").querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => {
-      const L2 = rts(), r = L2[+b.dataset.del]; if (!r || !confirm("Delete saved routing \"" + r.name + "\"?")) return;
-      L2.splice(+b.dataset.del, 1); store.set(RKEY, L2); renderRts();
-    }));
+  let curRt = "";
+  function renderRts(selName){
+    if (selName !== undefined) curRt = selName;
+    const L = rts(), sel = $("rtSel");
+    if (!L.length) {
+      curRt = "";
+      sel.innerHTML = `<option value="">No saved routings yet</option>`;
+      sel.disabled = true;
+      $("rtDel").hidden = true;
+      return;
+    }
+    const idx = curRt ? L.findIndex((r) => r.name.toLowerCase() === curRt.toLowerCase()) : -1;
+    if (idx < 0) curRt = "";
+    sel.disabled = false;
+    sel.innerHTML = `<option value="">Select a saved routing (${L.length})…</option>` +
+      L.map((r, i) => {
+        const sub = [r.f && [r.f.bFrom, r.f.bTo].filter(Boolean).join("→"), r.date].filter(Boolean).join(" · ");
+        return `<option value="${i}"${i === idx ? " selected" : ""}>${esc(r.name)}${sub ? " — " + esc(sub) : ""}</option>`;
+      }).join("");
+    $("rtDel").hidden = idx < 0;
   }
+  $("rtSel").addEventListener("change", () => {
+    const v = $("rtSel").value;
+    if (v === "") { curRt = ""; $("rtDel").hidden = true; return; }
+    const r = rts()[+v];
+    if (!r) { renderRts(""); return; }
+    const changed = BF.some((k) => P[k] && P[k] !== ((r.f && r.f[k]) ?? ""));
+    if (changed && !confirm("Replace the routing note and briefing script fields with \"" + r.name + "\"?")) {
+      renderRts();
+      return;
+    }
+    BF.forEach((k) => { P[k] = (r.f && r.f[k]) ?? ""; });
+    store.set(KEY, P); load(); render();
+    $("rtName").value = r.name;
+    renderRts(r.name);
+    $("bNote").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
+  $("rtDel").addEventListener("click", () => {
+    const v = $("rtSel").value, L = rts(), r = v !== "" ? L[+v] : null;
+    if (!r || !confirm("Delete saved routing \"" + r.name + "\"?")) return;
+    L.splice(+v, 1); store.set(RKEY, L);
+    if ($("rtName").value.toLowerCase() === r.name.toLowerCase()) $("rtName").value = "";
+    renderRts("");
+  });
   $("rtSave").addEventListener("click", () => {
     const f = {}; BF.forEach((k) => { if (P[k]) f[k] = P[k]; });
     if (!P.bNote && !Object.keys(f).length) { alert("Write the routing note first."); $("bNote").focus(); return; }
@@ -1400,7 +1420,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     const d = new Date(), date = d.getUTCDate() + " " + ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getUTCMonth()] + " " + d.getUTCFullYear();
     const L = rts(), i = L.findIndex((r) => r.name.toLowerCase() === name.toLowerCase()), item = { name, date, note: P.bNote || "", f };
     if (i >= 0) L[i] = item; else L.unshift(item);
-    store.set(RKEY, L.slice(0, 50)); $("rtName").value = name; renderRts();
+    store.set(RKEY, L.slice(0, 50)); $("rtName").value = name; renderRts(name);
   });
   renderRts();
 })();
