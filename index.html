@@ -231,6 +231,8 @@ td>.cond:first-child{margin-left:0}
 .wxok,.wxbad{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-top:2px}.wxok{color:var(--accent)} .wxbad{color:var(--err)}
 .wxv span{display:inline-block;width:3.2em;font-size:11px;color:var(--muted)}
 .condnote{margin-top:10px;font-size:11px;line-height:1.45;opacity:.4}
+/* step 8: estimate dropdown */
+#estDet>summary{font-size:14px;font-weight:700;color:var(--accent);padding:2px 0}
 /* saved diversion routings */
 textarea{resize:vertical;line-height:1.4}
 .rtlist{display:grid;gap:8px;margin-top:8px}
@@ -330,8 +332,11 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       </details>
     </section>
 
-    <section id="wxSec" hidden>
-      <h2><span class="t">Weather suitability period</span> <span class="src">ENRTE ALTNS</span></h2>
+    <section id="edtoPtSec" hidden>
+      <h2><span class="t">OFP EDTO (plan)</span> <span class="src">EDTO INFORMATION</span></h2>
+      <div class="tablewrap"><table id="edtoPtTbl"></table></div>
+      <div class="hint" id="edtoPtHint"></div>
+      <h4 class="qh">Weather suitability period <span class="src" style="margin-left:6px">ENRTE ALTNS</span></h4>
       <div id="wxBox"></div>
     </section>
 
@@ -343,12 +348,6 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       </div>
       <div id="renOut"></div>
       <div class="condnote" id="condNote"></div>
-    </section>
-
-    <section id="edtoPtSec" hidden>
-      <h2><span class="t">EDTO points in the OFP</span> <span class="src">EDTO INFORMATION</span></h2>
-      <div class="tablewrap"><table id="edtoPtTbl"></table></div>
-      <div class="hint" id="edtoPtHint"></div>
     </section>
 
     <section id="wpSec" hidden>
@@ -1204,7 +1203,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-37";
+  const APP_VERSION = "1-11-38";
   $("verTxt").textContent = APP_VERSION;
   // Updates: version.json (never cached) says what is live. A newer version is applied automatically
   // when the app opens or comes back to the front; mid-use it shows "Update available" and applies on tap.
@@ -1578,7 +1577,6 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     $("fpEmpty").hidden = has; $("fpBody").hidden = !has; $("ofpClear").hidden = !has;
     $("pairBox").hidden = has && !manual;
     ["mapSec", "renSec", "edtoPtSec", "wpSec"].forEach((id) => { $(id).hidden = !has; });
-    if (!has) $("wxSec").hidden = true;
     if (!has) return;
     const o = ofp, dep = airport(o.depIcao), dst = airport(o.destIcao), e = o.edto || {};
     if (manual) {
@@ -1626,7 +1624,6 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     }
     // weather suitability periods
     const wx = e.wx;
-    $("wxSec").hidden = !pts.length;
     if (pts.length) {
       const ceil = (v) => (v >= 9999 ? "none" : v.toLocaleString("en-US") + " ft"), vis = (v) => (v >= 9999 ? "10 km+" : v.toLocaleString("en-US") + " m");
       const tt = (m) => pad(Math.floor(m / 60)) + ":" + pad(m % 60);
@@ -1733,6 +1730,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     } else calc.noSegment = true;
   }
 
+  let estOpen = false;                                // step 8 dropdown stays as the user left it
   function renderRen() {
     if (!ofp) return;
     const sp = (ofp.edto && ofp.edto.speeds && ofp.edto.speeds.length) ? ofp.edto.speeds.map((x) => x.code) : ["DC", "DX", "1X"];
@@ -1799,17 +1797,18 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       </ul>
       <div class="r2"><div><label for="eta1">FMC ETA ${esc(a1.id)}</label><input id="eta1" class="mono" inputmode="numeric" maxlength="5" placeholder="HHMM" value="${esc(ren.eta1 || "")}"></div><div><label for="eta2">FMC ETA ${esc(a2.id)}</label><input id="eta2" class="mono" inputmode="numeric" maxlength="5" placeholder="HHMM" value="${esc(ren.eta2 || "")}"></div></div>
       <div id="etaOut"></div></div></li>`;
-    h += `<li><div>Until you have the FMC ETAs, this is the app's estimate, using one wind for both diversions:
+    h += `<li><details id="estDet"${estOpen ? " open" : ""}><summary>No ETAs from step 7? Use the app's estimate</summary><div style="margin-top:8px">Until you have the FMC ETAs, this is the app's estimate, using one wind for both diversions:
       <div class="r2"><div><label for="rPt">OFP wind at</label><select id="rPt"${ptOpts ? "" : " disabled"}>${ptOpts || "<option>no wind table</option>"}</select></div>
       <div><label for="rLvl">Case / level</label><select id="rLvl"${lvlOpts ? "" : " disabled"}>${lvlOpts || "<option>no wind table</option>"}</select></div></div>
       <div class="r2"><div><label for="rWd">Wind °T / kt</label><div class="inbtn"><input id="rWd" class="mono" inputmode="numeric" maxlength="3" value="${Number.isFinite(num(ren.windDir)) ? pad(num(ren.windDir), 3) : ""}" aria-label="Wind direction"><input id="rWs" class="mono" inputmode="numeric" maxlength="3" value="${ren.windKt ?? ""}" aria-label="Wind speed" style="width:64px"></div></div><div><label for="rTas">TAS kt</label><input id="rTas" class="mono" inputmode="numeric" maxlength="3" value="${ren.tas ?? ""}"></div></div>
       ${calc.useBasis ? `<div class="s" style="margin-top:4px">Default: the OFP's own ${esc(b.name)} case (${esc(b.cond)}: ${esc(condTxt(b.cond))}), TAS ${b.tas} kt with the planned wind component to each airport (${esc(a1.id)} ${wcTxt(b.wc1)}, ${esc(a2.id)} ${wcTxt(b.wc2)}). This is how dispatch placed the ETP. Pick a level to see the cruise case instead.</div>` : ""}
       ${calc.near ? `<div class="s" style="margin-top:4px">Every level the OFP forecasts at ${esc(calc.near.name)} is listed. Pick the one nearest the level you are actually flying; the wind, the TAS (M${ofp.mach ? ofp.mach.toFixed(2).slice(1) : ".79"} at that level's forecast temperature) and the ETP follow. For a level in between, type the wind and TAS yourself.</div>` : ""}
-      <div id="estOut"></div></div></li>`;
+      <div id="estOut"></div></div></details></li>`;
     h += `</ol>`;
     h += `<div class="note"><b>Check which wind you use.</b> The FMC ETAs are at the level and speed you are flying. The OFP's own ETP is for the critical case: one engine out and depressurised, about ${ofp.edto && ofp.edto.divTas ? ofp.edto.divTas + " kt TAS" : "310 KIAS"} near FL100, where the wind can be the opposite of the cruise wind. ${b ? "The app uses that case by default for these alternates." : "For new alternates, pick the FL100 wind above to see that case."} Cruise-wind ETAs can put the ETP tens of miles from the OFP's.</div>`;
     h += `<div class="btnrow"><button type="button" id="toCf">Check critical fuel for the ETP</button></div><div class="hint" id="toCfHint"></div>`;
     el.innerHTML = h;
+    $("estDet").addEventListener("toggle", () => { estOpen = $("estDet").open; });
 
     // live parts
     // coordinates of the new EDTO points, in route order

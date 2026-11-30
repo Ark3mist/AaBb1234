@@ -5,7 +5,7 @@
 // service worker. Install downloads every app file for that version in one go (with ?v= so no CDN or
 // browser cache can hand back an old copy) and only succeeds if all of them arrive; then it takes over
 // at once and the page reloads onto the new files. Until then the old version keeps working offline.
-const CACHE = "edto-crz-1-11-37";
+const CACHE = "edto-crz-1-11-38";
 const VERSION = CACHE.slice("edto-crz-".length);
 const FILES = ["index.html", "perf.js", "crz.js", "wmm.js", "airports.js", "world50.js", "vendor/pdfjs/pdf.min.js", "vendor/pdfjs/pdf.worker.min.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 
