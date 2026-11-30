@@ -75,7 +75,7 @@ button.link{border:0;background:none;color:var(--accent);padding:4px 0;font-size
 .seg button{border:0;border-radius:0;padding:8px 14px;background:var(--field);color:var(--muted)}
 .seg button[aria-checked=true]{background:var(--accent);color:var(--accent-ink);font-weight:700}
 .chk{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;color:var(--ink)}
-.chk input{width:20px;height:20px;accent-color:var(--accent)}
+.chk input{flex:none;width:20px;height:20px;accent-color:var(--accent)}
 .hint{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.4}
 .s{font-size:12px;color:var(--muted)}
 .nodata{border:1px solid var(--warn);border-left-width:4px;border-radius:8px;padding:8px 10px;margin-top:10px;font-size:13px}
@@ -196,8 +196,8 @@ details>summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:600
 h2>.phase{display:inline-grid;place-items:center;justify-content:center;align-content:center;flex:none;width:26px;height:26px;border-radius:7px;border:2px solid var(--accent);background:transparent;color:var(--accent);font-size:13px;font-weight:800;letter-spacing:0;margin-right:2px}
 h2:has(.phase){justify-content:flex-start}
 .pts{margin:10px 0 0;padding-left:18px;display:grid;gap:6px;font-size:14px;line-height:1.45}
-[data-view=oma] td,[data-view=oma] th{white-space:normal;vertical-align:top}
-[data-view=oma] td.mono{white-space:nowrap}
+[data-sub=oma] td,[data-sub=oma] th{white-space:normal;vertical-align:top}
+[data-sub=oma] td.mono{white-space:nowrap}
 @media (max-width:360px){.tabbar button{font-size:10px;letter-spacing:.02em}}
 .qt td,.qt th{white-space:normal;vertical-align:top}
 .qt td.mono{white-space:nowrap}
@@ -227,6 +227,28 @@ h2>.src{display:inline-block}
 /* section header band: tinted strip across the top of the card */
 section>h2:first-child{margin:-14px -14px 12px;padding:11px 14px 10px 18px;background:var(--h-bg);border-bottom:1px solid var(--h-rule);border-radius:9px 9px 0 0}
 section>h2:first-child::before{top:0;bottom:0;height:auto;border-radius:9px 0 0 0}
+/* REFS sub-tabs */
+.sub{display:grid;gap:14px}
+.sub[hidden]{display:none}
+.subbar{position:sticky;top:calc(44px + env(safe-area-inset-top));z-index:4;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.subbar button{border:0;border-radius:9px;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 4px 6px}
+.subbar button b{font-size:14px;letter-spacing:.06em}
+.subbar button small{font-size:11px;font-weight:500}
+.subbar button[aria-selected=true]{background:var(--accent);color:var(--accent-ink)}
+.subbar button[aria-selected=true] small{color:inherit;opacity:.85}
+/* PREP worksheet */
+output.ro{display:block;font-size:16px;font-weight:700;padding:7px 8px;border:1px dashed var(--line);border-radius:6px;color:var(--accent);background:var(--soft);min-height:37px}
+.patbl{margin-top:10px;overflow-x:auto}
+table.cht.pa td:first-child{white-space:normal;font-weight:600}
+table.cht.pa small{font-weight:500;color:var(--muted)}
+table.cht.pa td.mono{font-size:13px;font-weight:700}
+.msgbox{position:relative;margin-top:10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);padding:10px 64px 10px 10px}
+.msgbox pre{margin:0;font-size:14px;line-height:1.5;white-space:pre-wrap}
+.msgbox .copy{position:absolute;top:8px;right:8px;padding:5px 10px;font-size:12px;font-weight:700;color:var(--act-ink);background:var(--act-bg);border-color:var(--act-bd)}
+.brief p{margin:0 0 8px;font-size:14px;line-height:1.55}.brief p:last-child{margin:0}
+.brief b{color:var(--accent)}
+.brief .blank{color:var(--muted);letter-spacing:.05em}
+.vhead .btnrow{margin-top:4px}
 </style>
 </head>
 <body>
@@ -235,21 +257,9 @@ section>h2:first-child::before{top:0;bottom:0;height:auto;border-radius:9px 0 0 
     <h1>EDTO CRZ <span id="tabTitle" class="tabtitle"></span></h1>
     <span class="right">
       <button type="button" id="updBadge" class="updbadge" hidden>Update available</button>
-      <button type="button" id="setOpen" class="iconbtn" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </span>
   </header>
 
-  <dialog id="setDlg" class="dlg" aria-labelledby="setTitle">
-    <form method="dialog" class="dlghead"><h3 id="setTitle">Settings</h3><button class="iconbtn" aria-label="Close">✕</button></form>
-    <dl class="setlist">
-      <dt>Appearance</dt>
-      <dd><div class="seg" id="themeSeg" role="radiogroup" aria-label="Appearance"><button type="button" data-theme="device" role="radio">Device</button><button type="button" data-theme="light" role="radio">Light</button><button type="button" data-theme="dark" role="radio">Dark</button></div></dd>
-      <dt>Version</dt><dd id="verTxt" class="mono"></dd>
-      <dt>Updates</dt><dd><button type="button" id="updBtn">Check for update</button> <span id="updMsg" class="s"></span></dd>
-      <dt>Data</dt><dd class="s">B737-800 · D6-27370-8H6-MAS OI.4.6 and OI.4.7 (1 Oct 2024)<br>60 / 120 min = 420 / 820 NM · OM-A Table 8.5.6.6(1), Rev 10.3.0</dd>
-      <dt>Credits</dt><dd class="s">PDF.js (Apache 2.0) · airportsdata (MIT) · Natural Earth land outlines · World Magnetic Model 2025</dd>
-    </dl>
-  </dialog>
 
   <!-- ================= CRZ ================= -->
   <div class="view" data-view="crz" hidden>
@@ -402,8 +412,189 @@ section>h2:first-child::before{top:0;bottom:0;height:auto;border-radius:9px 0 0 
     </section>
   </div>
 
+  <!-- ================= PREP (EDTO worksheet) ================= -->
+  <div class="view" data-view="prep" hidden>
+    <header class="vhead"><div class="vt" role="heading" aria-level="2">EDTO worksheet<span class="src">Prepare for ETOPS</span></div><p class="vs">The paper sheet, in flight order. Fuel at EEP and ETP, gross weight and engine-out altitudes fill in as you type. Saved on this device until you clear it.</p>
+      <div class="btnrow"><button type="button" id="pClear" class="link danger">Clear sheet</button></div>
+    </header>
+
+    <section>
+      <h2><span class="phase">1</span><span class="t">FMC set-up</span> <span class="src">Before take-off</span></h2>
+      <label class="chk"><input type="checkbox" data-p="fmc1"> Enroute alternates on the FIX page with a 420 NM ring</label>
+      <label class="chk"><input type="checkbox" data-p="fmc2"> Winds in RTE DATA</label>
+      <label class="chk"><input type="checkbox" data-p="fmc3"> ETP on the FIX page</label>
+      <div class="hint">ETP: on LEGS, take a waypoint before or after the ETP and enter it with an along-track displacement (for example <span class="key">WPT/-25</span>), line-select it, then copy that custom waypoint to the FIX page.</div>
+    </section>
+
+    <section>
+      <h2><span class="phase">2</span><span class="t">Take-off</span></h2>
+      <div class="r2">
+        <div><label for="pToFuel">Fuel before TOGA kg</label><input id="pToFuel" data-p="toFuel" class="mono" type="number" inputmode="numeric" step="10" min="0" placeholder="15200"></div>
+        <div><label for="pToTime">Time before TOGA UTC</label><input id="pToTime" data-p="toTime" class="mono" inputmode="numeric" maxlength="5" placeholder="0215" autocomplete="off"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="phase">3</span><span class="t">Above 11,000 ft · ACARS</span> <span class="src">MISC · FREE TEXT</span></h2>
+      <div class="r3">
+        <div><label for="pAtd">ATD</label><input id="pAtd" data-p="atd" class="mono" inputmode="numeric" maxlength="5" placeholder="0218" autocomplete="off"></div>
+        <div><label for="pTow">TOW kg</label><input id="pTow" data-p="tow" class="mono" type="number" inputmode="numeric" step="10" min="0" placeholder="74300"></div>
+        <div><label for="pFob">FOB kg</label><input id="pFob" data-p="fob" class="mono" type="number" inputmode="numeric" step="10" min="0" placeholder="= before TOGA"></div>
+        <div><label for="pEep">EEP UTC</label><input id="pEep" data-p="eep" class="mono" inputmode="numeric" maxlength="5" placeholder="0340" autocomplete="off"></div>
+        <div><label for="pEtp">ETP UTC</label><input id="pEtp" data-p="etp" class="mono" inputmode="numeric" maxlength="5" placeholder="0425" autocomplete="off"></div>
+        <div><label for="pExp">EXP UTC</label><input id="pExp" data-p="exp" class="mono" inputmode="numeric" maxlength="5" placeholder="0510" autocomplete="off"></div>
+        <div><label for="pEta">ETA UTC</label><input id="pEta" data-p="eta" class="mono" inputmode="numeric" maxlength="5" placeholder="0715" autocomplete="off"></div>
+      </div>
+      <div class="hint">ATD: airborne time from ACARS. FOB: take-off fuel noted before TOGA. TOW: from the PTC. ETP: LEGS, RTE DATA. EEP and EXP: FIX page. ETA: PROGRESS page.</div>
+      <div class="msgbox"><pre id="pAcars" class="mono"></pre><button type="button" class="copy" data-copy="pAcars">Copy</button></div>
+    </section>
+
+    <section>
+      <h2><span class="phase">4</span><span class="t">Cruise · fuel at EEP and ETP</span></h2>
+      <div class="r3">
+        <div><label for="pNow">Current UTC</label><div class="inbtn"><input id="pNow" data-p="now" class="mono" inputmode="numeric" maxlength="5" placeholder="0300" autocomplete="off"><button type="button" id="pNowBtn">Now</button></div></div>
+        <div><label for="pRem">Fuel remaining kg</label><input id="pRem" data-p="rem" class="mono" type="number" inputmode="numeric" step="10" min="0" placeholder="12400"></div>
+        <div><label for="pFf">Fuel flow kg/h</label><input id="pFf" data-p="ff" class="mono" type="number" inputmode="numeric" step="10" min="0" placeholder="2400"></div>
+      </div>
+      <div class="hint">Fuel burn to a point = (time at the point − current time) × fuel flow ÷ 60. Fuel at the point = fuel remaining − that burn. EEP and ETP times come from step 3.</div>
+      <div class="big"><dl class="res">
+        <dt>Fuel at EEP</dt><dd id="pFuelEep">—</dd>
+        <dt>Fuel at ETP</dt><dd id="pFuelEtp">—</dd>
+      </dl></div>
+      <dl class="res">
+        <dt>Burn to EEP</dt><dd id="pBurnEep">—</dd>
+        <dt>Burn to ETP</dt><dd id="pBurnEtp">—</dd>
+        <dt>APU on (EEP − 30 min)</dt><dd id="pApu">—</dd>
+      </dl>
+      <div class="msg" id="pFuelMsg" hidden></div>
+    </section>
+
+    <section>
+      <h2><span class="phase">5</span><span class="t">Prior to EEP check</span></h2>
+      <label class="chk"><input type="checkbox" data-p="chkSys"> a. Aircraft systems</label>
+      <label class="chk"><input type="checkbox" data-p="chkPos"> b. Aircraft position</label>
+      <label class="chk"><input type="checkbox" data-p="chkFuel"> c. Fuel</label>
+      <label class="chk"><input type="checkbox" data-p="chkWx"> d. Weather</label>
+      <label class="chk"><input type="checkbox" data-p="chkApu"> e. APU</label>
+      <div class="note"><b>APU.</b> The sheet says APU on 30 minutes before the EEP. QRH OI.4.2 splits the fleet: APU-on-demand registrations (9M-MXA to 9M-MXY, all B737-8) keep it <b>off</b>; only non-APU-on-demand ones (9M-FFF, 9M-MLK to 9M-MLV) start it. <button type="button" class="link" data-goto="qrh">QRH OI.4.2</button></div>
+    </section>
+
+    <section data-pt="eep">
+      <h2><span class="phase">6</span><span class="t">Prior to EEP · engine out</span> <span class="src">OI.4.6</span></h2>
+      <div class="r3">
+        <div><label for="pZfw">ZFW kg</label><input id="pZfw" data-p="zfw" class="mono" type="number" inputmode="numeric" step="10" min="0" placeholder="58900"></div>
+        <div><label>Fuel at EEP</label><output class="ro mono" id="eepFuel">—</output></div>
+        <div><label>Gross weight</label><output class="ro mono" id="eepGw">—</output></div>
+        <div><label for="eepIsa">ISA °C · PROG 2</label><input id="eepIsa" data-p="eepIsa" class="mono" type="number" inputmode="decimal" step="1" placeholder="+12"></div>
+      </div>
+      <div class="patbl" id="eepPa"></div>
+      <div class="r3">
+        <div><label for="eepN1">EO N1 %</label><input id="eepN1" data-p="eepN1" class="mono" type="number" inputmode="decimal" step="0.1" placeholder="94.2"></div>
+        <div><label for="eepFl">EO FL / ALT</label><input id="eepFl" data-p="eepFl" class="mono" placeholder="FL210" autocomplete="off"></div>
+        <div><label for="eepSpd">EO SPD kt</label><input id="eepSpd" data-p="eepSpd" class="mono" type="number" inputmode="numeric" placeholder="235"></div>
+      </div>
+      <div class="hint">N1, altitude and speed from the FMC ENG OUT CRZ page.</div>
+      <h4 class="qh">Diversion plan</h4>
+      <div class="r3">
+        <div><label for="eepStr">Strategy</label><select id="eepStr" data-p="eepStr"><option value="">—</option><option>Standard (LRC)</option><option>Fixed speed 310</option><option>Obstacle</option></select></div>
+        <div><label for="eepTurn">Turn</label><select id="eepTurn" data-p="eepTurn"><option value="">—</option><option>Left</option><option>Right</option></select></div>
+        <div><label for="eepOff">Offset NM</label><input id="eepOff" data-p="eepOff" class="mono" type="number" inputmode="numeric" placeholder="15"></div>
+        <div><label for="eepAwy">Airways</label><input id="eepAwy" data-p="eepAwy" class="mono" autocomplete="off" placeholder="M635"></div>
+        <div><label for="eepDct">Direct to</label><input id="eepDct" data-p="eepDct" class="mono" autocomplete="off" placeholder="WAPP"></div>
+      </div>
+      <div class="r3">
+        <div><label for="eepMea">MEA ft</label><input id="eepMea" data-p="eepMea" class="mono" type="number" inputmode="numeric" step="100"></div>
+        <div><label for="eepMtca">MTCA ft</label><input id="eepMtca" data-p="eepMtca" class="mono" type="number" inputmode="numeric" step="100"></div>
+        <div><label for="eepMga">MGA ft</label><input id="eepMga" data-p="eepMga" class="mono" type="number" inputmode="numeric" step="100"></div>
+      </div>
+      <div class="msg" id="eepMsg" hidden></div>
+    </section>
+
+    <section data-pt="etp">
+      <h2><span class="phase">7</span><span class="t">Prior to ETP · engine out</span> <span class="src">OI.4.6</span></h2>
+      <div class="r3">
+        <div><label>ZFW</label><output class="ro mono" id="etpZfw">—</output></div>
+        <div><label>Fuel at ETP</label><output class="ro mono" id="etpFuel">—</output></div>
+        <div><label>Gross weight</label><output class="ro mono" id="etpGw">—</output></div>
+        <div><label for="etpIsa">ISA °C · PROG 2</label><input id="etpIsa" data-p="etpIsa" class="mono" type="number" inputmode="decimal" step="1" placeholder="+12"></div>
+      </div>
+      <div class="patbl" id="etpPa"></div>
+      <div class="r3">
+        <div><label for="etpN1">EO N1 %</label><input id="etpN1" data-p="etpN1" class="mono" type="number" inputmode="decimal" step="0.1" placeholder="94.2"></div>
+        <div><label for="etpFl">EO FL / ALT</label><input id="etpFl" data-p="etpFl" class="mono" placeholder="FL210" autocomplete="off"></div>
+        <div><label for="etpSpd">EO SPD kt</label><input id="etpSpd" data-p="etpSpd" class="mono" type="number" inputmode="numeric" placeholder="235"></div>
+      </div>
+      <h4 class="qh">Diversion plan</h4>
+      <div class="r3">
+        <div><label for="etpStr">Strategy</label><select id="etpStr" data-p="etpStr"><option value="">—</option><option>Standard (LRC)</option><option>Fixed speed 310</option><option>Obstacle</option></select></div>
+        <div><label for="etpTurn">Turn</label><select id="etpTurn" data-p="etpTurn"><option value="">—</option><option>Left</option><option>Right</option></select></div>
+        <div><label for="etpOff">Offset NM</label><input id="etpOff" data-p="etpOff" class="mono" type="number" inputmode="numeric" placeholder="15"></div>
+        <div><label for="etpAwy">Airways</label><input id="etpAwy" data-p="etpAwy" class="mono" autocomplete="off" placeholder="M635"></div>
+        <div><label for="etpDct">Direct to</label><input id="etpDct" data-p="etpDct" class="mono" autocomplete="off" placeholder="WAPP"></div>
+      </div>
+      <div class="r3">
+        <div><label for="etpMea">MEA ft</label><input id="etpMea" data-p="etpMea" class="mono" type="number" inputmode="numeric" step="100"></div>
+        <div><label for="etpMtca">MTCA ft</label><input id="etpMtca" data-p="etpMtca" class="mono" type="number" inputmode="numeric" step="100"></div>
+        <div><label for="etpMga">MGA ft</label><input id="etpMga" data-p="etpMga" class="mono" type="number" inputmode="numeric" step="100"></div>
+      </div>
+      <div class="msg" id="etpMsg" hidden></div>
+    </section>
+
+    <section>
+      <h2><span class="phase">8</span><span class="t">Briefing</span></h2>
+      <label class="chk"><input type="checkbox" data-p="bAlt"> Diversion airport decided</label>
+      <label class="chk"><input type="checkbox" data-p="bRte"> Diversion routing decided (direct and via airways)</label>
+      <label class="chk"><input type="checkbox" data-p="bMora"> MORA and MEA checked on the routing</label>
+      <label class="chk"><input type="checkbox" data-p="bEo"> FMC ENG OUT CRZ page checked</label>
+      <label class="chk"><input type="checkbox" data-p="bMax"> Max altitude: LRC 280 KIAS / M.79 and fixed speed 310 KIAS / M.79</label>
+      <label class="chk"><input type="checkbox" data-p="bStr"> Strategy decided</label>
+      <label class="chk"><input type="checkbox" data-p="bMal"> Malfunctions discussed: engine failure or fire, rapid decompression, smoke, fumes or fire without loss of thrust</label>
+      <h4 class="qh">Fill in the script</h4>
+      <div class="r2">
+        <div><label for="bFrom">From</label><input id="bFrom" data-p="bFrom" class="mono" autocomplete="off" placeholder="WMKK"></div>
+        <div><label for="bTo">To</label><input id="bTo" data-p="bTo" class="mono" autocomplete="off" placeholder="YPPH"></div>
+        <div><label for="bEra1">ERA, EEP to ETP</label><input id="bEra1" data-p="bEra1" class="mono" autocomplete="off" placeholder="WADD"></div>
+        <div><label for="bEra2">ERA after ETP</label><input id="bEra2" data-p="bEra2" class="mono" autocomplete="off" placeholder="YPLM"></div>
+      </div>
+      <div class="r3">
+        <div><label for="bAng">Turn angle °</label><input id="bAng" data-p="bAng" class="mono" type="number" inputmode="numeric" placeholder="90"></div>
+        <div><label for="bOff">Offset NM</label><input id="bOff" data-p="bOff" class="mono" type="number" inputmode="numeric" placeholder="15"></div>
+      </div>
+      <div class="r3">
+        <div><label for="bTurnEf">Engine fail: turn</label><select id="bTurnEf" data-p="bTurnEf"><option value="">—</option><option>left</option><option>right</option></select></div>
+        <div><label for="bSpd">then speed strategy</label><select id="bSpd" data-p="bSpd"><option value="">—</option><option>standard (LRC)</option><option>fixed speed 310</option></select></div>
+        <div><label for="bDesc">descend to</label><input id="bDesc" data-p="bDesc" class="mono" autocomplete="off" placeholder="FL210"></div>
+        <div><label for="bAwy">parallel to airway</label><input id="bAwy" data-p="bAwy" class="mono" autocomplete="off" placeholder="M635"></div>
+        <div><label for="bMea">MEA</label><input id="bMea" data-p="bMea" class="mono" autocomplete="off" placeholder="FL150"></div>
+        <div><label for="bDct">then direct</label><input id="bDct" data-p="bDct" class="mono" autocomplete="off" placeholder="WADD"></div>
+      </div>
+      <div class="r3">
+        <div><label for="bTurnEd">Emer descent: turn</label><select id="bTurnEd" data-p="bTurnEd"><option value="">—</option><option>left</option><option>right</option></select></div>
+        <div><label for="bEdAlt">descend to</label><input id="bEdAlt" data-p="bEdAlt" class="mono" autocomplete="off" placeholder="MORA"></div>
+      </div>
+      <div class="r3">
+        <div><label for="bTurnCf">Cargo fire: turn</label><select id="bTurnCf" data-p="bTurnCf"><option value="">—</option><option>left</option><option>right</option></select></div>
+        <div><label for="bCfAwy">track via</label><input id="bCfAwy" data-p="bCfAwy" class="mono" autocomplete="off" placeholder="M635"></div>
+        <div><label for="bCfStr">strategy</label><select id="bCfStr" data-p="bCfStr"><option value="">—</option><option>standard (LRC)</option><option>fixed speed 310</option></select></div>
+      </div>
+      <div class="msgbox"><div id="pBrief" class="brief"></div><button type="button" class="copy" data-copy="pBrief">Copy</button></div>
+      <div class="note"><b>Check the turn and offset.</b> The sheet's 90° turn and 15 NM offset are the old ICAO contingency. PANS-ATM (Doc 4444) 15.2 now calls for a turn of at least 30° and a 5 NM offset. Use what your current OM-A says.</div>
+    </section>
+
+    <section>
+      <h2><span class="phase">9</span><span class="t">Last hour of cruise</span></h2>
+      <label class="chk"><input type="checkbox" data-p="lhXfeed"> CROSSFEED selector check</label>
+      <div class="hint">OPEN: VALVE OPEN light bright, then dim. CLOSE: bright, then out. Enter any failure in the Technical Log.</div>
+    </section>
+  </div>
+
+  <!-- ================= REFS: REF / OMA / QRH ================= -->
+  <div class="view" data-view="lib" hidden>
+    <div class="subbar" role="tablist" aria-label="References">
+      <button type="button" role="tab" data-sub="ref"><b>REF</b><small>FMC &amp; terms</small></button><button type="button" role="tab" data-sub="oma"><b>OMA</b><small>Policy</small></button><button type="button" role="tab" data-sub="qrh"><b>QRH</b><small>OI.4</small></button>
+    </div>
   <!-- ================= APP ================= -->
-  <div class="view" data-view="ref" hidden>
+  <div class="sub" data-sub="ref" role="tabpanel" hidden>
     <header class="vhead"><div class="vt" role="heading" aria-level="2">Reference<span class="src">Handout</span></div><p class="vs">EDTO terms, diversion strategies, the re-nomination steps and the critical fuel checks.</p></header>
     <section>
       <h2><span class="t">EDTO in brief</span> <span class="src">OM-A 8.5.6</span></h2>
@@ -498,7 +689,7 @@ section>h2:first-child::before{top:0;bottom:0;height:auto;border-radius:9px 0 0 
     <div class="hint" style="text-align:center">Summary of “EDTO Basics &amp; Procedures, B737-800” (FMC works, 2018) and the MAS EDTO handout (2025). A memory aid only: the current OM-A, OM-B and FCOM govern.</div>
   </div>
 
-  <div class="view" data-view="oma" hidden>
+  <div class="sub" data-sub="oma" role="tabpanel" hidden>
     <header class="vhead"><div class="vt" role="heading" aria-level="2">OM-A policy<span class="src">OM-A Rev 10.3.0</span></div><p class="vs">EDTO from planning to the EDTO segment, with paragraph numbers.</p></header>
     <section>
       <h2><span class="t">At a glance</span> <span class="src">8.5.5–8.5.6</span></h2>
@@ -627,7 +818,7 @@ section>h2:first-child::before{top:0;bottom:0;height:auto;border-radius:9px 0 0 
     <div class="hint" style="text-align:center">Summary of MAB OM-A Revision 10.3.0 (10 Mar 2026): 8.1.7.7, 8.5 and 8.10.14.2. Paragraph numbers are shown so you can check the source. A memory aid only: the controlled OM-A governs.</div>
   </div>
 
-  <div class="view" data-view="qrh" hidden>
+  <div class="sub" data-sub="qrh" role="tabpanel" hidden>
     <header class="vhead"><div class="vt" role="heading" aria-level="2">QRH procedures<span class="src">D6-27370-8H6-MAS</span></div><p class="vs">The EDTO pages OI.4.1 to OI.4.7 in flight order, with the charts.</p></header>
     <section>
       <h2><span class="t">Pages</span> <span class="src">OI.4</span></h2>
@@ -770,6 +961,35 @@ section>h2:first-child::before{top:0;bottom:0;height:auto;border-radius:9px 0 0 
 
     <div class="hint" style="text-align:center">Summary of pages OI.4.1 to OI.4.7 of the MAS 737 QRH (D6-27370-8H6-MAS) and the in-flight Engine Inop LRC table. The source is Boeing proprietary. A memory aid only: the QRH governs.</div>
   </div>
+  </div>
+
+  <!-- ================= SET ================= -->
+  <div class="view" data-view="set" hidden>
+    <header class="vhead"><div class="vt" role="heading" aria-level="2">Settings</div><p class="vs">Appearance, version and the data this app is built on.</p></header>
+    <section>
+      <h2><span class="t">Appearance</span></h2>
+      <div class="seg full" id="themeSeg" role="radiogroup" aria-label="Appearance"><button type="button" data-theme="device" role="radio">Device</button><button type="button" data-theme="light" role="radio">Light</button><button type="button" data-theme="dark" role="radio">Dark</button></div>
+    </section>
+    <section>
+      <h2><span class="t">Version and updates</span></h2>
+      <dl class="setlist">
+        <dt>Version</dt><dd id="verTxt" class="mono"></dd>
+        <dt>Updates</dt><dd><button type="button" id="updBtn">Check for update</button> <span id="updMsg" class="s"></span></dd>
+      </dl>
+    </section>
+    <section>
+      <h2><span class="t">Saved on this device</span></h2>
+      <div class="hint" style="margin-top:0">EDTO inputs, the worksheet, the imported OFP and map settings are kept in this browser only. Nothing is sent anywhere.</div>
+      <div class="btnrow"><button type="button" id="wipeBtn" class="link danger">Clear all saved data</button></div>
+    </section>
+    <section>
+      <h2><span class="t">Data and credits</span></h2>
+      <dl class="setlist">
+        <dt>Data</dt><dd class="s">B737-800 · D6-27370-8H6-MAS OI.4.6 and OI.4.7 (1 Oct 2024)<br>60 / 120 min = 420 / 820 NM · OM-A Table 8.5.6.6(1), Rev 10.3.0</dd>
+        <dt>Credits</dt><dd class="s">PDF.js (Apache 2.0) · airportsdata (MIT) · Natural Earth land outlines · World Magnetic Model 2025</dd>
+      </dl>
+    </section>
+  </div>
 
   <div class="brand">EDTO CRZ · reference tool, check against your approved data</div>
 </main>
@@ -777,9 +997,9 @@ section>h2:first-child::before{top:0;bottom:0;height:auto;border-radius:9px 0 0 
 <nav class="tabbar" id="tabbar" aria-label="Sections">
   <button type="button" data-tab="crz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" fill="currentColor"/></svg><span>CRZ</span></button>
   <button type="button" data-tab="edto"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>EDTO</span></button>
-  <button type="button" data-tab="ref"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 2h13v-4M8 7h7M8 11h5"/></svg><span>REF</span></button>
-  <button type="button" data-tab="oma"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h2"/></svg><span>OMA</span></button>
-  <button type="button" data-tab="qrh"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6a1 1 0 0 1 1 1v1h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h2V4a1 1 0 0 1 1-1z"/><path d="M9 13l2 2 4-4"/></svg><span>QRH</span></button>
+  <button type="button" data-tab="prep"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6a1 1 0 0 1 1 1v1h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h2V4a1 1 0 0 1 1-1z"/><path d="M9 11h6M9 15h6M9 19h3"/></svg><span>PREP</span></button>
+  <button type="button" data-tab="lib"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 2h13v-4M8 7h7M8 11h5"/></svg><span>REFS</span></button>
+  <button type="button" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>SET</span></button>
 </nav>
 
 <script src="perf.js"></script>
@@ -887,30 +1107,38 @@ section>h2:first-child::before{top:0;bottom:0;height:auto;border-radius:9px 0 0 
   syncFields(); calc();
 
   // ---------- tabs (bottom bar) ----------
-  const TABS = { crz: "CRZ", edto: "EDTO", ref: "REF", oma: "OMA", qrh: "QRH" };
+  const TABS = { crz: "CRZ", edto: "EDTO", prep: "PREP", lib: "REFS", set: "SET" };
+  const SUBS = { ref: "REF", oma: "OMA", qrh: "QRH" };   // sub-tabs of REFS; also valid as #ref, #oma, #qrh
   const tabScroll = {};
-  let curTab = null;
+  let curTab = null, curSub = store.get("edto.sub") || "ref";
+  if (!SUBS[curSub]) curSub = "ref";
+  const key = () => (curTab === "lib" ? curSub : curTab);
   function showTab(name){
+    if (SUBS[name]) { if (curTab) tabScroll[key()] = window.scrollY; curSub = name; store.set("edto.sub", name); name = "lib"; curTab = null; }
     if (!TABS[name]) name = "edto";
-    if (curTab) tabScroll[curTab] = window.scrollY;
+    if (curTab) tabScroll[key()] = window.scrollY;
     document.querySelectorAll(".view").forEach((v) => v.hidden = v.dataset.view !== name);
+    document.querySelectorAll(".sub").forEach((v) => v.hidden = v.dataset.sub !== curSub);
+    document.querySelectorAll(".subbar button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.sub === curSub)));
     document.querySelectorAll("#tabbar button").forEach((b) => b.dataset.tab === name ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
-    $("tabTitle").textContent = TABS[name];
     curTab = name; store.set("edto.tab", name);
-    try { history.replaceState(null, "", "#" + name); } catch (e) {}
-    window.scrollTo(0, tabScroll[name] || 0);
+    $("tabTitle").textContent = name === "lib" ? "REFS · " + SUBS[curSub] : TABS[name];
+    try { history.replaceState(null, "", "#" + key()); } catch (e) {}
+    window.scrollTo(0, tabScroll[key()] || 0);
     window.dispatchEvent(new CustomEvent("tabshow", { detail: name }));
   }
   document.querySelectorAll("#tabbar button").forEach((b) => b.addEventListener("click", () => {
     if (b.dataset.tab === curTab) window.scrollTo({ top: 0, behavior: "smooth" }); else showTab(b.dataset.tab);
   }));
-  window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (TABS[h] && h !== curTab) showTab(h); });
+  document.querySelectorAll(".subbar button").forEach((b) => b.addEventListener("click", () => {
+    if (b.dataset.sub === curSub) window.scrollTo({ top: 0, behavior: "smooth" }); else showTab(b.dataset.sub);
+  }));
+  window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if ((TABS[h] || SUBS[h]) && h !== key()) showTab(h); });
   showTab(location.hash.slice(1) || store.get("edto.tab") || "edto");
   // used by the CRZ tab script below
   window.APP = { $, store, showTab, setEdto(o){ Object.assign(state, o); syncFields(); save(); calc(); } };
 
   // ---------- settings: appearance ----------
-  $("setOpen").addEventListener("click", () => $("setDlg").showModal());
   function setTheme(t){
     if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
     store.set("edto.theme", t);
@@ -923,7 +1151,7 @@ section>h2:first-child::before{top:0;bottom:0;height:auto;border-radius:9px 0 0 
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-26";
+  const APP_VERSION = "1-12-26";
   $("verTxt").textContent = APP_VERSION;
   async function checkUpdate(manual){
     if (!navigator.onLine) { if (manual) $("updMsg").textContent = "Offline: connect to check."; return; }
@@ -951,12 +1179,111 @@ section>h2:first-child::before{top:0;bottom:0;height:auto;border-radius:9px 0 0 
     } catch (e) { if (manual) $("updMsg").textContent = "Could not check."; }
   }
   $("updBtn").addEventListener("click", () => checkUpdate(true));
-  $("updBadge").addEventListener("click", () => { $("setDlg").showModal(); checkUpdate(true); });
+  $("updBadge").addEventListener("click", () => { showTab("set"); checkUpdate(true); });
+  $("wipeBtn").addEventListener("click", () => {
+    if (!confirm("Clear all saved data on this device: EDTO inputs, worksheet, OFP and map settings? Appearance is kept.")) return;
+    try { Object.keys(localStorage).filter((k) => /^(edto|crz)\./.test(k) && k !== "edto.theme").forEach((k) => localStorage.removeItem(k)); } catch (e) {}
+    location.hash = ""; location.reload();
+  });
   setTimeout(() => checkUpdate(false), 1500);
 
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
+})();
+</script>
+<script>
+// ---------- PREP: EDTO worksheet ----------
+(function(){
+  "use strict";
+  const { $, store } = window.APP;
+  const KEY = "edto.prep";
+  let P = Object.assign({}, store.get(KEY) || {});
+  const els = document.querySelectorAll("[data-p]");
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const num = (k) => (P[k] === "" || P[k] == null ? NaN : Number(P[k]));
+  const tm = (k) => PERF.parseHHMM(P[k]);
+  const hhmm = (m) => String(Math.floor(m / 60) % 24).padStart(2, "0") + String(m % 60).padStart(2, "0");
+  const kg = (v) => Math.round(v).toLocaleString("en-US") + " kg";
+  const ftDown = (v) => (Math.floor(v / 100) * 100).toLocaleString("en-US");
+  const show = (el, t) => { el.hidden = !t; el.textContent = t || ""; };
+
+  function load(){ els.forEach((el) => { const v = P[el.dataset.p]; if (el.type === "checkbox") el.checked = !!v; else el.value = v ?? ""; }); }
+  els.forEach((el) => el.addEventListener(el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input", () => {
+    P[el.dataset.p] = el.type === "checkbox" ? el.checked : el.value;
+    store.set(KEY, P); render();
+  }));
+  $("pNowBtn").addEventListener("click", () => { const d = new Date(); P.now = hhmm(d.getUTCHours() * 60 + d.getUTCMinutes()); store.set(KEY, P); load(); render(); });
+  $("pClear").addEventListener("click", () => { if (!confirm("Clear the whole EDTO worksheet?")) return; P = {}; store.set(KEY, P); load(); render(); });
+  document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", async () => {
+    const t = $(b.dataset.copy).innerText.trim();
+    try { await navigator.clipboard.writeText(t); b.textContent = "Copied"; }
+    catch (e) { const r = document.createRange(); r.selectNodeContents($(b.dataset.copy)); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = "Selected"; }
+    setTimeout(() => { b.textContent = "Copy"; }, 1500);
+  }));
+
+  // fuel burn to a point: (time at point − now) × fuel flow ÷ 60; past midnight rolls over
+  function fuelAt(k){
+    const now = tm("now"), t = tm(k), rem = num("rem"), ff = num("ff");
+    if (now == null || t == null || !Number.isFinite(rem) || !Number.isFinite(ff) || ff <= 0) return null;
+    const min = (t - now + 1440) % 1440;
+    const burn = ff * min / 60;
+    return { min, burn, fuel: rem - burn };
+  }
+
+  function paTable(id, gw, isa){
+    const d = PERF.B738.altitudeCapability, w = gw / 1000;
+    const row = (lbl, s) => {
+      const a = PERF.altitudeCapability(d, s, w, isa, "off");
+      const c = (ai) => { const v = a == null ? null : PERF.altitudeCapability(d, s, w, isa, ai); return `<td class="mono">${v == null ? "—" : ftDown(v)}</td>`; };
+      return `<tr><td>${lbl}</td>${c("off")}${c("engine")}${c("engineWing")}</tr>`;
+    };
+    $(id).innerHTML = `<table class="cht pa"><thead><tr><th>Engine out · PA ft</th><th>PA</th><th>EAI<br><small>−1,200</small></th><th>EAI + WAI<br><small>−${d.kias310.antiIce.engineWing.toLocaleString("en-US")} / −${d.lrc.antiIce.engineWing.toLocaleString("en-US")}</small></th></tr></thead><tbody>` +
+      row("Fixed speed<br><small>M.79 / 310 KIAS</small>", "kias310") + row("Standard (LRC)<br><small>M.79 / 280 KIAS</small>", "lrc") + `</tbody></table>`;
+    return Number.isFinite(gw) && Number.isFinite(isa) && PERF.altitudeCapability(d, "lrc", w, isa, "off") == null;
+  }
+
+  function point(pt, f){
+    const zfw = num("zfw"), isa = num(pt + "Isa");
+    $(pt + "Fuel").textContent = f ? kg(f.fuel) : "—";
+    const gw = f && Number.isFinite(zfw) && zfw > 0 ? zfw + f.fuel : NaN;
+    $(pt + "Gw").textContent = Number.isFinite(gw) ? kg(gw) : "—";
+    if (pt === "etp") $("etpZfw").textContent = Number.isFinite(zfw) && zfw > 0 ? kg(zfw) : "—";
+    const out = paTable(pt + "Pa", gw, isa);
+    show($(pt + "Msg"), !f ? "Fill in steps 3 and 4 for the fuel at this point." :
+      !Number.isFinite(gw) ? "Enter ZFW (step 6)." : !Number.isFinite(isa) ? "Enter ISA deviation from PROGRESS page 2." :
+      out ? "Outside chart: gross weight 40,000–85,000 kg and ISA up to +20 °C." : null);
+  }
+
+  function render(){
+    // ACARS free text, laid out as on the sheet
+    const T = (k) => (tm(k) == null ? "____" : hhmm(tm(k)));
+    const W = (v) => (Number.isFinite(v) ? String(Math.round(v)) : "_____");
+    const fob = Number.isFinite(num("fob")) ? num("fob") : num("toFuel");
+    $("pFob").placeholder = Number.isFinite(num("toFuel")) ? String(num("toFuel")) : "= before TOGA";
+    $("pAcars").textContent = `ATD ${T("atd")}  TOW ${W(num("tow"))}\nFOB ${W(fob)}  EEP ${T("eep")}\nETP ${T("etp")}  EXP ${T("exp")}\nETA ${T("eta")}`;
+
+    const fe = fuelAt("eep"), ft = fuelAt("etp");
+    $("pFuelEep").textContent = fe ? kg(fe.fuel) : "—";
+    $("pFuelEtp").textContent = ft ? kg(ft.fuel) : "—";
+    $("pBurnEep").textContent = fe ? kg(fe.burn) + " · " + PERF.formatHHMM(fe.min) : "—";
+    $("pBurnEtp").textContent = ft ? kg(ft.burn) + " · " + PERF.formatHHMM(ft.min) : "—";
+    $("pApu").textContent = tm("eep") == null ? "—" : hhmm((tm("eep") - 30 + 1440) % 1440) + " UTC";
+    const late = [fe && fe.min > 720 && "EEP", ft && ft.min > 720 && "ETP"].filter(Boolean);
+    show($("pFuelMsg"), late.length ? late.join(" and ") + " is more than 12 h ahead: is the time already behind you?" :
+      (fe && fe.fuel < 0) || (ft && ft.fuel < 0) ? "Burn exceeds fuel remaining." : null);
+    point("eep", fe); point("etp", ft);
+
+    // briefing script (the sheet's wording)
+    const B = (k, d) => (P[k] ? `<b>${esc(P[k])}</b>` : `<span class="blank">${d || "____"}</span>`);
+    const ang = B("bAng", "___°"), off = P.bOff ? `<b>${esc(P.bOff)} NM</b>` : `<span class="blank">__ NM</span>`;
+    $("pBrief").innerHTML =
+      `<p>Our flight today is from ${B("bFrom")} to ${B("bTo")}. Any emergency between EEP and ETP, our ERA will be ${B("bEra1")}. After ETP, the enroute alternate will be ${B("bEra2")}. According to the latest NOTAMs and METARs, both airports are adequate and suitable.</p>` +
+      `<p>In case of engine failure or fire, we will carry out any recall items and I will make a ${ang} turn to the ${B("bTurnEf")} and deviate ${off} off the airway. Initially I will use the obstacle strategy to minimise height loss. Once ${off} off track I will use the ${B("bSpd")} strategy and continue the descent to ${B("bDesc")}, flying parallel to ${B("bAwy")}. Passing below MEA ${B("bMea")}, I will track direct ${B("bDct")} to our ERA.</p>` +
+      `<p>In case of emergency descent, I will make a ${ang} turn to the ${B("bTurnEd")}, deviate ${off} off the airway and descend to 10,000 ft / ${B("bEdAlt")}, and maintain VMO/MMO if no structural damage is suspected. Routing as briefed.</p>` +
+      `<p>In case of cargo fire or smoke in the cabin, I will make a ${ang} turn to the ${B("bTurnCf")}, deviate ${off} off the airway and descend or climb 500 ft from our present FL. We will then track to our ERA via ${B("bCfAwy")} and use the ${B("bCfStr")} strategy.</p>`;
+  }
+  load(); render();
 })();
 </script>
 <script src="wmm.js"></script>
