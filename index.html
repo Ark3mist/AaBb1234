@@ -156,12 +156,6 @@ details>summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:600
 #map text.e{fill:var(--accent);fill-opacity:.6;font-weight:500}
 #map .end{fill:var(--route);stroke:var(--halo);stroke-width:1.5}
 #map .trk{stroke:var(--muted);stroke-width:1.2;stroke-dasharray:2 4;fill:none}
-#map .barb{stroke:var(--wind);stroke-width:1.6;fill:var(--wind);stroke-linecap:round;stroke-linejoin:round}
-#map .barb.calm{fill:none}
-#map text.w{fill:var(--wind);font:600 10px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-.mapctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px}
-.mapctl .chk{margin:0}
-.mapctl select{width:auto;min-width:150px}
 #map .bis{stroke:#16a34a;stroke-width:1.8;stroke-dasharray:7 5;fill:none}
 #map .pt{stroke:var(--halo);stroke-width:1.5}
 #map .pt.edp{fill:#16a34a} #map .pt.etp{fill:var(--err)} #map .pt.ee{fill:var(--warn)} #map .pt.ofp{fill:none;stroke:var(--muted);stroke-width:1.5}
@@ -241,7 +235,7 @@ td>.cond:first-child{margin-left:0}
 .edpq{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
 .edpq summary{font-size:13px;font-weight:700;color:var(--h-ink);padding:2px 0}
 #qPick[aria-pressed=true]{background:#facc15;border-color:#facc15;color:#1a1400;font-weight:700}
-#map .qring{stroke:#eab308;stroke-width:2;fill:#facc15;fill-opacity:.05}
+#map .qring{stroke:#eab308;stroke-width:2;fill:#facc15;fill-opacity:.05;opacity:.3}
 #map .qx{fill:#facc15;stroke:#713f12;stroke-width:1.5}
 #map .qapt{fill:#facc15;stroke:#713f12;stroke-width:1.5}
 #map text.q{fill:#ca8a04;stroke:var(--halo);stroke-width:3px}
@@ -315,14 +309,10 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
         <svg id="map" role="img" aria-label="Route map with 60 minute rings around the EDTO alternates"></svg>
         <div class="zoomctl"><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">−</button><button type="button" id="zFit" aria-label="Fit route" title="Fit route">⤢</button></div>
       </div>
-      <div class="mapctl">
-        <label class="chk"><input type="checkbox" id="windOn"> Show wind</label>
-        <select id="windFl" aria-label="Wind level"></select>
-      </div>
       <div class="legend" id="mapLegend"></div>
       <details class="edpq" id="edpq">
-        <summary>Equal distance between airports</summary>
-        <div class="inbtn"><input id="qIn" class="mono" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Add airport, then Enter"><button type="button" id="qAdd">Add</button></div>
+        <summary>Equi Distance</summary>
+        <div class="inbtn"><input id="qIn" class="mono" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="WMKK, VVTS, VVDN, VHHH"><button type="button" id="qAdd">Add</button></div>
         <div class="aptname" id="qInName"></div>
         <div class="qchips" id="qChips"></div>
         <div class="btnrow"><button type="button" id="qPick" aria-pressed="false">Tap airports on the map</button> <button type="button" class="link danger" id="qClear">Clear all</button></div>
@@ -1198,7 +1188,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-35";
+  const APP_VERSION = "1-11-36";
   $("verTxt").textContent = APP_VERSION;
   // Updates: version.json (never cached) says what is live. A newer version is applied automatically
   // when the app opens or comes back to the front; mid-use it shows "Update available" and applies on tap.
@@ -1937,19 +1927,6 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       seg.push(calc.exp);
       out.push(`<path class="seg" d="${path(seg)}"/>`);
     }
-    // OFP winds at the chosen level, drawn as wind barbs (staff points to where the wind comes from)
-    let windShown = 0;
-    if (mapWind.on) {
-      ofp.points.forEach((p) => {
-        const w = ((ofp.winds && ofp.winds[p.name]) || []).find((x) => x.fl === mapWind.fl);
-        if (!w) return;
-        const [x, y] = S(p);
-        out.push(barb(x, y, w.dir, w.kt, p.lat < 0));
-        const t = w.dir * Math.PI / 180;
-        labels.push({ p, text: (w.oat > 0 ? "+" : w.oat < 0 ? "−" : "") + Math.abs(w.oat), cls: "w", at: [x - Math.sin(t) * 14, y + Math.cos(t) * 14] });
-        windShown++;
-      });
-    }
     // waypoints
     ofp.points.forEach((p, i) => {
       const [x, y] = S(p), end = i === 0 || i === ofp.points.length - 1;
@@ -2002,11 +1979,10 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     mapGeo = { S, W, H };
     $("mapSub").textContent = `60 min ring = ${calc.R} NM`;
     $("mapLegend").innerHTML = `<span><i style="background:var(--accent)"></i>EDTO alternate, 60 min ring</span>` +
-      (mapWind.on ? `<span><i style="background:var(--wind)"></i>${windShown ? `OFP wind FL${pad(mapWind.fl, 3)}: pennant 50, long barb 10, short 5 kt; number = temperature °C` : `No OFP wind at FL${pad(mapWind.fl, 3)}`}</span>` : "") +
       (eraApts.length ? `<span><i style="background:var(--accent);opacity:.35"></i>Other ERA (${eraApts.map((a) => esc(a.id)).join(" ")})</span>` : "") +
       (r ? `<span><i style="background:var(--warn)"></i>EEP / EXP</span><span><i style="background:#16a34a"></i>halfway fix, 90° line, EDP</span><span><i style="background:var(--err)"></i>ETP, EDTO segment</span>` :
         (midOnly ? `<span><i style="background:#16a34a"></i>direct EDP</span>` : "")) +
-      (qe.length ? `<span><i style="background:#facc15"></i>Rings round your airports, as big as the EDP distance: the edges meet on the route (dot)</span>` : "") +
+      (qe.length ? `<span><i style="background:#facc15"></i>Equi Distance</span>` : "") +
       (edpq.pick ? `<span><i style="background:var(--muted)"></i>Tap an airport to add it; tap a yellow one to remove it</span>` : "");
   }
   // ---------- equal distance between airports (any flight): a ring round each, crossings are equidistant ----------
@@ -2027,7 +2003,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     $("qPick").textContent = edpq.pick ? "Tapping: tap airports (tap again to stop)" : "Tap airports on the map";
     $("map").parentElement.classList.toggle("picking", !!edpq.pick);
     const o = $("qOut");
-    if (L.length < 2) { o.innerHTML = `<div class="hint">Add two or more airports: type a code and press Enter, or turn on <b>Tap airports on the map</b>. A ring is drawn round each, as big as the distance to their EDP on your route. The pairs follow the order you add them: 1–2, then 2–3, then 3–4.</div>`; return; }
+    if (L.length < 2) { o.innerHTML = `<div class="hint">Add two or more airports: type codes separated by commas (WMKK, VVTS, VVDN) and press Enter, or turn on <b>Tap airports on the map</b>. A ring is drawn round each, as big as the distance to their EDP on your route. The pairs follow the order you add them: 1–2, then 2–3, then 3–4.</div>`; return; }
     const leg = (l) => (l && l.before && l.after ? `${esc(l.before.name)} – ${esc(l.after.name)}` : "");
     const rows = qAll(L).map(([A, B]) => {
       const q = CRZ.edpBetween(route, A, B);
@@ -2035,20 +2011,34 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       if (!q.onRoute.length) return `<tr><td><b>${esc(A.id)}–${esc(B.id)}</b></td><td colspan="3"><span class="s">The route never passes an equal-distance point. It stays closer to one of them. They are ${nm(q.d)} apart.</span></td></tr>`;
       return q.onRoute.map((x) => `<tr><td><b>${esc(A.id)}–${esc(B.id)}</b></td><td class="mono"><b>${nm(x.distA)}</b></td><td class="mono">${CRZ.fmtLatLon(x.p)}<div class="s">${leg(x.leg)}</div></td><td class="mono">${nm(x.s)}</td></tr>`).join("");
     }).join("");
-    o.innerHTML = `<div class="tablewrap"><table class="qt2"><thead><tr><th>Pair</th><th>Equal distance</th><th>EDP on route</th><th>Along route</th></tr></thead><tbody>${rows}</tbody></table></div>` +
-      `<div class="hint">Pairs follow the order added (1–2, 2–3, 3–4 ...). Equal distance is how far the EDP is from each airport. Each ring is that size, so the two rings meet at the EDP on the route. Still-air distances, WGS84. Equal distance is not equal time: with wind the equal-time point moves into the wind.</div>`;
+    o.innerHTML = `<div class="tablewrap"><table class="qt2"><thead><tr><th>Pair</th><th>Equi distance</th><th>EDP on route</th><th>Along route</th></tr></thead><tbody>${rows}</tbody></table></div>` +
+      `<div class="hint">Pairs follow the order added (1–2, 2–3, 3–4 ...). Equi distance is how far the EDP is from each airport. Each ring is that size, so the two rings meet at the EDP on the route. Still-air distances, WGS84. Equal distance is not equal time: with wind the equal-time point moves into the wind.</div>`;
   }
   const saveQ = () => store.set("crz.edpq", edpq);
   $("edpq").open = !!edpq.open;   // restore once; after that the user opens and closes it
-  function addApt(code) {
-    code = String(code || "").trim().toUpperCase();
-    const a = airport(code); if (!a) return false;
-    const id = a.icao || a.id;
-    if (!edpq.apts.includes(id)) edpq.apts.push(id);
-    saveQ(); renderEdpq(); fitQ(); return true;
+  /** "WMKK, VVTS VVDN" -> codes (comma, space or semicolon between them). */
+  const qCodes = (t) => String(t || "").toUpperCase().split(/[\s,;]+/).filter(Boolean);
+  function addApts(text) {
+    const bad = [];
+    for (const c of qCodes(text)) {
+      const a = airport(c);
+      if (!a) { bad.push(c); continue; }
+      const id = a.icao || a.id;
+      if (!edpq.apts.includes(id)) edpq.apts.push(id);
+    }
+    saveQ(); renderEdpq(); fitQ();
+    return bad;
   }
-  $("qIn").addEventListener("input", (e) => { const v = e.target.value.trim().toUpperCase(); nameOf("qInName", v, airport(v)); });
-  const addFromBox = () => { if (addApt($("qIn").value)) { $("qIn").value = ""; nameOf("qInName", "", null); } };
+  $("qIn").addEventListener("input", (e) => {
+    const cs = qCodes(e.target.value), el = $("qInName");
+    el.classList.toggle("bad", cs.some((c) => c.length >= 3 && !airport(c)));
+    el.textContent = cs.map((c) => { const a = airport(c); return a ? (a.icao || a.id) + " " + a.name : c.length >= 3 ? c + " not found" : c; }).join(" · ");
+  });
+  const addFromBox = () => {
+    const bad = addApts($("qIn").value);
+    $("qIn").value = bad.join(", ");
+    const el = $("qInName"); el.classList.toggle("bad", bad.length > 0); el.textContent = bad.length ? "Not found: " + bad.join(", ") : "";
+  };
   $("qIn").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addFromBox(); } });
   $("qAdd").addEventListener("click", addFromBox);
   $("edpq").addEventListener("toggle", () => { edpq.open = $("edpq").open; if (!edpq.open) edpq.pick = false; saveQ(); renderEdpq(); drawMap(); });
@@ -2108,38 +2098,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     if (b.dataset.open) setEdto({ calc: b.dataset.open });
     showTab(b.dataset.goto);
   }));
-  // ---------- wind layer ----------
-  let mapWind = Object.assign({ on: false, fl: null }, store.get("crz.mapWind") || {});
-  /** Standard wind barb at (x, y): staff toward the wind's origin, feathers from the outer end. */
-  function barb(x, y, dir, kt, south) {
-    const v = Math.round(kt / 5) * 5;
-    if (v < 5) return `<circle class="barb calm" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/>`;
-    const t = dir * Math.PI / 180, ux = Math.sin(t), uy = -Math.cos(t);          // outward along the staff
-    const side = south ? -1 : 1, px = -uy * side, py = ux * side;                // feathers: right of the staff in the north, left in the south
-    const LEN = 26, GAP = 4.5, F = 11;
-    const at = (d) => [x + ux * d, y + uy * d];
-    const f = (n) => n.toFixed(1);
-    let d = LEN, rest = v, out = `M${f(x)} ${f(y)}L${f(at(LEN)[0])} ${f(at(LEN)[1])}`, tri = "";
-    while (rest >= 50) { const a = at(d), b = at(d - 6), c = [a[0] - ux * 3 + px * F, a[1] - uy * 3 + py * F]; tri += `M${f(a[0])} ${f(a[1])}L${f(c[0])} ${f(c[1])}L${f(b[0])} ${f(b[1])}Z`; d -= 7.5; rest -= 50; }
-    if (v % 50 === 5 && v < 50 && rest === 5) d -= GAP;                           // a lone short barb sits in from the end
-    while (rest >= 10) { const a = at(d); out += `M${f(a[0])} ${f(a[1])}L${f(a[0] + ux * 3.5 + px * F)} ${f(a[1] + uy * 3.5 + py * F)}`; d -= GAP; rest -= 10; }
-    if (rest >= 5) { const a = at(d); out += `M${f(a[0])} ${f(a[1])}L${f(a[0] + ux * 1.75 + px * F / 2)} ${f(a[1] + uy * 1.75 + py * F / 2)}`; }
-    return `<path class="barb" style="fill:none" d="${out}"/>` + (tri ? `<path class="barb" d="${tri}"/>` : "");
-  }
-  function renderWindCtl() {
-    const sel = $("windFl");
-    const levels = [...new Set(ofp ? ofp.points.flatMap((p) => ((ofp.winds && ofp.winds[p.name]) || []).map((w) => w.fl)) : [])].sort((a, b) => b - a);
-    if (!levels.includes(mapWind.fl)) mapWind.fl = levels.includes(ofp && ofp.cruiseFL) ? ofp.cruiseFL : (levels[0] ?? null);
-    const count = (fl) => ofp.points.filter((p) => ((ofp.winds && ofp.winds[p.name]) || []).some((w) => w.fl === fl)).length;
-    sel.innerHTML = levels.map((fl) => `<option value="${fl}"${fl === mapWind.fl ? " selected" : ""}>FL${pad(fl, 3)}${ofp.cruiseFL === fl ? " · plan" : ""} · ${count(fl)} pts</option>`).join("") || "<option>no wind table</option>";
-    sel.disabled = !levels.length || !mapWind.on; $("windOn").disabled = !levels.length;
-    $("windOn").checked = !!mapWind.on && levels.length > 0;
-    if (!levels.length) mapWind.on = false;
-  }
-  $("windOn").addEventListener("change", (e) => { mapWind.on = e.target.checked; store.set("crz.mapWind", mapWind); renderWindCtl(); drawMap(); });
-  $("windFl").addEventListener("change", (e) => { mapWind.fl = +e.target.value; store.set("crz.mapWind", mapWind); drawMap(); });
-
-  function renderAll() { proj = null; compute(); renderSummary(); renderRen(); if (ofp) renderWindCtl(); drawMap(); if (ofp) renderEdpq(); }
+  function renderAll() { proj = null; compute(); renderSummary(); renderRen(); drawMap(); if (ofp) renderEdpq(); }
   renderAll();
 })();
 </script>
