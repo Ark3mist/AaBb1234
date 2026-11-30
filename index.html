@@ -163,7 +163,6 @@ details>summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:600
 .mapctl .chk{margin:0}
 .mapctl select{width:auto;min-width:150px}
 #map .bis{stroke:#16a34a;stroke-width:1.8;stroke-dasharray:7 5;fill:none}
-#map .eqring{stroke:#16a34a;stroke-width:1.3;stroke-opacity:.6;stroke-dasharray:4 4;fill:none}
 #map .pt{stroke:var(--halo);stroke-width:1.5}
 #map .pt.edp{fill:#16a34a} #map .pt.etp{fill:var(--err)} #map .pt.ee{fill:var(--warn)} #map .pt.ofp{fill:none;stroke:var(--muted);stroke-width:1.5}
 #map text{font:600 11px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--halo);stroke-width:3px;stroke-linejoin:round}
@@ -237,6 +236,18 @@ td>.cond:first-child{margin-left:0}
 .ofpcmp .far{color:var(--err);font-weight:700}
 .wxok,.wxbad{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-top:2px}.wxok{color:var(--accent)} .wxbad{color:var(--err)}
 .wxv span{display:inline-block;width:3.2em;font-size:11px;color:var(--muted)}
+.condnote{margin-top:10px;font-size:11px;line-height:1.45;opacity:.4}
+/* EDP between any two airports */
+.edpq{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.edpq summary{font-size:13px;font-weight:700;color:var(--h-ink);padding:2px 0}
+#qPick[aria-pressed=true]{background:#a855f7;border-color:#a855f7;color:#fff;font-weight:700}
+#map .q{stroke:#a855f7;stroke-width:1.6;fill:none;stroke-dasharray:5 4}
+#map .qbis{stroke:#a855f7;stroke-width:1.6;fill:none}
+#map .qapt{fill:#a855f7;stroke:var(--halo);stroke-width:1.5}
+#map .qedp{fill:#a855f7;stroke:var(--halo);stroke-width:1.5}
+#map text.q{fill:#a855f7;stroke:var(--halo);stroke-dasharray:none;stroke-width:3px}
+#map .dbapt{fill:var(--muted);opacity:.55}
+.mapwrap.picking #map{cursor:crosshair}
 /* REFS sub-tabs */
 .sub{display:grid;gap:14px}
 .sub[hidden]{display:none}
@@ -303,6 +314,20 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
         <select id="windFl" aria-label="Wind level"></select>
       </div>
       <div class="legend" id="mapLegend"></div>
+      <details class="edpq" id="edpq">
+        <summary>EDP between any two airports</summary>
+        <div class="r2">
+          <div><label for="qA">Airport A</label><input id="qA" class="mono" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ICAO / IATA"><div class="aptname" id="qAName"></div></div>
+          <div><label for="qB">Airport B</label><input id="qB" class="mono" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ICAO / IATA"><div class="aptname" id="qBName"></div></div>
+        </div>
+        <div class="btnrow"><button type="button" id="qPick" aria-pressed="false">Tap airports on the map</button> <button type="button" class="link" id="qSwap">Swap</button> <button type="button" class="link danger" id="qClear">Clear</button></div>
+        <div id="qOut"></div>
+      </details>
+    </section>
+
+    <section id="wxSec" hidden>
+      <h2><span class="t">Weather suitability period</span> <span class="src">ENRTE ALTNS</span></h2>
+      <div id="wxBox"></div>
     </section>
 
     <section id="renSec" hidden>
@@ -312,13 +337,13 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
         <div><label for="ea2">En-route alternate 2</label><input id="ea2" class="mono" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ICAO"><div class="aptname" id="ea2Name"></div></div>
       </div>
       <div id="renOut"></div>
+      <div class="condnote" id="condNote"></div>
     </section>
 
     <section id="edtoPtSec" hidden>
       <h2><span class="t">EDTO points in the OFP</span> <span class="src">EDTO INFORMATION</span></h2>
       <div class="tablewrap"><table id="edtoPtTbl"></table></div>
       <div class="hint" id="edtoPtHint"></div>
-      <div id="wxBox" hidden></div>
     </section>
 
     <section id="wpSec" hidden>
@@ -1168,7 +1193,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-30";
+  const APP_VERSION = "1-11-31";
   $("verTxt").textContent = APP_VERSION;
   // Updates: version.json (never cached) says what is live. A newer version is applied automatically
   // when the app opens or comes back to the front; mid-use it shows "Update available" and applies on tap.
@@ -1509,6 +1534,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     $("fpEmpty").hidden = has; $("fpBody").hidden = !has; $("ofpClear").hidden = !has;
     $("pairBox").hidden = has && !manual;
     ["mapSec", "renSec", "edtoPtSec", "wpSec"].forEach((id) => { $(id).hidden = !has; });
+    if (!has) $("wxSec").hidden = true;
     if (!has) return;
     const o = ofp, dep = airport(o.depIcao), dst = airport(o.destIcao), e = o.edto || {};
     if (manual) {
@@ -1556,12 +1582,12 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     }
     // weather suitability periods
     const wx = e.wx;
-    $("wxBox").hidden = !pts.length;
+    $("wxSec").hidden = !pts.length;
     if (pts.length) {
       const ceil = (v) => (v >= 9999 ? "none" : v.toLocaleString("en-US") + " ft"), vis = (v) => (v >= 9999 ? "10 km+" : v.toLocaleString("en-US") + " m");
       const tt = (m) => pad(Math.floor(m / 60)) + ":" + pad(m % 60);
-      $("wxBox").innerHTML = !wx ? `<h4 class="qh">Weather suitability period</h4><div class="hint">Import the OFP again to read the ENRTE ALTNS weather block.</div>` : !wx.length ? `<h4 class="qh">Weather suitability period</h4><div class="hint">No ENRTE ALTNS weather block in this OFP.</div>` :
-        `<h4 class="qh">Weather suitability period</h4><div class="tablewrap"><table><thead><tr><th>Airport</th><th>UTC</th><th>Ceiling / vis</th></tr></thead><tbody>` +
+      $("wxBox").innerHTML = !wx ? `<div class="hint">Import the OFP again to read the ENRTE ALTNS weather block.</div>` : !wx.length ? `<div class="hint">No ENRTE ALTNS weather block in this OFP.</div>` :
+        `<div class="tablewrap"><table><thead><tr><th>Airport</th><th>UTC</th><th>Ceiling / vis</th></tr></thead><tbody>` +
         wx.map((w) => { const ok = w.fcCeil >= w.minCeil && w.fcVis >= w.minVis; return `<tr><td><b>${esc(w.icao)}</b><div class="${ok ? "wxok" : "wxbad"}">${ok ? "Above" : "Below"}</div></td><td class="mono">${tt(w.from)}<br>${tt(w.to)}</td><td class="mono wxv"><span>Min</span> ${ceil(w.minCeil)} / ${vis(w.minVis)}<br><span>Fcst</span> ${ceil(w.fcCeil)} / ${vis(w.fcVis)}</td></tr>`; }).join("") +
         `</tbody></table></div><div class="hint">From the OFP. Each airport must be at or above its EDTO planning minima for the whole period: earliest to latest possible arrival. If you re-nominate or your times move, check the new window.</div>`;
     }
@@ -1665,6 +1691,8 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   function renderRen() {
     if (!ofp) return;
+    const sp = (ofp.edto && ofp.edto.speeds && ofp.edto.speeds.length) ? ofp.edto.speeds.map((x) => x.code) : ["DC", "DX", "1X"];
+    $("condNote").innerHTML = sp.map((c) => `<b>${esc(c)}</b> ${esc(condTxt(c))}`).join(" · ") + ". The OFP's critical case for each EDTO point.";
     $("ea1").value = ren.ea1 || ""; $("ea2").value = ren.ea2 || "";
     nameOf("ea1Name", ren.ea1, calc && calc.a1); nameOf("ea2Name", ren.ea2, calc && calc.a2);
     $("renReset").hidden = unchanged() && !ren.manual && !ren.eta1 && !ren.eta2 && !ren.windPt && (!calc || ren.level === (calc.defaultLevel ?? calc.cruiseLevel));
@@ -1841,7 +1869,6 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     const eraRings = eraApts.map((a) => ({ a, pts: circle(a, calc.R) }));
     const r = calc && calc.r && !calc.r.error ? calc.r : null;
     const midOnly = !r && calc && calc.r && calc.r.mid ? calc.r : null;
-    const eqRing = r ? circle(r.edp, r.edpDist1) : (midOnly ? circle(midOnly.mid, midOnly.half) : null);
 
     // projection: equirectangular about the middle of the route (fine for a regional map)
     if (!proj) {
@@ -1853,7 +1880,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
       const grow = (p) => { const [x, y] = P(p); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
       ofp.points.forEach(grow); rings.forEach((r) => r.pts.forEach(grow)); eraRings.forEach((r) => r.pts.forEach(grow));
-      if (eqRing) eqRing.forEach(grow);
+      qApts().forEach((a) => a && grow(a));
       view = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, z: Math.min(W / ((x1 - x0) * 1.06 || 1), H / ((y1 - y0) * 1.06 || 1)), fit: true };
     }
     const S = (p) => { const [x, y] = P(p); return [W / 2 + (x - view.cx) * view.z, H / 2 + (y - view.cy) * view.z]; };
@@ -1882,10 +1909,9 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     for (let lo = Math.ceil(lonW / step) * step; lo <= lonE; lo += step) { const [x] = S({ lon: lo, lat: 0 }); out.push(`<path class="grat" d="M${x.toFixed(1)} 0V${H}"/><text class="gl" x="${(x + 3).toFixed(1)}" y="${H - 4}">${Math.abs(lo)}${lo < 0 ? "W" : "E"}</text>`); }
     for (let la = Math.ceil(latS / step) * step; la <= latN; la += step) { const [, y] = S({ lon: proj.lon0, lat: la }); out.push(`<path class="grat" d="M0 ${y.toFixed(1)}H${W}"/><text class="gl" x="3" y="${(y - 3).toFixed(1)}">${Math.abs(la)}${la < 0 ? "S" : "N"}</text>`); }
 
-    // 60 min rings & equi-distance circle
+    // 60 min rings
     eraRings.forEach((r) => out.push(`<path class="ring era" d="${path(r.pts)}Z"/>`));
     rings.forEach((r) => out.push(`<path class="ring" d="${path(r.pts)}Z"/>`));
-    if (eqRing) out.push(`<path class="eqring" d="${path(eqRing)}Z"/>`);
 
     // labels are placed after all shapes, skipping any that would overlap
     const labels = [], boxes = [];
@@ -1940,6 +1966,19 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     } else if (midOnly) {
       const [mx, my] = S(midOnly.mid); out.push(`<path class="pt edp" d="M${mx - 5} ${my}L${mx} ${my - 5}L${mx + 5} ${my}L${mx} ${my + 5}Z"/>`); label(midOnly.mid, "direct EDP", "g", true);
     }
+    // EDP between any two airports
+    const [qA, qB] = qApts(), q = qA && qB ? CRZ.edpBetween(route, qA, qB) : null;
+    if (edpq.pick) {
+      // every airport in view, so there is something to tap (only when zoomed in enough to be useful)
+      const inView = allAirports().map((a) => [a, S(a)]).filter(([, [x, y]]) => x > -5 && y > -5 && x < W + 5 && y < H + 5);
+      if (inView.length <= 800) inView.forEach(([, [x, y]]) => out.push(`<circle class="dbapt" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2"/>`));
+    }
+    [qA, qB].forEach((a, k) => { if (!a) return; const [x, y] = S(a); out.push(`<rect class="qapt" x="${(x - 5).toFixed(1)}" y="${(y - 5).toFixed(1)}" width="10" height="10" rx="5"/>`); label(a, (k ? "B " : "A ") + a.id, "q", true); });
+    if (q && !q.error) {
+      out.push(`<path class="q" d="${path(CRZ.directRoute(qA, qB).pts)}"/>`);
+      const [mx, my] = S(q.mid); out.push(`<path class="qedp" d="M${mx - 5} ${my}L${mx} ${my - 5}L${mx + 5} ${my}L${mx} ${my + 5}Z"/>`); label(q.mid, "½ " + qA.id + "/" + qB.id, "q", true);
+      q.onRoute.forEach((x) => { out.push(`<path class="qbis" d="${path([q.mid, x.p])}"/>`); const [ex, ey] = S(x.p); out.push(`<circle class="qedp" cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="5.5"/>`); label(x.p, "EDP " + qA.id + "/" + qB.id, "q", true); });
+    }
     if (same) { const o = (ofp.edto.points || []).find((p) => /^ETP/.test(p.name) && p.lat != null); if (o) { const [x, y] = S(o); out.push(`<circle class="pt ofp" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7"/>`); label(o, "OFP " + o.name, "m", true); } }
 
     // place labels: forced ones first, then waypoint names where there is room
@@ -1958,13 +1997,66 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       }
     }
     svg.innerHTML = out.join("");
+    mapGeo = { S, W, H };
     $("mapSub").textContent = `60 min ring = ${calc.R} NM`;
     $("mapLegend").innerHTML = `<span><i style="background:var(--accent)"></i>EDTO alternate, 60 min ring</span>` +
       (mapWind.on ? `<span><i style="background:var(--wind)"></i>${windShown ? `OFP wind FL${pad(mapWind.fl, 3)}: pennant 50, long barb 10, short 5 kt; number = temperature °C` : `No OFP wind at FL${pad(mapWind.fl, 3)}`}</span>` : "") +
       (eraApts.length ? `<span><i style="background:var(--accent);opacity:.35"></i>Other ERA (${eraApts.map((a) => esc(a.id)).join(" ")})</span>` : "") +
-      (r ? `<span><i style="background:var(--warn)"></i>EEP / EXP</span><span><i style="background:#16a34a"></i>halfway fix, 90° line, EDP &amp; equi-distance circle</span><span><i style="background:var(--err)"></i>ETP, EDTO segment</span>` :
-        (midOnly ? `<span><i style="background:#16a34a"></i>direct EDP &amp; equi-distance circle</span>` : ""));
+      (r ? `<span><i style="background:var(--warn)"></i>EEP / EXP</span><span><i style="background:#16a34a"></i>halfway fix, 90° line, EDP</span><span><i style="background:var(--err)"></i>ETP, EDTO segment</span>` :
+        (midOnly ? `<span><i style="background:#16a34a"></i>direct EDP</span>` : "")) +
+      (qA || qB ? `<span><i style="background:#a855f7"></i>Your two airports, halfway point, EDP</span>` : "") +
+      (edpq.pick ? `<span><i style="background:var(--muted)"></i>Airports: tap one${qA && !qB ? " for B" : ""}</span>` : "");
   }
+  // ---------- EDP between any two airports (any flight) ----------
+  let edpq = Object.assign({ a: "", b: "", pick: false, open: false }, store.get("crz.edpq") || {});
+  let mapGeo = null;                                  // set by drawMap, for turning a tap into a position
+  const qApts = () => [airport(edpq.a), airport(edpq.b)];
+  function renderEdpq() {
+    $("edpq").open = !!edpq.open;
+    $("qA").value = edpq.a; $("qB").value = edpq.b;
+    const [A, B] = qApts();
+    nameOf("qAName", edpq.a, A); nameOf("qBName", edpq.b, B);
+    $("qPick").setAttribute("aria-pressed", String(!!edpq.pick));
+    $("qPick").textContent = edpq.pick ? (edpq.a && !edpq.b ? "Now tap airport B" : "Tap airport A") : "Tap airports on the map";
+    $("map").parentElement.classList.toggle("picking", !!edpq.pick);
+    const o = $("qOut");
+    if (!A || !B) { o.innerHTML = `<div class="hint">Type two airports, or turn on <b>Tap airports on the map</b> and tap two. Works for any flight, EDTO or not.</div>`; return; }
+    const q = CRZ.edpBetween(route, A, B);
+    if (q.error) { o.innerHTML = `<div class="note bad"><b>No EDP.</b> ${esc(q.error)}</div>`; return; }
+    const V = (t) => `<span class="val">${t}</span>`, K = (t) => `<span class="key">${esc(t)}</span>`;
+    const leg = (l) => (l.before && l.after ? `${esc(l.before.name)} – ${esc(l.after.name)}` : "");
+    let h = `<div class="resbox"><b>Direct</b> (halfway on the great circle)<br>${V(CRZ.fmtLatLon(q.mid))}<br>${V(nm(q.half))} to each · ${esc(A.id)} → ${esc(B.id)} ${V(deg(q.trackT - magVar(A.lat, A.lon)))} <span class="s">(${deg(q.trackT)} true)</span> · ${V(nm(q.d))} apart` +
+      `<br><span class="s">FMC fix:</span> ${K(B.id + "/-" + Math.round(q.half))} <span class="s">on a direct ${esc(A.id)} – ${esc(B.id)} leg</span></div>`;
+    if (!route) h += "";
+    else if (!q.onRoute.length) h += `<div class="note"><b>Not on this route.</b> The route is always closer to one of them, so it never passes an equal-distance point.</div>`;
+    else h += q.onRoute.map((x, i) => `<div class="resbox"><b>On the route${q.onRoute.length > 1 ? " · " + (i + 1) : ""}</b> ${leg(x.leg) ? `<span class="s">between ${leg(x.leg)}</span>` : ""}<br>${V(CRZ.fmtLatLon(x.p))}<br>${V(nm(x.distA))} to each · ${V(nm(x.s))} along the route from ${esc(ofp.points[0].name)}</div>`).join("");
+    o.innerHTML = h + `<div class="hint">Still-air distances on the WGS84 ellipsoid. Equal distance is not equal time: with wind, the equal-time point moves into the wind.</div>`;
+  }
+  const saveQ = () => store.set("crz.edpq", edpq);
+  ["qA", "qB"].forEach((id, k) => $(id).addEventListener("input", (e) => { edpq[k ? "b" : "a"] = e.target.value.trim().toUpperCase(); saveQ(); renderEdpq(); fitQ(); }));
+  $("edpq").addEventListener("toggle", () => { edpq.open = $("edpq").open; if (!edpq.open) edpq.pick = false; saveQ(); renderEdpq(); drawMap(); });
+  $("qPick").addEventListener("click", () => { edpq.pick = !edpq.pick; if (edpq.pick && edpq.a && edpq.b) { edpq.a = ""; edpq.b = ""; } saveQ(); renderEdpq(); drawMap(); });
+  $("qSwap").addEventListener("click", () => { [edpq.a, edpq.b] = [edpq.b, edpq.a]; saveQ(); renderEdpq(); drawMap(); });
+  $("qClear").addEventListener("click", () => { edpq.a = edpq.b = ""; saveQ(); renderEdpq(); drawMap(); });
+  // refit the map when both airports are set and either is off screen
+  function fitQ() {
+    const [A, B] = qApts();
+    if (A && B && mapGeo && [A, B].some((a) => { const [x, y] = mapGeo.S(a); return x < 0 || y < 0 || x > mapGeo.W || y > mapGeo.H; })) view = null;
+    drawMap();
+  }
+  /** A tap on the map in pick mode: the nearest airport within 28 px becomes A, then B. */
+  function pickAt(x, y) {
+    if (!edpq.pick || !mapGeo) return;
+    let best = null, bd = 28;
+    for (const a of allAirports()) { const [ax, ay] = mapGeo.S(a), d = Math.hypot(ax - x, ay - y); if (d < bd) { bd = d; best = a; } }
+    if (!best) return;
+    const code = best.icao || best.id;
+    if (!edpq.a || edpq.b) { edpq.a = code; edpq.b = ""; } else { edpq.b = code; edpq.pick = false; }
+    saveQ(); renderEdpq(); drawMap();
+  }
+  let aptList = null;
+  const allAirports = () => { if (!aptList) { airport("XXXX"); aptList = aptIndex ? [...new Set(aptIndex.values())] : []; } return aptList; };
+
   // pan and zoom
   (function () {
     const svg = $("map"), ptr = new Map();
@@ -1977,10 +2069,12 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       view.cx += (x - W / 2) * (1 / view.z - 1 / z); view.cy += (y - H / 2) * (1 / view.z - 1 / z); view.z = z; view.fit = false;
       drawMap();
     };
-    svg.addEventListener("pointerdown", (e) => { svg.setPointerCapture(e.pointerId); ptr.set(e.pointerId, at(e)); last = null; });
+    let down = null;
+    svg.addEventListener("pointerdown", (e) => { svg.setPointerCapture(e.pointerId); ptr.set(e.pointerId, at(e)); last = null; down = ptr.size === 1 ? { p: at(e), moved: 0 } : null; });
     svg.addEventListener("pointermove", (e) => {
       if (!ptr.has(e.pointerId) || !view) return;
       const prev = ptr.get(e.pointerId), cur = at(e); ptr.set(e.pointerId, cur);
+      if (down) down.moved = Math.max(down.moved, Math.hypot(cur[0] - down.p[0], cur[1] - down.p[1]));
       if (ptr.size === 1) { view.cx -= (cur[0] - prev[0]) / view.z; view.cy -= (cur[1] - prev[1]) / view.z; view.fit = false; drawMap(); }
       else if (ptr.size === 2) {
         const [a, b] = [...ptr.values()], dd = Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -1988,7 +2082,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
         last = dd;
       }
     });
-    const up = (e) => { ptr.delete(e.pointerId); last = null; };
+    const up = (e) => { const tap = down && down.moved < 6 && ptr.size === 1 && e.type === "pointerup"; ptr.delete(e.pointerId); last = null; if (tap) pickAt(...down.p); down = null; };
     svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
     svg.addEventListener("wheel", (e) => { e.preventDefault(); const [x, y] = at(e); zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, x, y); }, { passive: false });
     $("zIn").addEventListener("click", () => zoomAt(1.5, svg.clientWidth / 2, svg.clientHeight / 2));
@@ -2033,7 +2127,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   $("windOn").addEventListener("change", (e) => { mapWind.on = e.target.checked; store.set("crz.mapWind", mapWind); renderWindCtl(); drawMap(); });
   $("windFl").addEventListener("change", (e) => { mapWind.fl = +e.target.value; store.set("crz.mapWind", mapWind); drawMap(); });
 
-  function renderAll() { proj = null; compute(); renderSummary(); renderRen(); if (ofp) renderWindCtl(); drawMap(); }
+  function renderAll() { proj = null; compute(); renderSummary(); renderRen(); if (ofp) renderWindCtl(); drawMap(); if (ofp) renderEdpq(); }
   renderAll();
 })();
 </script>

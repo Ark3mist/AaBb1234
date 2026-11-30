@@ -199,3 +199,16 @@ test("renominate with the OFP's ETP case reproduces the OFP's ETP; the cruise wi
   const exp = route.at(C.ringCrossings(route, VTSP, 420 - cal.VTSP).find((x) => !x.exit).s);
   assert.ok(C.dist(eep, P("EEP")) < 0.5); assert.ok(C.dist(exp, P("EXP")) < 0.5);
 });
+
+test("edpBetween: direct halfway point and equal-distance points on the route, any two airports", () => {
+  const route = C.makeRoute(ofp.points);
+  const q = C.edpBetween(route, VCBI, VTSP);
+  near(C.dist(q.mid, VCBI), q.half, 0.05); near(C.dist(q.mid, VTSP), q.half, 0.05); near(q.d, C.dist(VCBI, VTSP), 1e-9);
+  assert.equal(q.onRoute.length, 1);
+  const x = q.onRoute[0];
+  near(x.distA, x.distB, 0.01);
+  near(x.p.lat, C.renominate(route, VCBI, VTSP).edp.lat, 1e-6);       // same EDP as the renomination panel
+  assert.equal(x.leg.before.name, "RULKA"); assert.equal(x.leg.after.name, "TOPIN");
+  assert.ok(C.edpBetween(route, VCBI, VCBI).error);
+  assert.deepEqual(C.edpBetween(null, VCBI, VTSP).onRoute, []);       // no route: direct answer only
+});

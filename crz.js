@@ -255,6 +255,22 @@
   }
 
   /**
+   * Equal-distance point (EDP) between any two airports A and B, for any flight.
+   * Direct: the halfway point on the A-B great circle. On the route: every point where the route is
+   * equally far from A and B (where it crosses the line at 90 degrees through the halfway point).
+   */
+  function edpBetween(route, A, B) {
+    const d = dist(A, B);
+    if (!(d >= 1)) return { error: "Choose two different airports." };
+    const trackT = bearing(A, B), mid = dest(A, trackT, d / 2);
+    const onRoute = route ? crossings(route, (p) => dist(p, A) - dist(p, B)).map((x) => {
+      const p = route.at(x.s);
+      return { p, s: x.s, distA: dist(p, A), distB: dist(p, B), leg: legAt(route, x.s) };
+    }) : [];
+    return { d, trackT, mid, half: d / 2, onRoute };
+  }
+
+  /**
    * Per-airport distance correction (NM) that makes this app's distances agree with the OFP's.
    * Each EDTO row gives a planned distance from a known position to a named airport; the mean of
    * (OFP distance − distance from our airport reference point) is that airport's correction.
@@ -519,7 +535,7 @@
     return out;
   }
 
-  const CRZ = { R_NM, norm360, dist, bearing, dest, groundSpeed, fmtLatLon, makeRoute, directRoute, crossings, ringCrossings, legAt, renominate, calibrate, shiftFromEtas, parseOFP };
+  const CRZ = { R_NM, norm360, dist, bearing, dest, groundSpeed, fmtLatLon, makeRoute, directRoute, crossings, ringCrossings, legAt, renominate, edpBetween, calibrate, shiftFromEtas, parseOFP };
   if (typeof module === "object" && module.exports) module.exports = CRZ;
   else root.CRZ = CRZ;
 })(typeof self !== "undefined" ? self : this);
