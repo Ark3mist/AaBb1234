@@ -271,6 +271,31 @@
   }
 
   /**
+   * Two rings of radius r NM, one round A and one round B. They cross when r > half the distance
+   * between A and B (at r = half they only touch at the halfway point). The two crossing points are
+   * both exactly r from A and from B, so each is an equal-distance point; they lie on the line at
+   * 90 degrees through the halfway point.
+   */
+  function ringPair(A, B, r) {
+    const d = dist(A, B);
+    if (!(d >= 1)) return { error: "Same airport." };
+    const half = d / 2, mid = dest(A, bearing(A, B), half), trackM = bearing(mid, B);   // track at the halfway point
+    const out = { d, half, mid, r, cross: false, pts: [] };
+    if (!(r > half + 1e-6)) { out.minR = half; return out; }
+    out.cross = true;
+    for (const side of [-90, 90]) {
+      let lo = 0, hi = r + d;
+      for (let k = 0; k < 60; k++) {
+        const t = (lo + hi) / 2, p = dest(mid, trackM + side, t);
+        if (dist(p, A) < r) lo = t; else hi = t;
+      }
+      const p = dest(mid, trackM + side, (lo + hi) / 2);
+      out.pts.push({ lat: p.lat, lon: p.lon, dA: dist(p, A), dB: dist(p, B) });
+    }
+    return out;
+  }
+
+  /**
    * Per-airport distance correction (NM) that makes this app's distances agree with the OFP's.
    * Each EDTO row gives a planned distance from a known position to a named airport; the mean of
    * (OFP distance − distance from our airport reference point) is that airport's correction.
@@ -535,7 +560,7 @@
     return out;
   }
 
-  const CRZ = { R_NM, norm360, dist, bearing, dest, groundSpeed, fmtLatLon, makeRoute, directRoute, crossings, ringCrossings, legAt, renominate, edpBetween, calibrate, shiftFromEtas, parseOFP };
+  const CRZ = { R_NM, norm360, dist, bearing, dest, groundSpeed, fmtLatLon, makeRoute, directRoute, crossings, ringCrossings, legAt, renominate, edpBetween, ringPair, calibrate, shiftFromEtas, parseOFP };
   if (typeof module === "object" && module.exports) module.exports = CRZ;
   else root.CRZ = CRZ;
 })(typeof self !== "undefined" ? self : this);
