@@ -240,12 +240,13 @@ td>.cond:first-child{margin-left:0}
 /* EDP between any two airports */
 .edpq{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
 .edpq summary{font-size:13px;font-weight:700;color:var(--h-ink);padding:2px 0}
-#qPick[aria-pressed=true]{background:#a855f7;border-color:#a855f7;color:#fff;font-weight:700}
-#map .q{stroke:#a855f7;stroke-width:1.6;fill:none;stroke-dasharray:5 4}
-#map .qbis{stroke:#a855f7;stroke-width:1.6;fill:none}
-#map .qapt{fill:#a855f7;stroke:var(--halo);stroke-width:1.5}
-#map .qedp{fill:#a855f7;stroke:var(--halo);stroke-width:1.5}
-#map text.q{fill:#a855f7;stroke:var(--halo);stroke-dasharray:none;stroke-width:3px}
+#qPick[aria-pressed=true]{background:#facc15;border-color:#facc15;color:#1a1400;font-weight:700}
+#map .qring{stroke:#eab308;stroke-width:2.2;fill:#facc15;fill-opacity:.07}
+#map .qapt{fill:#facc15;stroke:#713f12;stroke-width:1.5}
+#map text.q{fill:#ca8a04;stroke:var(--halo);stroke-width:3px}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #map text.q{fill:#facc15} }
+:root[data-theme="dark"] #map text.q{fill:#facc15}
+.qbig{font-size:22px;font-weight:800;color:var(--accent);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 #map .dbapt{fill:var(--muted);opacity:.55}
 .mapwrap.picking #map{cursor:crosshair}
 /* REFS sub-tabs */
@@ -315,7 +316,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       </div>
       <div class="legend" id="mapLegend"></div>
       <details class="edpq" id="edpq">
-        <summary>EDP between any two airports</summary>
+        <summary>Equal distance between two airports</summary>
         <div class="r2">
           <div><label for="qA">Airport A</label><input id="qA" class="mono" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ICAO / IATA"><div class="aptname" id="qAName"></div></div>
           <div><label for="qB">Airport B</label><input id="qB" class="mono" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ICAO / IATA"><div class="aptname" id="qBName"></div></div>
@@ -1193,7 +1194,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-31";
+  const APP_VERSION = "1-11-32";
   $("verTxt").textContent = APP_VERSION;
   // Updates: version.json (never cached) says what is live. A newer version is applied automatically
   // when the app opens or comes back to the front; mid-use it shows "Update available" and applies on tap.
@@ -1880,7 +1881,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
       const grow = (p) => { const [x, y] = P(p); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
       ofp.points.forEach(grow); rings.forEach((r) => r.pts.forEach(grow)); eraRings.forEach((r) => r.pts.forEach(grow));
-      qApts().forEach((a) => a && grow(a));
+      { const [A, B] = qApts(); if (A && B && CRZ.dist(A, B) >= 1) { const q = CRZ.edpBetween(null, A, B); circle(q.mid, q.half).forEach(grow); } }
       view = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, z: Math.min(W / ((x1 - x0) * 1.06 || 1), H / ((y1 - y0) * 1.06 || 1)), fit: true };
     }
     const S = (p) => { const [x, y] = P(p); return [W / 2 + (x - view.cx) * view.z, H / 2 + (y - view.cy) * view.z]; };
@@ -1973,12 +1974,10 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       const inView = allAirports().map((a) => [a, S(a)]).filter(([, [x, y]]) => x > -5 && y > -5 && x < W + 5 && y < H + 5);
       if (inView.length <= 800) inView.forEach(([, [x, y]]) => out.push(`<circle class="dbapt" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2"/>`));
     }
-    [qA, qB].forEach((a, k) => { if (!a) return; const [x, y] = S(a); out.push(`<rect class="qapt" x="${(x - 5).toFixed(1)}" y="${(y - 5).toFixed(1)}" width="10" height="10" rx="5"/>`); label(a, (k ? "B " : "A ") + a.id, "q", true); });
-    if (q && !q.error) {
-      out.push(`<path class="q" d="${path(CRZ.directRoute(qA, qB).pts)}"/>`);
-      const [mx, my] = S(q.mid); out.push(`<path class="qedp" d="M${mx - 5} ${my}L${mx} ${my - 5}L${mx + 5} ${my}L${mx} ${my + 5}Z"/>`); label(q.mid, "½ " + qA.id + "/" + qB.id, "q", true);
-      q.onRoute.forEach((x) => { out.push(`<path class="qbis" d="${path([q.mid, x.p])}"/>`); const [ex, ey] = S(x.p); out.push(`<circle class="qedp" cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="5.5"/>`); label(x.p, "EDP " + qA.id + "/" + qB.id, "q", true); });
-    }
+    // yellow ring through both airports: centred on the halfway point, radius = the equal distance
+    if (q && !q.error) out.push(`<path class="qring" d="${path(circle(q.mid, q.half))}Z"/>`);
+    [qA, qB].forEach((a) => { if (!a) return; const [x, y] = S(a); out.push(`<rect class="qapt" x="${(x - 5).toFixed(1)}" y="${(y - 5).toFixed(1)}" width="10" height="10" rx="5"/>`); label(a, a.id, "q", true); });
+    if (q && !q.error) { const top = CRZ.dest(q.mid, 0, q.half); label(top, nm(q.half) + " each", "q", true); }
     if (same) { const o = (ofp.edto.points || []).find((p) => /^ETP/.test(p.name) && p.lat != null); if (o) { const [x, y] = S(o); out.push(`<circle class="pt ofp" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7"/>`); label(o, "OFP " + o.name, "m", true); } }
 
     // place labels: forced ones first, then waypoint names where there is room
@@ -2004,7 +2003,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       (eraApts.length ? `<span><i style="background:var(--accent);opacity:.35"></i>Other ERA (${eraApts.map((a) => esc(a.id)).join(" ")})</span>` : "") +
       (r ? `<span><i style="background:var(--warn)"></i>EEP / EXP</span><span><i style="background:#16a34a"></i>halfway fix, 90° line, EDP</span><span><i style="background:var(--err)"></i>ETP, EDTO segment</span>` :
         (midOnly ? `<span><i style="background:#16a34a"></i>direct EDP</span>` : "")) +
-      (qA || qB ? `<span><i style="background:#a855f7"></i>Your two airports, halfway point, EDP</span>` : "") +
+      (qA && qB ? `<span><i style="background:#facc15"></i>Ring through ${esc(qA.id)} and ${esc(qB.id)}: equal distance ${q && !q.error ? nm(q.half) : ""}</span>` : "") +
       (edpq.pick ? `<span><i style="background:var(--muted)"></i>Airports: tap one${qA && !qB ? " for B" : ""}</span>` : "");
   }
   // ---------- EDP between any two airports (any flight) ----------
@@ -2012,7 +2011,6 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   let mapGeo = null;                                  // set by drawMap, for turning a tap into a position
   const qApts = () => [airport(edpq.a), airport(edpq.b)];
   function renderEdpq() {
-    $("edpq").open = !!edpq.open;
     $("qA").value = edpq.a; $("qB").value = edpq.b;
     const [A, B] = qApts();
     nameOf("qAName", edpq.a, A); nameOf("qBName", edpq.b, B);
@@ -2023,16 +2021,12 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     if (!A || !B) { o.innerHTML = `<div class="hint">Type two airports, or turn on <b>Tap airports on the map</b> and tap two. Works for any flight, EDTO or not.</div>`; return; }
     const q = CRZ.edpBetween(route, A, B);
     if (q.error) { o.innerHTML = `<div class="note bad"><b>No EDP.</b> ${esc(q.error)}</div>`; return; }
-    const V = (t) => `<span class="val">${t}</span>`, K = (t) => `<span class="key">${esc(t)}</span>`;
-    const leg = (l) => (l.before && l.after ? `${esc(l.before.name)} – ${esc(l.after.name)}` : "");
-    let h = `<div class="resbox"><b>Direct</b> (halfway on the great circle)<br>${V(CRZ.fmtLatLon(q.mid))}<br>${V(nm(q.half))} to each · ${esc(A.id)} → ${esc(B.id)} ${V(deg(q.trackT - magVar(A.lat, A.lon)))} <span class="s">(${deg(q.trackT)} true)</span> · ${V(nm(q.d))} apart` +
-      `<br><span class="s">FMC fix:</span> ${K(B.id + "/-" + Math.round(q.half))} <span class="s">on a direct ${esc(A.id)} – ${esc(B.id)} leg</span></div>`;
-    if (!route) h += "";
-    else if (!q.onRoute.length) h += `<div class="note"><b>Not on this route.</b> The route is always closer to one of them, so it never passes an equal-distance point.</div>`;
-    else h += q.onRoute.map((x, i) => `<div class="resbox"><b>On the route${q.onRoute.length > 1 ? " · " + (i + 1) : ""}</b> ${leg(x.leg) ? `<span class="s">between ${leg(x.leg)}</span>` : ""}<br>${V(CRZ.fmtLatLon(x.p))}<br>${V(nm(x.distA))} to each · ${V(nm(x.s))} along the route from ${esc(ofp.points[0].name)}</div>`).join("");
-    o.innerHTML = h + `<div class="hint">Still-air distances on the WGS84 ellipsoid. Equal distance is not equal time: with wind, the equal-time point moves into the wind.</div>`;
+    o.innerHTML = `<div class="resbox"><div class="s">Equal distance from ${esc(A.id)} and ${esc(B.id)}</div><div class="qbig">${nm(q.half)}</div>` +
+      `<div class="s">${nm(q.d)} apart · halfway point ${CRZ.fmtLatLon(q.mid)}</div></div>` +
+      `<div class="hint">The yellow ring passes through both airports; its centre is the halfway point. Still-air distance on the WGS84 ellipsoid.</div>`;
   }
   const saveQ = () => store.set("crz.edpq", edpq);
+  $("edpq").open = !!edpq.open;   // restore once; after that the user opens and closes it
   ["qA", "qB"].forEach((id, k) => $(id).addEventListener("input", (e) => { edpq[k ? "b" : "a"] = e.target.value.trim().toUpperCase(); saveQ(); renderEdpq(); fitQ(); }));
   $("edpq").addEventListener("toggle", () => { edpq.open = $("edpq").open; if (!edpq.open) edpq.pick = false; saveQ(); renderEdpq(); drawMap(); });
   $("qPick").addEventListener("click", () => { edpq.pick = !edpq.pick; if (edpq.pick && edpq.a && edpq.b) { edpq.a = ""; edpq.b = ""; } saveQ(); renderEdpq(); drawMap(); });
