@@ -228,6 +228,15 @@ h2>.src{display:inline-block}
 /* section header band: tinted strip across the top of the card */
 section>h2:first-child{margin:-14px -14px 12px;padding:11px 14px 10px 18px;background:var(--h-bg);border-bottom:1px solid var(--h-rule);border-radius:9px 9px 0 0}
 section>h2:first-child::before{top:0;bottom:0;height:auto;border-radius:9px 0 0 0}
+/* OFP case codes, comparison with the OFP's own points, weather */
+.cond{display:inline-block;margin-left:6px;font:700 11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--accent-ink);background:var(--accent);border-radius:4px;padding:1px 5px;vertical-align:1px;cursor:help}
+td>.cond:first-child{margin-left:0}
+.condkey{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;margin:8px 0 4px;align-items:center}
+.condkey dd{margin:0}
+.ofpcmp{font-size:11px;font-weight:500;color:var(--muted);margin-top:2px;white-space:nowrap}
+.ofpcmp .far{color:var(--err);font-weight:700}
+.wxok,.wxbad{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-top:2px}.wxok{color:var(--accent)} .wxbad{color:var(--err)}
+.wxv span{display:inline-block;width:3.2em;font-size:11px;color:var(--muted)}
 /* REFS sub-tabs */
 .sub{display:grid;gap:14px}
 .sub[hidden]{display:none}
@@ -306,9 +315,10 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     </section>
 
     <section id="edtoPtSec" hidden>
-      <h2><span class="t">EDTO points in the OFP</span></h2>
+      <h2><span class="t">EDTO points in the OFP</span> <span class="src">EDTO INFORMATION</span></h2>
       <div class="tablewrap"><table id="edtoPtTbl"></table></div>
       <div class="hint" id="edtoPtHint"></div>
+      <div id="wxBox" hidden></div>
     </section>
 
     <section id="wpSec" hidden>
@@ -1158,7 +1168,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-28";
+  const APP_VERSION = "1-11-29";
   $("verTxt").textContent = APP_VERSION;
   async function checkUpdate(manual){
     if (!navigator.onLine) { if (manual) $("updMsg").textContent = "Offline: connect to check."; return; }
@@ -1500,13 +1510,26 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     const pts = e.points || [];
     $("edtoPtSec").hidden = !pts.length;
     if (pts.length) {
-      $("edtoPtTbl").innerHTML = "<thead><tr><th>Point</th><th>Airports</th><th>ELTM</th><th>Dist NM</th><th>Crit fuel</th><th>FOB</th><th>Margin</th></tr></thead><tbody>" +
+      $("edtoPtTbl").innerHTML = "<thead><tr><th>Point</th><th>Cond</th><th>Airports</th><th>ELTM</th><th>Dist NM</th><th>Crit fuel</th><th>FOB</th><th>Margin</th></tr></thead><tbody>" +
         pts.map((p) => {
           const mg = Math.round((p.fob - p.critFuel) * 10) / 10;
-          return `<tr><td><b>${esc(p.name)}</b></td><td class="mono">${p.airports.map(esc).join("/")}</td><td class="mono">${hmm(p.eltm)}</td><td class="mono">${p.dist.join("/")}</td><td class="mono">${p.critFuel.toFixed(1)}</td><td class="mono">${p.fob.toFixed(1)}</td><td class="mono" style="color:${mg < 0 ? "var(--err)" : "inherit"}">${mg >= 0 ? "+" : "−"}${Math.abs(mg).toFixed(1)}</td></tr>`;
+          return `<tr><td><b>${esc(p.name)}</b></td><td>${condChip(p.cond)}</td><td class="mono">${p.airports.map(esc).join("/")}</td><td class="mono">${hmm(p.eltm)}</td><td class="mono">${p.dist.join("/")}</td><td class="mono">${p.critFuel.toFixed(1)}</td><td class="mono">${p.fob.toFixed(1)}</td><td class="mono" style="color:${mg < 0 ? "var(--err)" : "inherit"}">${mg >= 0 ? "+" : "−"}${Math.abs(mg).toFixed(1)}</td></tr>`;
         }).join("") + "</tbody>";
-      $("edtoPtHint").textContent = "As planned by dispatch, fuel in 1000 kg. These points are only valid for the OFP's alternates" +
-        (e.speeds ? ". Speed schedules: " + e.speeds.map((s) => `${s.code} = ${s.what} ${s.speed}`).join(", ") + "." : ".");
+      const codes = [...new Set(pts.map((p) => p.cond).filter(Boolean))];
+      $("edtoPtHint").innerHTML = "As planned by dispatch, fuel in 1000 kg. These points are only valid for the OFP's alternates." +
+        (codes.length ? `<dl class="condkey">${codes.map((c) => `<dt>${condChip(c)}</dt><dd>${esc(condTxt(c))}</dd>`).join("")}</dl>` : "") +
+        `<div class="s">Cond is the critical case that sets each point's fuel: the speed schedule from the OFP.</div>`;
+    }
+    // weather suitability periods
+    const wx = e.wx;
+    $("wxBox").hidden = !pts.length;
+    if (pts.length) {
+      const ceil = (v) => (v >= 9999 ? "none" : v.toLocaleString("en-US") + " ft"), vis = (v) => (v >= 9999 ? "10 km+" : v.toLocaleString("en-US") + " m");
+      const tt = (m) => pad(Math.floor(m / 60)) + ":" + pad(m % 60);
+      $("wxBox").innerHTML = !wx ? `<h4 class="qh">Weather suitability period</h4><div class="hint">Import the OFP again to read the ENRTE ALTNS weather block.</div>` : !wx.length ? `<h4 class="qh">Weather suitability period</h4><div class="hint">No ENRTE ALTNS weather block in this OFP.</div>` :
+        `<h4 class="qh">Weather suitability period</h4><div class="tablewrap"><table><thead><tr><th>Airport</th><th>UTC</th><th>Ceiling / vis</th></tr></thead><tbody>` +
+        wx.map((w) => { const ok = w.fcCeil >= w.minCeil && w.fcVis >= w.minVis; return `<tr><td><b>${esc(w.icao)}</b><div class="${ok ? "wxok" : "wxbad"}">${ok ? "Above" : "Below"}</div></td><td class="mono">${tt(w.from)}<br>${tt(w.to)}</td><td class="mono wxv"><span>Min</span> ${ceil(w.minCeil)} / ${vis(w.minVis)}<br><span>Fcst</span> ${ceil(w.fcCeil)} / ${vis(w.fcVis)}</td></tr>`; }).join("") +
+        `</tbody></table></div><div class="hint">From the OFP. Each airport must be at or above its EDTO planning minima for the whole period: earliest to latest possible arrival. If you re-nominate or your times move, check the new window.</div>`;
     }
     // waypoints table
     $("wpSum").textContent = `Waypoints (${o.points.length})`;
@@ -1539,6 +1562,22 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     if (ofp.mach && Number.isFinite(w.oat)) return Math.round(ofp.mach * 38.967854 * Math.sqrt(273.15 + w.oat));
     return (pt && pt.tas) || ofp.cruiseTas || 480;
   }
+  /** The OFP's ETP case (speed schedule, TAS, W/C to each airport), when it is for exactly these two airports. */
+  function ofpBasis(a1, a2) {
+    const e = ofp && ofp.edto; if (!e || !a1 || !a2) return null;
+    const p = (e.points || []).find((q) => /^ETP/.test(q.name) && q.wc && q.wc.length === 2 && q.divTimeMin > 0);
+    if (!p || !e.divTas) return null;
+    const i1 = p.airports.indexOf(a1.icao || a1.id), i2 = p.airports.indexOf(a2.icao || a2.id);
+    if (i1 < 0 || i2 < 0 || i1 === i2) return null;
+    return { name: p.name, cond: p.cond, tas: e.divTas, wc1: p.wc[i1], wc2: p.wc[i2], point: p };
+  }
+  const SPEEDS = { DX: "1 eng, depressurised, 310 KIAS", "1X": "1 eng, 310 KIAS", DC: "depressurised, LRC" };
+  const condTxt = (c) => { const sp = ofp && ofp.edto && ofp.edto.speeds && ofp.edto.speeds.find((x) => x.code === c); return sp ? `${sp.what} · ${sp.speed}`.replace(/\s+/g, " ") : SPEEDS[c] || ""; };
+  const condChip = (c) => (c ? `<span class="cond" title="${esc(condTxt(c))}">${esc(c)}</span>` : "");
+  const wcTxt = (v) => (v >= 0 ? "P" : "M") + pad(Math.abs(v), 3);
+  /** The OFP's own EDTO point of a kind (EEP, ETP, EXP) for these alternates. */
+  const ofpPoint = (kind, ids) => ((ofp && ofp.edto && ofp.edto.points) || []).find((p) => p.name.startsWith(kind) && Number.isFinite(p.lat) &&
+    (kind === "ETP" ? ids.every((id) => p.airports.includes(id)) : p.airports.length === 1 && ids.includes(p.airports[0])));
   function compute() {
     calc = null; route = null;
     if (!ofp) return;
@@ -1547,7 +1586,11 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     const a1 = airport(ren.ea1), a2 = airport(ren.ea2);
     calc = { a1, a2, R: oneHourNm() };
     if (!a1 || !a2) return;
-    const opt = { magVar };
+    // distance corrections so our airport reference points agree with the OFP's distances
+    calc.cal = CRZ.calibrate((ofp.edto && ofp.edto.points) || [], (id) => airport(id));
+    const bias = (a) => calc.cal[a.icao || a.id] || 0;
+    const opt = { magVar, bias1: bias(a1), bias2: bias(a2) };
+    calc.basis = ofpBasis(a1, a2);
     let r = CRZ.renominate(route, a1, a2, Object.assign({ windKt: 0 }, opt));
     calc.r = r;
     if (r.error) return;
@@ -1558,22 +1601,29 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     if (near) {
       const cruiseRow = near.rows.find((w) => w.cruise) || near.rows.reduce((x, y) => (Math.abs(y.fl - (ofp.cruiseFL || 350)) < Math.abs(x.fl - (ofp.cruiseFL || 350)) ? y : x));
       calc.cruiseLevel = cruiseRow.fl;
-      if (!near.rows.some((w) => w.fl === ren.level)) ren.level = cruiseRow.fl;
-      if (!ren.manual) {
+      calc.defaultLevel = calc.basis ? "ofp" : cruiseRow.fl;
+      if (ren.level == null || (ren.level === "ofp" ? !calc.basis : !near.rows.some((w) => w.fl === ren.level))) ren.level = calc.defaultLevel;
+      if (!ren.manual && ren.level === "ofp") { ren.tas = calc.basis.tas; ren.windDir = 0; ren.windKt = 0; }
+      else if (!ren.manual) {
         const w = near.rows.find((x) => x.fl === ren.level);
         ren.windDir = w.dir; ren.windKt = w.kt;
         ren.tas = tasFor(w, near);
       }
-    } else if (!ren.manual && ren.tas == null) { ren.windDir = 0; ren.windKt = 0; ren.tas = ofp.cruiseTas || 480; }
-    r = CRZ.renominate(route, a1, a2, Object.assign({ tas: num(ren.tas), windDir: num(ren.windDir), windKt: num(ren.windKt) }, opt));
+    } else if (calc.basis && !ren.manual && (ren.level == null || ren.level === "ofp")) { ren.level = calc.defaultLevel = "ofp"; ren.tas = calc.basis.tas; ren.windDir = 0; ren.windKt = 0; }
+    else if (!ren.manual && ren.tas == null) { ren.windDir = 0; ren.windKt = 0; ren.tas = ofp.cruiseTas || 480; }
+    // the OFP case uses its own wind component to each airport; a typed wind replaces it
+    calc.useBasis = !!calc.basis && ren.level === "ofp" && !ren.manual;
+    const wc = calc.useBasis ? { wc1: calc.basis.wc1, wc2: calc.basis.wc2 } : {};
+    r = CRZ.renominate(route, a1, a2, Object.assign({ tas: num(ren.tas), windDir: num(ren.windDir), windKt: num(ren.windKt) }, wc, opt));
     calc.r = r;
     // which alternate is behind us at the EDP, and the entry / exit points of the 60 min rings
     const s = r.edp.s, back = route.at(Math.max(0, s - 5)), fwd = route.at(Math.min(route.total, s + 5));
     const firstIsBehind = CRZ.dist(back, a1) <= CRZ.dist(fwd, a1);
     calc.behind = firstIsBehind ? a1 : a2; calc.ahead = firstIsBehind ? a2 : a1;
     if (r.edpDist1 > calc.R) {
-      const out = CRZ.ringCrossings(route, calc.behind, calc.R).filter((x) => x.exit && x.s < s);
-      const inn = CRZ.ringCrossings(route, calc.ahead, calc.R).filter((x) => !x.exit && x.s > s);
+      // ring radius less the airport's correction, so that the crossing is calc.R from the OFP's reference point
+      const out = CRZ.ringCrossings(route, calc.behind, calc.R - bias(calc.behind)).filter((x) => x.exit && x.s < s);
+      const inn = CRZ.ringCrossings(route, calc.ahead, calc.R - bias(calc.ahead)).filter((x) => !x.exit && x.s > s);
       calc.eep = out.length ? out[out.length - 1] : null;
       calc.exp = inn.length ? inn[0] : null;
     } else calc.noSegment = true;
@@ -1583,7 +1633,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     if (!ofp) return;
     $("ea1").value = ren.ea1 || ""; $("ea2").value = ren.ea2 || "";
     nameOf("ea1Name", ren.ea1, calc && calc.a1); nameOf("ea2Name", ren.ea2, calc && calc.a2);
-    $("renReset").hidden = unchanged() && !ren.manual && !ren.eta1 && !ren.eta2 && !ren.windPt && (!calc || ren.level === calc.cruiseLevel);
+    $("renReset").hidden = unchanged() && !ren.manual && !ren.eta1 && !ren.eta2 && !ren.windPt && (!calc || ren.level === (calc.defaultLevel ?? calc.cruiseLevel));
     const el = $("renOut");
     if (!calc || !calc.a1 || !calc.a2) { el.innerHTML = `<div class="hint">Enter two airports (ICAO or IATA code) to see the 60 minute rings and how to find the new ETP.</div>`; return; }
     const r = calc.r, a1 = calc.a1, a2 = calc.a2;
@@ -1607,8 +1657,10 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     const exact = hdg(r.radialM);
     const legTxt = (l) => (l.before && l.after ? `${K(l.before.name)} and ${K(l.after.name)}` : "the two waypoints either side");
     const max = maxDivNm(), rule = (ofp.edto && ofp.edto.ruleMin) || 120;
-    const lvlOpts = calc.near ? calc.near.rows.slice().sort((x, y) => y.fl - x.fl).map((w) =>
-      `<option value="${w.fl}"${w.fl === ren.level ? " selected" : ""}>FL${pad(w.fl, 3)} · ${pad(w.dir, 3)}/${pad(w.kt, 3)} · TAS ${tasFor(w, calc.near)}${w.fl === calc.cruiseLevel ? " · plan" : ""}</option>`).join("") : "";
+    const b = calc.basis;
+    const basisOpt = b ? `<option value="ofp"${ren.level === "ofp" ? " selected" : ""}>OFP ${esc(b.name)} case · ${esc(b.cond || "")} · TAS ${b.tas} · W/C ${esc(a1.id)} ${wcTxt(b.wc1)} / ${esc(a2.id)} ${wcTxt(b.wc2)}</option>` : "";
+    const lvlOpts = basisOpt + (calc.near ? calc.near.rows.slice().sort((x, y) => y.fl - x.fl).map((w) =>
+      `<option value="${w.fl}"${w.fl === ren.level ? " selected" : ""}>FL${pad(w.fl, 3)} · ${pad(w.dir, 3)}/${pad(w.kt, 3)} · TAS ${tasFor(w, calc.near)}${w.fl === calc.cruiseLevel ? " · plan" : ""}</option>`).join("") : "");
     const ptOpts = (calc.windPts || []).slice().sort((x, y) => ofp.points.findIndex((p) => p.name === x.name) - ofp.points.findIndex((p) => p.name === y.name)).map((w) =>
       `<option value="${esc(w.name)}"${calc.near && w.name === calc.near.name ? " selected" : ""}>${esc(w.name)}${calc.nearest && w.name === calc.nearest.name ? " · nearest" : ""} · ${Math.round(w.d)} NM</option>`).join("");
 
@@ -1643,12 +1695,13 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       <div id="etaOut"></div></div></li>`;
     h += `<li><div>Until you have the FMC ETAs, this is the app's estimate, using one wind for both diversions:
       <div class="r2"><div><label for="rPt">OFP wind at</label><select id="rPt"${ptOpts ? "" : " disabled"}>${ptOpts || "<option>no wind table</option>"}</select></div>
-      <div><label for="rLvl">Your level</label><select id="rLvl"${lvlOpts ? "" : " disabled"}>${lvlOpts || "<option>no wind table</option>"}</select></div></div>
+      <div><label for="rLvl">Case / level</label><select id="rLvl"${lvlOpts ? "" : " disabled"}>${lvlOpts || "<option>no wind table</option>"}</select></div></div>
       <div class="r2"><div><label for="rWd">Wind °T / kt</label><div class="inbtn"><input id="rWd" class="mono" inputmode="numeric" maxlength="3" value="${Number.isFinite(num(ren.windDir)) ? pad(num(ren.windDir), 3) : ""}" aria-label="Wind direction"><input id="rWs" class="mono" inputmode="numeric" maxlength="3" value="${ren.windKt ?? ""}" aria-label="Wind speed" style="width:64px"></div></div><div><label for="rTas">TAS kt</label><input id="rTas" class="mono" inputmode="numeric" maxlength="3" value="${ren.tas ?? ""}"></div></div>
+      ${calc.useBasis ? `<div class="s" style="margin-top:4px">Default: the OFP's own ${esc(b.name)} case (${esc(b.cond)}: ${esc(condTxt(b.cond))}), TAS ${b.tas} kt with the planned wind component to each airport (${esc(a1.id)} ${wcTxt(b.wc1)}, ${esc(a2.id)} ${wcTxt(b.wc2)}). This is how dispatch placed the ETP. Pick a level to see the cruise case instead.</div>` : ""}
       ${calc.near ? `<div class="s" style="margin-top:4px">Every level the OFP forecasts at ${esc(calc.near.name)} is listed. Pick the one nearest the level you are actually flying; the wind, the TAS (M${ofp.mach ? ofp.mach.toFixed(2).slice(1) : ".79"} at that level's forecast temperature) and the ETP follow. For a level in between, type the wind and TAS yourself.</div>` : ""}
       <div id="estOut"></div></div></li>`;
     h += `</ol>`;
-    h += `<div class="note"><b>Check which wind you use.</b> The FMC ETAs are at the level and speed you are flying. The OFP's own ETP is for the critical case: one engine out and depressurised, about ${ofp.edto && ofp.edto.divTas ? ofp.edto.divTas + " kt TAS" : "310 KIAS"} near FL100, where the wind can be the opposite of the cruise wind. Pick the FL100 wind above to see that case.</div>`;
+    h += `<div class="note"><b>Check which wind you use.</b> The FMC ETAs are at the level and speed you are flying. The OFP's own ETP is for the critical case: one engine out and depressurised, about ${ofp.edto && ofp.edto.divTas ? ofp.edto.divTas + " kt TAS" : "310 KIAS"} near FL100, where the wind can be the opposite of the cruise wind. ${b ? "The app uses that case by default for these alternates." : "For new alternates, pick the FL100 wind above to see that case."} Cruise-wind ETAs can put the ETP tens of miles from the OFP's.</div>`;
     h += `<div class="btnrow"><button type="button" id="toCf">Check critical fuel for the ETP</button></div><div class="hint" id="toCfHint"></div>`;
     el.innerHTML = h;
 
@@ -1657,14 +1710,19 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     const points = () => {
       const rr = calc.r, rows = [];
       const leg = (p) => { const l = CRZ.legAt(route, p.s); return l.before && l.after ? esc(l.before.name) + " – " + esc(l.after.name) : ""; };
-      const add = (name, p, what) => rows.push({ s: p ? p.s : Infinity, h: `<tr><td><b>${name}</b></td><td class="mono pos">${p ? CRZ.fmtLatLon(p) : "—"}</td><td class="mono">${p ? leg(p) : ""}</td><td>${what}</td></tr>` });
+      const ids = [a1.icao || a1.id, a2.icao || a2.id];
+      const add = (name, p, what) => {
+        const o = ofpPoint(name === "EDP" ? "-" : name, ids);
+        const cmp = o && p ? `<div class="ofpcmp">OFP ${esc(o.name)} ${CRZ.fmtLatLon(o)} · <span class="${CRZ.dist(o, p) > 2 ? "far" : ""}">Δ ${CRZ.dist(o, p).toFixed(1)} NM</span></div>` : "";
+        rows.push({ s: p ? p.s : Infinity, h: `<tr><td><b>${name}</b>${o ? condChip(o.cond) : ""}</td><td class="mono pos">${p ? CRZ.fmtLatLon(p) : "—"}${cmp}</td><td class="mono">${p ? leg(p) : ""}</td><td>${what}</td></tr>` });
+      };
       if (!calc.noSegment) add("EEP", calc.eep, calc.eep ? `${calc.R} NM from ${esc(calc.behind.id)}` : "route starts outside the ring");
       add("EDP", rr.edp, `${nm(rr.edpDist1)} to each`);
       if (rr.etp) add("ETP", rr.etp, `${esc(a1.id)} ${nm(rr.etpDist1)} · ${esc(a2.id)} ${nm(rr.etpDist2)}`);
       if (!calc.noSegment) add("EXP", calc.exp, calc.exp ? `${calc.R} NM from ${esc(calc.ahead.id)}` : "route ends outside the ring");
       rows.sort((x, y) => x.s - y.s);
       $("ptsOut").innerHTML = `<h4>${unchanged() ? "EDTO points" : "New EDTO points"} · ${esc(a1.id)} / ${esc(a2.id)}</h4><div class="tablewrap"><table><thead><tr><th>Point</th><th>Position</th><th>Between</th><th>Distance</th></tr></thead><tbody>${rows.map((x) => x.h).join("")}</tbody></table></div>` +
-        `<div class="s" style="margin-top:6px">${calc.noSegment ? "No EEP or EXP: the route stays inside the 60 min rings." : `EEP and EXP are still-air ${calc.R} NM ring crossings (WGS84).`}${rr.etp ? " The ETP is the app's estimate with the wind and TAS set in step 3; the FMC ETAs decide the real one." : ""}</div>`;
+        `<div class="s" style="margin-top:6px">${calc.noSegment ? "No EEP or EXP: the route stays inside the 60 min rings." : `EEP and EXP are still-air ${calc.R} NM ring crossings (WGS84)${Object.keys(calc.cal || {}).length ? ", with airport distances matched to the OFP" : ""}.`}${rr.etp ? (calc.useBasis ? ` The ETP uses the OFP's ${esc(calc.basis.cond)} case, as dispatch planned it.` : " The ETP is the app's estimate with the wind and TAS set in step 3; the FMC ETAs decide the real one.") : ""} Δ = distance from the OFP's own point.</div>`;
     };
     const estimate = () => {
       const o = $("estOut"), rr = calc.r;
@@ -1699,7 +1757,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     $("rWs").addEventListener("input", (e) => { ren.windKt = e.target.value; ren.manual = true; live(); });
     $("rTas").addEventListener("input", (e) => { ren.tas = e.target.value; ren.manual = true; live(); });
     $("rPt").addEventListener("change", (e) => { ren.windPt = e.target.value; ren.manual = false; store.set("crz.ren", ren); compute(); renderRen(); drawMap(); });
-    $("rLvl").addEventListener("change", (e) => { ren.level = +e.target.value; ren.manual = false; store.set("crz.ren", ren); compute(); renderRen(); drawMap(); });
+    $("rLvl").addEventListener("change", (e) => { ren.level = e.target.value === "ofp" ? "ofp" : +e.target.value; ren.manual = false; store.set("crz.ren", ren); compute(); renderRen(); drawMap(); });
     $("toCf").addEventListener("click", () => {
       const rr = calc.r; if (!rr.etp) return;
       setEdto({ calc: "cf", dist: String(Math.round(Math.max(rr.etpDist1, rr.etpDist2))) });

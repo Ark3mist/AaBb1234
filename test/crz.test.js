@@ -166,3 +166,36 @@ test("directRoute: great-circle route between two airports produces valid route 
   assert.equal(r.edpLeg.before.name, "WMKK");
   assert.equal(r.edpLeg.after.name, "VVTS");
 });
+
+test("OFP: weather suitability periods and the ETP case", () => {
+  assert.deepEqual(ofp.edto.wx, [
+    { icao: "VCBI", from: 21 * 60 + 2, to: 23 * 60 + 49, minCeil: 423, minVis: 1350, fcCeil: 9999, fcVis: 7000 },
+    { icao: "VTSP", from: 21 * 60 + 37, to: 23 * 60 + 51, minCeil: 1086, minVis: 3900, fcCeil: 9999, fcVis: 9999 },
+  ]);
+  assert.deepEqual(ofp.edto.etpBasis, { name: "ETP1", airports: ["VCBI", "VTSP"], cond: "DX", tas: 349, wc: [-30, 15] });
+  assert.deepEqual(ofp.edto.points.map((p) => p.cond), ["DC", "DC", "DX", "DC", "DC", "DC"]);
+});
+
+test("calibrate: per-airport distance correction from the OFP rows", () => {
+  const cal = C.calibrate(ofp.edto.points, (id) => ({ VCBI, VTSP }[id]));
+  assert.deepEqual(Object.keys(cal).sort(), ["VCBI", "VTSP"]);
+  near(cal.VCBI, 0.8, 0.3); near(cal.VTSP, 0.6, 0.3);
+  // with the correction, every OFP distance to these airports is matched to within its 1 NM rounding
+  for (const p of ofp.edto.points) p.airports.forEach((id, k) => { const a = { VCBI, VTSP }[id]; if (a) near(C.dist(p, a) + cal[id], p.dist[k], 1.1); });
+  assert.deepEqual(C.calibrate([{ name: "X", lat: 0, lon: 0, airports: ["VTSP"], dist: [10] }], () => VTSP), {});   // > 3 NM out: ignored
+});
+
+test("renominate with the OFP's ETP case reproduces the OFP's ETP; the cruise wind does not", () => {
+  const route = C.makeRoute(ofp.points), b = ofp.edto.etpBasis, P = (n) => ofp.edto.points.find((p) => p.name === n);
+  const cal = C.calibrate(ofp.edto.points, (id) => ({ VCBI, VTSP }[id]));
+  const r = C.renominate(route, VCBI, VTSP, { tas: b.tas, wc1: b.wc[0], wc2: b.wc[1], bias1: cal.VCBI, bias2: cal.VTSP });
+  assert.ok(C.dist(r.etp, P("ETP1")) < 1, "ETP within 1 NM of the OFP: " + C.dist(r.etp, P("ETP1")));
+  near(r.etpDist1, 520, 1); near(r.etpDist2, 594, 1);
+  near(r.etpDist1 / (b.tas + b.wc[0]), r.etpDist2 / (b.tas + b.wc[1]), 1e-6);          // equal time
+  const cruise = C.renominate(route, VCBI, VTSP, { tas: 467, windDir: 125, windKt: 18 });
+  assert.ok(C.dist(cruise.etp, P("ETP1")) > 30);
+  // EEP / EXP: ring radius less the correction lands on the OFP's points
+  const eep = route.at(C.ringCrossings(route, VCBI, 420 - cal.VCBI).find((x) => x.exit).s);
+  const exp = route.at(C.ringCrossings(route, VTSP, 420 - cal.VTSP).find((x) => !x.exit).s);
+  assert.ok(C.dist(eep, P("EEP")) < 0.5); assert.ok(C.dist(exp, P("EXP")) < 0.5);
+});

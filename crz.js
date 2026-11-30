@@ -180,6 +180,11 @@
     const tas = Number.isFinite(opts.tas) && opts.tas > 0 ? opts.tas : 480;
     const windKt = Number.isFinite(opts.windKt) ? opts.windKt : 0;
     const windDir = Number.isFinite(opts.windDir) ? opts.windDir : 0;
+    // Optional: the OFP's own diversion wind components (kt, + = tailwind), one per airport, used
+    // instead of one wind vector; and per-airport distance corrections from calibrate().
+    const wcs = Number.isFinite(opts.wc1) && Number.isFinite(opts.wc2) ? [opts.wc1, opts.wc2] : null;
+    const bias = [Number.isFinite(opts.bias1) ? opts.bias1 : 0, Number.isFinite(opts.bias2) ? opts.bias2 : 0];
+    const D = (p, k) => dist(p, k ? ea2 : ea1) + bias[k];
 
     // Step 2: direct track EA1 -> EA2, halfway point, 90 degree line to the route
     const trackDist = dist(ea1, ea2);
@@ -189,25 +194,26 @@
     const mid = dest(ea1, trackT, half);
 
     // The line at 90 degrees through the halfway point is where both airports are equally far, so the EDP is where the route's distance to EA1 equals its distance to EA2.
-    const xs = crossings(route, (p) => dist(p, ea1) - dist(p, ea2));
+    const xs = crossings(route, (p) => D(p, 0) - D(p, 1));
     if (!xs.length) return { error: "The route never passes a point equally distant from " + ea1.id + " and " + ea2.id + ". Check the airport order and the route.", trackT, trackM: toMag(trackT, ea1), trackDist, half, mid };
     const edp = xs.map((x) => route.at(x.s)).sort((a, b) => dist(a, mid) - dist(b, mid))[0];
     const radialT = bearing(mid, edp), radialDist = dist(mid, edp);
     // Is the route to the right or left of the EA1 -> EA2 track? (handout: right = add 90, left = subtract 90)
     const side = norm360(radialT - trackT) < 180 ? "right" : "left";
-    const edpDist1 = dist(edp, ea1), edpDist2 = dist(edp, ea2);
+    const edpDist1 = D(edp, 0), edpDist2 = D(edp, 1);
 
     // Step 3: time to each airport from a point, with the wind
     const timeTo = (p, ea) => {
-      const gs = groundSpeed(tas, bearing(p, ea), windDir, windKt);
-      return gs ? (dist(p, ea) / gs) * 60 : null;
+      const k = ea === ea1 ? 0 : 1;
+      const gs = wcs ? tas + wcs[k] : groundSpeed(tas, bearing(p, ea), windDir, windKt);
+      return gs > 0 ? (D(p, k) / gs) * 60 : null;
     };
     const t1 = timeTo(edp, ea1), t2 = timeTo(edp, ea2);
     const out = {
       ea1, ea2, trackT, trackM: toMag(trackT, ea1), trackDist, half, mid,
       radialT, radialM: toMag(radialT, mid), radialOffset: side === "right" ? "+90" : "-90", side, radialDist,
       edp, edpLeg: legAt(route, edp.s), edpDist1, edpDist2,
-      tas, windDir, windKt, nmPerMin: tas / 60, t1, t2,
+      tas, windDir, windKt, wc: wcs, bias, nmPerMin: tas / 60, t1, t2,
     };
     if (t1 == null || t2 == null) { out.etpError = "Wind too strong for the entered TAS."; return out; }
 
@@ -243,8 +249,30 @@
     out.etp = etp;
     out.etpShift = etp.s - edp.s;                 // signed NM along the route; negative = back toward departure
     out.etpLeg = legAt(route, etp.s);
-    out.etpDist1 = dist(etp, ea1); out.etpDist2 = dist(etp, ea2);
+    out.etpDist1 = D(etp, 0); out.etpDist2 = D(etp, 1);
     out.etpTime = timeTo(etp, ea1);
+    return out;
+  }
+
+  /**
+   * Per-airport distance correction (NM) that makes this app's distances agree with the OFP's.
+   * Each EDTO row gives a planned distance from a known position to a named airport; the mean of
+   * (OFP distance − distance from our airport reference point) is that airport's correction.
+   * Corrections over 3 NM are ignored (wrong airport, or a bad row). lookup(id) -> {lat, lon}.
+   */
+  function calibrate(points, lookup) {
+    const acc = {};
+    for (const p of points || []) {
+      if (!Number.isFinite(p.lat) || !Number.isFinite(p.lon)) continue;
+      p.airports.forEach((id, k) => {
+        const a = lookup(id), d = p.dist[k];
+        if (!a || !Number.isFinite(d)) return;
+        const diff = d - dist(p, a);
+        if (Math.abs(diff) <= 3) (acc[id] = acc[id] || []).push(diff);
+      });
+    }
+    const out = {};
+    for (const id in acc) out[id] = acc[id].reduce((s, v) => s + v, 0) / acc[id].length;
     return out;
   }
 
@@ -351,11 +379,23 @@
         out.edto.points.filter((p) => /^(EEP|ETP|EXP)/.test(p.name)).forEach((p) => p.airports.forEach((a) => { if (!seen.includes(a)) seen.push(a); }));
         out.edto.alternates = seen;
       }
+      // "VTSP 03:20 06:13   WX MIN: 1086-3900   FCST WX: 9999-9999" (ceiling ft - visibility m; 9999 = none / 10 km+)
+      out.edto.wx = [];
+      const wi = lines.findIndex((l) => /ENRTE\s+ALTNS\s*\(WEATHER\s+SUITABILITY/.test(l));
+      for (let i = wi + 1; wi >= 0 && i < lines.length && i < wi + 20; i++) {
+        const w = /^\s*([A-Z]{4})\s+(\d{2}):?(\d{2})\s+(\d{2}):?(\d{2})\s+WX\s+MIN:\s*(\d+)\s*-\s*(\d+)\s+FCST\s+WX:\s*(\d+)\s*-\s*(\d+)/.exec(lines[i]);
+        if (w) out.edto.wx.push({ icao: w[1], from: +w[2] * 60 + +w[3], to: +w[4] * 60 + +w[5], minCeil: +w[6], minVis: +w[7], fcCeil: +w[8], fcVis: +w[9] });
+        else if (out.edto.wx.length && !/^\s*$/.test(lines[i])) break;
+      }
       const eep = out.edto.points.find((p) => /^EEP/.test(p.name));
       if (eep && eep.dist[0]) out.edto.oneHourNm = eep.dist[0];
       // still-air speed the OFP used for the ETP diversion: distance / time, less the wind component
       const etp = out.edto.points.find((p) => /^ETP/.test(p.name) && p.wc && p.wc.length === p.dist.length && p.divTimeMin > 0);
-      if (etp) out.edto.divTas = Math.round(etp.dist.reduce((t, d, k) => t + (d / etp.divTimeMin) * 60 - etp.wc[k], 0) / etp.dist.length);
+      if (etp) {
+        out.edto.divTas = Math.round(etp.dist.reduce((t, d, k) => t + (d / etp.divTimeMin) * 60 - etp.wc[k], 0) / etp.dist.length);
+        // the OFP's ETP case: which airports, the speed schedule, TAS and each diversion's wind component
+        out.edto.etpBasis = { name: etp.name, airports: etp.airports.slice(), cond: etp.cond, tas: out.edto.divTas, wc: etp.wc.slice() };
+      }
     }
 
     // ---- coordinates section ----
@@ -479,7 +519,7 @@
     return out;
   }
 
-  const CRZ = { R_NM, norm360, dist, bearing, dest, groundSpeed, fmtLatLon, makeRoute, directRoute, crossings, ringCrossings, legAt, renominate, shiftFromEtas, parseOFP };
+  const CRZ = { R_NM, norm360, dist, bearing, dest, groundSpeed, fmtLatLon, makeRoute, directRoute, crossings, ringCrossings, legAt, renominate, calibrate, shiftFromEtas, parseOFP };
   if (typeof module === "object" && module.exports) module.exports = CRZ;
   else root.CRZ = CRZ;
 })(typeof self !== "undefined" ? self : this);
