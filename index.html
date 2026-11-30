@@ -250,7 +250,6 @@ td>.cond:first-child{margin-left:0}
 .qchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
 .qchip{display:inline-flex;align-items:center;gap:4px;font:700 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#1a1400;background:#facc15;border-radius:999px;padding:3px 4px 3px 10px}
 .qchip button{border:0;background:rgba(0,0,0,.15);color:#1a1400;width:20px;height:20px;border-radius:50%;padding:0;line-height:1;font-size:12px}
-.qrnote{align-self:end;font-size:12px;color:var(--muted);padding-bottom:8px;line-height:1.35}
 table.qt2 td,table.qt2 th{white-space:normal;vertical-align:top}
 .qbig{font-size:22px;font-weight:800;color:var(--accent);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 #map .dbapt{fill:var(--muted);opacity:.55}
@@ -326,10 +325,6 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
         <div class="inbtn"><input id="qIn" class="mono" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Add airport, then Enter"><button type="button" id="qAdd">Add</button></div>
         <div class="aptname" id="qInName"></div>
         <div class="qchips" id="qChips"></div>
-        <div class="r2">
-          <div><label for="qR">Ring radius NM</label><input id="qR" class="mono" type="number" inputmode="numeric" min="1" step="10" placeholder="auto"></div>
-          <div class="qrnote" id="qRNote"></div>
-        </div>
         <div class="btnrow"><button type="button" id="qPick" aria-pressed="false">Tap airports on the map</button> <button type="button" class="link danger" id="qClear">Clear all</button></div>
         <div id="qOut"></div>
       </details>
@@ -1203,7 +1198,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-33";
+  const APP_VERSION = "1-11-34";
   $("verTxt").textContent = APP_VERSION;
   // Updates: version.json (never cached) says what is live. A newer version is applied automatically
   // when the app opens or comes back to the front; mid-use it shows "Update available" and applies on tap.
@@ -1890,7 +1885,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
       const grow = (p) => { const [x, y] = P(p); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
       ofp.points.forEach(grow); rings.forEach((r) => r.pts.forEach(grow)); eraRings.forEach((r) => r.pts.forEach(grow));
-      { const L = qList(), R = qRadius(); if (L.length > 1 && R) L.forEach((a) => circle(a, R).forEach(grow)); else L.forEach(grow); }
+      { const L = qList(); L.forEach(grow); qEdps(L).forEach((e) => { circle(e.A, e.r).forEach(grow); circle(e.B, e.r).forEach(grow); }); }
       view = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, z: Math.min(W / ((x1 - x0) * 1.06 || 1), H / ((y1 - y0) * 1.06 || 1)), fit: true };
     }
     const S = (p) => { const [x, y] = P(p); return [W / 2 + (x - view.cx) * view.z, H / 2 + (y - view.cy) * view.z]; };
@@ -1976,15 +1971,15 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     } else if (midOnly) {
       const [mx, my] = S(midOnly.mid); out.push(`<path class="pt edp" d="M${mx - 5} ${my}L${mx} ${my - 5}L${mx + 5} ${my}L${mx} ${my + 5}Z"/>`); label(midOnly.mid, "direct EDP", "g", true);
     }
-    // yellow rings: one round each chosen airport; where two rings cross is equally far from both
-    const qs = qList(), qr = qRadius();
+    // yellow rings: for each pair, a ring round each airport as big as the EDP distance, so the edges meet on the route
+    const qs = qList(), qe = qEdps(qs);
     if (edpq.pick) {
       // every airport in view, so there is something to tap
       const inView = allAirports().map((a) => [a, S(a)]).filter(([, [x, y]]) => x > -5 && y > -5 && x < W + 5 && y < H + 5);
       if (inView.length <= 800) inView.forEach(([, [x, y]]) => out.push(`<circle class="dbapt" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2"/>`));
     }
-    if (qr) qs.forEach((a) => out.push(`<path class="qring" d="${path(circle(a, qr))}Z"/>`));
-    if (qr) qPairs(qs, qr).forEach((q) => q.pts.forEach((pt) => { const [x, y] = S(pt); out.push(`<circle class="qx" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4"/>`); }));
+    qe.forEach((e) => { out.push(`<path class="qring" d="${path(circle(e.A, e.r))}Z"/><path class="qring" d="${path(circle(e.B, e.r))}Z"/>`); });
+    qe.forEach((e) => { const [x, y] = S(e.p); out.push(`<circle class="qx" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/>`); label(e.p, nm(e.r), "q", true); });
     qs.forEach((a) => { const [x, y] = S(a); out.push(`<rect class="qapt" x="${(x - 5).toFixed(1)}" y="${(y - 5).toFixed(1)}" width="10" height="10" rx="5"/>`); label(a, a.id, "q", true); });
     if (same) { const o = (ofp.edto.points || []).find((p) => /^ETP/.test(p.name) && p.lat != null); if (o) { const [x, y] = S(o); out.push(`<circle class="pt ofp" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7"/>`); label(o, "OFP " + o.name, "m", true); } }
 
@@ -2011,45 +2006,36 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       (eraApts.length ? `<span><i style="background:var(--accent);opacity:.35"></i>Other ERA (${eraApts.map((a) => esc(a.id)).join(" ")})</span>` : "") +
       (r ? `<span><i style="background:var(--warn)"></i>EEP / EXP</span><span><i style="background:#16a34a"></i>halfway fix, 90° line, EDP</span><span><i style="background:var(--err)"></i>ETP, EDTO segment</span>` :
         (midOnly ? `<span><i style="background:#16a34a"></i>direct EDP</span>` : "")) +
-      (qs.length > 1 && qr ? `<span><i style="background:#facc15"></i>${nm(qr)} rings; dots = where two rings cross, equally far from both</span>` : "") +
+      (qe.length ? `<span><i style="background:#facc15"></i>Rings round your airports, as big as the EDP distance: the edges meet on the route (dot)</span>` : "") +
       (edpq.pick ? `<span><i style="background:var(--muted)"></i>Tap an airport to add it; tap a yellow one to remove it</span>` : "");
   }
   // ---------- equal distance between airports (any flight): a ring round each, crossings are equidistant ----------
-  let edpq = Object.assign({ apts: [], r: "", pick: false, open: false }, store.get("crz.edpq") || {});
+  let edpq = Object.assign({ apts: [], pick: false, open: false }, store.get("crz.edpq") || {});
   if (!Array.isArray(edpq.apts)) edpq.apts = [];
   if (edpq.a || edpq.b) { edpq.apts = [edpq.a, edpq.b].filter(Boolean); delete edpq.a; delete edpq.b; }   // earlier two-box version
   let mapGeo = null;                                  // set by drawMap, for turning a tap into a position
   const qList = () => edpq.apts.map(airport).filter(Boolean);
   const qAll = (L) => { const o = []; for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) o.push([L[i], L[j]]); return o; };
-  const qPairs = (L, r) => qAll(L).map(([A, B]) => Object.assign({ A, B }, CRZ.ringPair(A, B, r))).filter((q) => !q.error && q.cross);
-  /** Ring radius: the typed one, or "auto" = 60 % more than half of the longest distance, so every pair's rings cross. */
-  function qRadius() {
-    const L = qList(), typed = Number(edpq.r);
-    if (Number.isFinite(typed) && typed > 0) return typed;
-    if (L.length < 2) return 0;
-    const far = Math.max(...qAll(L).map(([A, B]) => CRZ.dist(A, B)));
-    return Math.ceil((far * 0.6) / 10) * 10;
-  }
+  /** For every pair, every point where the route is equally far from both: ring radius = that distance. */
+  const qEdps = (L) => { const o = []; qAll(L).forEach(([A, B]) => { const q = CRZ.edpBetween(route, A, B); if (!q.error) q.onRoute.forEach((x) => o.push({ A, B, r: x.distA, p: x.p, s: x.s, leg: x.leg, d: q.d })); }); return o; };
   function renderEdpq() {
-    const L = qList(), r = qRadius(), typed = Number(edpq.r) > 0;
+    const L = qList();
     $("qChips").innerHTML = edpq.apts.map((c, i) => `<span class="qchip">${esc(c)}<button type="button" data-rm="${i}" aria-label="Remove ${esc(c)}">✕</button></span>`).join("");
     $("qChips").querySelectorAll("[data-rm]").forEach((b) => b.addEventListener("click", () => { edpq.apts.splice(+b.dataset.rm, 1); saveQ(); renderEdpq(); drawMap(); }));
-    if (document.activeElement !== $("qR")) $("qR").value = typed ? edpq.r : "";
-    $("qR").placeholder = r && !typed ? "auto " + r : "auto";
-    $("qRNote").textContent = L.length > 1 ? (typed ? "Your radius." : "Auto: rings of every pair cross.") : "";
     $("qPick").setAttribute("aria-pressed", String(!!edpq.pick));
     $("qPick").textContent = edpq.pick ? "Tapping: tap airports (tap again to stop)" : "Tap airports on the map";
     $("map").parentElement.classList.toggle("picking", !!edpq.pick);
     const o = $("qOut");
-    if (L.length < 2) { o.innerHTML = `<div class="hint">Add two or more airports: type a code and press Enter, or turn on <b>Tap airports on the map</b>. Works for any flight, EDTO or not.</div>`; return; }
+    if (L.length < 2) { o.innerHTML = `<div class="hint">Add two or more airports: type a code and press Enter, or turn on <b>Tap airports on the map</b>. A ring is drawn round each, as big as the distance to their EDP on your route.</div>`; return; }
+    const leg = (l) => (l && l.before && l.after ? `${esc(l.before.name)} – ${esc(l.after.name)}` : "");
     const rows = qAll(L).map(([A, B]) => {
-      const q = CRZ.ringPair(A, B, r);
+      const q = CRZ.edpBetween(route, A, B);
       if (q.error) return "";
-      const pts = q.cross ? q.pts.map((p) => `<div class="mono">${CRZ.fmtLatLon(p)}</div>`).join("") : `<span class="s">Rings do not meet. Radius over ${nm(q.minR)} needed.</span>`;
-      return `<tr><td><b>${esc(A.id)}–${esc(B.id)}</b></td><td class="mono"><b>${nm(q.half)}</b></td><td class="mono">${nm(q.d)}</td><td>${pts}</td></tr>`;
+      if (!q.onRoute.length) return `<tr><td><b>${esc(A.id)}–${esc(B.id)}</b></td><td colspan="3"><span class="s">The route never passes an equal-distance point. It stays closer to one of them. They are ${nm(q.d)} apart.</span></td></tr>`;
+      return q.onRoute.map((x) => `<tr><td><b>${esc(A.id)}–${esc(B.id)}</b></td><td class="mono"><b>${nm(x.distA)}</b></td><td class="mono">${CRZ.fmtLatLon(x.p)}<div class="s">${leg(x.leg)}</div></td><td class="mono">${nm(x.s)}</td></tr>`).join("");
     }).join("");
-    o.innerHTML = `<div class="tablewrap"><table class="qt2"><thead><tr><th>Pair</th><th>Equal distance</th><th>Apart</th><th>Rings cross at ${nm(r)} from both</th></tr></thead><tbody>${rows}</tbody></table></div>` +
-      `<div class="hint"><b>Equal distance</b> is the halfway point: half the distance between the two airports. The rings are ${nm(r)} round each airport; the two points where a pair of rings cross are exactly ${nm(r)} from both. Still-air distances, WGS84.</div>`;
+    o.innerHTML = `<div class="tablewrap"><table class="qt2"><thead><tr><th>Pair</th><th>Equal distance</th><th>EDP on route</th><th>Along route</th></tr></thead><tbody>${rows}</tbody></table></div>` +
+      `<div class="hint">Equal distance is how far the EDP is from each airport. Each ring is that size, so the two rings meet at the EDP on the route. Still-air distances, WGS84. Equal distance is not equal time: with wind the equal-time point moves into the wind.</div>`;
   }
   const saveQ = () => store.set("crz.edpq", edpq);
   $("edpq").open = !!edpq.open;   // restore once; after that the user opens and closes it
@@ -2064,10 +2050,9 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   const addFromBox = () => { if (addApt($("qIn").value)) { $("qIn").value = ""; nameOf("qInName", "", null); } };
   $("qIn").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addFromBox(); } });
   $("qAdd").addEventListener("click", addFromBox);
-  $("qR").addEventListener("input", (e) => { edpq.r = e.target.value; saveQ(); renderEdpq(); view = null; drawMap(); });
   $("edpq").addEventListener("toggle", () => { edpq.open = $("edpq").open; if (!edpq.open) edpq.pick = false; saveQ(); renderEdpq(); drawMap(); });
   $("qPick").addEventListener("click", () => { edpq.pick = !edpq.pick; saveQ(); renderEdpq(); drawMap(); });
-  $("qClear").addEventListener("click", () => { edpq.apts = []; edpq.r = ""; edpq.pick = false; saveQ(); renderEdpq(); drawMap(); });
+  $("qClear").addEventListener("click", () => { edpq.apts = []; edpq.pick = false; saveQ(); renderEdpq(); drawMap(); });
   // refit the map so every ring is on screen
   function fitQ() { view = null; drawMap(); }
   /** A tap on the map in pick mode: the nearest airport within 28 px is added, or removed if already chosen. */
