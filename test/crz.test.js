@@ -213,15 +213,12 @@ test("edpBetween: direct halfway point and equal-distance points on the route, a
   assert.deepEqual(C.edpBetween(null, VCBI, VTSP).onRoute, []);       // no route: direct answer only
 });
 
-test("ringPair: two rings of the same radius cross at two points equally far from both airports", () => {
-  const A = { lat: 12.99, lon: 80.1693 }, B = { lat: 3.1, lon: 101.7 };
-  const q = C.ringPair(A, B, 900);
-  assert.equal(q.cross, true); assert.equal(q.pts.length, 2);
-  near(q.half, C.dist(A, B) / 2, 1e-9);
-  for (const p of q.pts) { near(C.dist(p, A), 900, 0.01); near(C.dist(p, B), 900, 0.01); }
-  assert.ok(C.dist(q.pts[0], q.pts[1]) > 500);
-  const no = C.ringPair(A, B, q.half - 1);                      // too small: the rings never meet
-  assert.equal(no.cross, false); assert.deepEqual(no.pts, []); near(no.minR, q.half, 1e-9);
-  assert.equal(C.ringPair(A, B, q.half).cross, false);          // exactly half: they only touch
-  assert.ok(C.ringPair(A, A, 100).error);
+test("EDP rings: a ring round each airport as big as the EDP distance meets the other on the route", () => {
+  const route = C.makeRoute(ofp.points), q = C.edpBetween(route, VCBI, VTSP);
+  assert.equal(q.onRoute.length, 1);
+  const x = q.onRoute[0];
+  near(x.distA, x.distB, 0.01);                                          // ring radius r = distance to each airport
+  near(C.dist(x.p, VCBI), x.distA, 1e-9); near(C.dist(x.p, VTSP), x.distA, 1e-9);   // the EDP is on both rings
+  assert.ok(x.distA > q.half - 1e-6);                                     // r is at least half the gap, so the rings meet or cross
+  near(x.distA, 558.8, 0.5);
 });
