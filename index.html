@@ -1168,45 +1168,79 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-29";
+  const APP_VERSION = "1-11-30";
   $("verTxt").textContent = APP_VERSION;
-  async function checkUpdate(manual){
-    if (!navigator.onLine) { if (manual) $("updMsg").textContent = "Offline: connect to check."; return; }
-    if (manual) $("updMsg").textContent = "Checking…";
+  // Updates: version.json (never cached) says what is live. A newer version is applied automatically
+  // when the app opens or comes back to the front; mid-use it shows "Update available" and applies on tap.
+  // Applying = install the new service worker (it downloads the whole new version, all or nothing), then
+  // reload onto it. If that cannot finish, a tap falls back to clearing the old copy and loading from the network.
+  const hasSW = "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost");
+  let latest = null, applying = false;
+  const updMsg = (t) => { $("updMsg").textContent = t; };
+  async function fetchLatest(){
+    const j = await (await fetch("version.json?t=" + Date.now(), { cache: "no-store" })).json();
+    return j && j.version ? j.version : null;
+  }
+  function offerUpdate(v){
+    $("updMsg").innerHTML = "";
+    const b = document.createElement("button"); b.type = "button"; b.className = "link"; b.textContent = "Update to " + v;
+    b.addEventListener("click", () => applyUpdate(v, false));
+    $("updMsg").appendChild(b);
+    $("updBadge").textContent = "Update available"; $("updBadge").hidden = false;
+  }
+  async function hardReload(v){
+    // last resort: drop this app's caches and service worker, then load the new version straight from the network
+    try { for (const k of await caches.keys()) if (k.startsWith("edto-crz-")) await caches.delete(k); } catch (e) {}
+    try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (e) {}
+    location.replace(location.pathname + "?v=" + encodeURIComponent(v) + location.hash);
+  }
+  async function applyUpdate(v, auto){
+    if (applying) return; applying = true;
+    $("updBadge").textContent = "Updating…"; $("updBadge").hidden = false; updMsg("Downloading " + v + "… up to a minute on a slow connection.");
+    try { sessionStorage.setItem("edto.updTried", JSON.stringify({ v, t: Date.now() })); } catch (e) {}
+    if (!hasSW) { location.replace(location.pathname + "?v=" + encodeURIComponent(v) + location.hash); return; }
     try {
-      const j = await (await fetch("version.json?t=" + Date.now(), { cache: "no-store" })).json();
-      if (j.version && j.version !== APP_VERSION) {
-        $("updMsg").innerHTML = "";
-        const b = document.createElement("button"); b.type = "button"; b.className = "link"; b.textContent = "Update to " + j.version;
-        b.addEventListener("click", async () => {
-          $("updMsg").textContent = "Updating…";
-          try {
-            const reg = await navigator.serviceWorker.getRegistration();
-            if (reg) {
-              const took = new Promise((ok) => { navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true }); setTimeout(ok, 6000); });
-              await reg.update();
-              if (reg.installing || reg.waiting) await took;
-            }
-          } catch (e) {}
-          location.reload();
-        });
-        $("updMsg").appendChild(b);
-        $("updBadge").hidden = false;
-      } else if (manual) $("updMsg").textContent = "You have the latest version.";
-    } catch (e) { if (manual) $("updMsg").textContent = "Could not check."; }
+      if (await caches.has("edto-crz-" + v) && navigator.serviceWorker.controller) { location.reload(); return; }   // already downloaded
+      const took = new Promise((ok) => { navigator.serviceWorker.addEventListener("controllerchange", () => ok(true), { once: true }); setTimeout(() => ok(false), auto ? 90000 : 60000); });
+      // registering the new version's URL makes the browser fetch sw.js afresh, past any stale cached copy
+      const reg = await navigator.serviceWorker.register("sw.js?v=" + encodeURIComponent(v));
+      if (reg.waiting) reg.waiting.postMessage("skipWaiting");
+      if (await took) { location.reload(); return; }
+    } catch (e) {}
+    applying = false;
+    if (auto) { offerUpdate(v); return; }
+    if (navigator.onLine) hardReload(v);
+    else { offerUpdate(v); updMsg("Offline: connect to update."); }
+  }
+  async function checkUpdate(manual, autoApply){
+    if (!navigator.onLine) { if (manual) updMsg("Offline: connect to check."); return; }
+    if (manual) updMsg("Checking…");
+    try {
+      latest = await fetchLatest();
+      if (latest && latest !== APP_VERSION) {
+        let tried = null; try { tried = JSON.parse(sessionStorage.getItem("edto.updTried")); } catch (e) {}
+        const recent = tried && tried.v === latest && Date.now() - tried.t < 10 * 60000;   // no reload loops
+        const typing = document.activeElement && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
+        if (manual) applyUpdate(latest, false);
+        else if (autoApply && !recent && !typing) applyUpdate(latest, true);
+        else offerUpdate(latest);
+      } else if (manual) updMsg("You have the latest version.");
+    } catch (e) { if (manual) updMsg("Could not check."); }
   }
   $("updBtn").addEventListener("click", () => checkUpdate(true));
-  $("updBadge").addEventListener("click", () => { showTab("set"); checkUpdate(true); });
+  $("updBadge").addEventListener("click", () => { if (latest && latest !== APP_VERSION) applyUpdate(latest, false); else { showTab("set"); checkUpdate(true); } });
   $("wipeBtn").addEventListener("click", () => {
     if (!confirm("Clear all saved data on this device: EDTO inputs, worksheet, OFP and map settings? Appearance is kept.")) return;
     try { Object.keys(localStorage).filter((k) => /^(edto|crz)\./.test(k) && k !== "edto.theme").forEach((k) => localStorage.removeItem(k)); } catch (e) {}
     location.hash = ""; location.reload();
   });
-  setTimeout(() => checkUpdate(false), 1500);
+  // check on open (and apply), when the app comes back to the front (and apply), and every 30 min while open (offer)
+  setTimeout(() => checkUpdate(false, true), 1500);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(false, true); });
+  setInterval(() => checkUpdate(false, false), 30 * 60000);
+  window.addEventListener("online", () => checkUpdate(false, false));
 
-  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
-  }
+  if (hasSW) navigator.serviceWorker.register("sw.js?v=" + APP_VERSION).catch(() => {});
 })();
 </script>
 <script>

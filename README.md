@@ -57,3 +57,9 @@ npm test
 
 ## Release
 Bump the version in three places, all to the same value: `version.json`, `APP_VERSION` in `index.html`, `CACHE` in `sw.js`.
+
+Users only get a release once it is on the branch GitHub Pages serves (`main`). Then:
+- **On open, and when the app comes back to the front**, it checks `version.json` and, if newer, installs and switches to it by itself (a few seconds; inputs are kept).
+- **Mid-use** it only shows "Update available"; a tap applies it.
+- **Settings › Check for update** applies a newer version at once. If the new service worker cannot finish within a minute (bad file, bad link), it clears the old copy and loads the new version straight from the network.
+- The service worker installs a version only when every file arrives (fetched with `?v=<version>`, so no CDN or browser cache can return an old copy), then serves that version's files from its cache, offline too.
