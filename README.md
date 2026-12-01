@@ -1,6 +1,6 @@
 # EDTO CRZ
 
-Offline web app for B737 engine-inop EDTO calculations. Bottom tabs: **CRZ | EDTO | PREP | REFS | SET**. REFS holds three sub-tabs: **REF | OMA | QRH** (deep links `#ref`, `#oma`, `#qrh` still work).
+Offline web app for B737 engine-inop EDTO calculations. Bottom tabs: **CRZ | EDTO | PREP | REFS | SET**. REFS holds four sub-tabs: **REF | OMA | OMB | QRH** (deep links `#ref`, `#oma`, `#omb`, `#qrh` work).
 
 One `index.html` (all CSS and app code inline) plus `perf.js` (chart data and calculations) and
 `crz.js` (OFP parser, WGS84 route geometry, renomination maths). No build step. Hosted from the repo root on GitHub Pages.
@@ -37,6 +37,11 @@ with the CFM56-7B24 in-flight table) and the critical fuel chart (OI.4.7), drawn
 ## REFS · OMA
 OM-A (Rev 10.3.0, 10 Mar 2026) EDTO policy in flight order: airports and minima, period of suitability,
 fuel, crew preparation, before the EEP, and inside the EDTO segment. Paragraph numbers are shown.
+
+## REFS · OMB
+OM-B Supplementary B737 (Rev 05.3.0, 10 Mar 2026) Chapter 1 EDTO procedures and 15.1.1 APU MAINT blue light:
+diversion strategy matrix, MEL/fuel/Hybrid EDTO, pre-flight and cockpit prep, 30-min-to-EEP check and APU split,
+in-segment procedures, engine-failure/diversion execution, FMC programming, and training/currency.
 
 ## EDTO tab
 - **Altitude capability:** ZFW, fuel on board, current UTC, ETA ETP, burn rate, ISA, anti-ice →
