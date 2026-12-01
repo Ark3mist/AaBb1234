@@ -61,6 +61,8 @@ h2::before{content:"";position:absolute;left:0;top:1px;height:18px;width:4px;bor
 h2>.t{display:block;flex:1 1 11em;min-width:0;text-transform:inherit;letter-spacing:inherit}
 label{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px}
 input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:7px 8px;min-width:0}
+input:not([type=number]):not([type=checkbox]):not([type=file]):not([inputmode=numeric]):not([inputmode=decimal]),textarea:not(#ofpText){text-transform:uppercase}
+input::placeholder,textarea::placeholder{text-transform:none}
 input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
 .mono,input.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -1180,6 +1182,40 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
   };
 
+  // ---------- auto-uppercase for all text inputs/textareas (except raw OFP paste) ----------
+  const isTextCap = (el) => {
+    if (!el || el.id === "ofpText") return false;
+    if (el.tagName === "TEXTAREA") return true;
+    if (el.tagName !== "INPUT") return false;
+    const t = (el.type || "text").toLowerCase();
+    if (t === "number" || t === "checkbox" || t === "radio" || t === "file" || t === "hidden" || t === "range") return false;
+    const im = (el.getAttribute("inputmode") || "").toLowerCase();
+    if (im === "numeric" || im === "decimal") return false;
+    return true;
+  };
+  document.querySelectorAll("input, textarea").forEach((el) => { if (isTextCap(el)) el.setAttribute("autocapitalize", "characters"); });
+  document.addEventListener("input", (e) => {
+    const el = e.target;
+    if (!isTextCap(el)) return;
+    const up = el.value.toUpperCase();
+    if (el.value === up) return;
+    let s = null, end = null;
+    try { s = el.selectionStart; end = el.selectionEnd; } catch (_) {}
+    el.value = up;
+    if (s != null) { try { el.setSelectionRange(s, end); } catch (_) {} }
+  }, true);
+
+  // ---------- cross-tab event bus (CRZ <-> EDTO <-> PREP) ----------
+  const bus = new Map();
+  let syncDepth = 0;
+  function on(ev, fn) { if (!bus.has(ev)) bus.set(ev, []); bus.get(ev).push(fn); }
+  function emit(ev, detail) { const list = bus.get(ev); if (list) list.forEach((fn) => fn(detail)); }
+  function publish(patch, source) {
+    if (!patch || !Object.keys(patch).length) return;
+    syncDepth++;
+    try { emit("sync", { patch, source }); } finally { syncDepth--; }
+  }
+
   // ---------- EDTO state (times are never restored: they go stale) ----------
   const NOT_SAVED = ["nowUtc", "etaUtc"];
   const state = Object.assign({ variant: "737-800", calc: "alt", windDir: "HW", icing: false }, store.get("edto.inputs") || {});
@@ -1196,18 +1232,51 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     document.querySelectorAll("#calcSeg button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.c === state.calc)));
     document.querySelectorAll("[data-calc]").forEach((s) => s.hidden = s.dataset.calc !== state.calc);
   }
+  const EDTO_TO_SHARED = { zfw: "zfw", fob: "fob", nowUtc: "nowUtc", etaUtc: "etpUtc", burn: "burn", isa: "isa" };
+  let autoCpw = null;
   fields.forEach((el) => el.addEventListener("input", () => {
-    state[el.dataset.k] = el.type === "checkbox" ? el.checked : el.value;
+    const k = el.dataset.k;
+    const v = el.type === "checkbox" ? el.checked : el.value;
+    if (k === "cpw") autoCpw = null;
+    state[k] = v;
     syncFields(el); save(); calc();
+    if (!syncDepth && EDTO_TO_SHARED[k]) publish({ [EDTO_TO_SHARED[k]]: v }, "edto");
   }));
   document.querySelectorAll("#variantSeg button").forEach((b) => b.addEventListener("click", () => { state.variant = b.dataset.v; syncFields(); save(); calc(); }));
   document.querySelectorAll("#calcSeg button").forEach((b) => b.addEventListener("click", () => { state.calc = b.dataset.c; syncFields(); save(); }));
 
   const utcNow = () => { const d = new Date(); return String(d.getUTCHours()).padStart(2, "0") + String(d.getUTCMinutes()).padStart(2, "0"); };
-  $("nowBtn").addEventListener("click", () => { state.nowUtc = utcNow(); syncFields(); calc(); });
+  $("nowBtn").addEventListener("click", () => {
+    state.nowUtc = utcNow(); syncFields(); calc();
+    publish({ nowUtc: state.nowUtc }, "edto");
+  });
 
   let etpGw = null;
-  $("gwBtn").addEventListener("click", () => { if (etpGw == null) return; state.cpw = String(Math.round(etpGw)); syncFields(); save(); calc(); });
+  $("gwBtn").addEventListener("click", () => { if (etpGw == null) return; state.cpw = String(Math.round(etpGw)); autoCpw = state.cpw; syncFields(); save(); calc(); });
+
+  // Receive shared updates from PREP or CRZ
+  on("sync", ({ patch, source }) => {
+    if (source === "edto" || !patch) return;
+    let changed = false;
+    const apply = (k, v, fillOnly) => {
+      if (v === undefined) return;
+      const sv = v == null ? "" : String(v);
+      if (fillOnly && state[k] != null && state[k] !== "") return;
+      if (state[k] !== sv) { state[k] = sv; changed = true; }
+    };
+    const fill = !!patch._fillOnly;
+    apply("zfw", patch.zfw, fill);
+    apply("fob", patch.fob, fill);
+    apply("nowUtc", patch.nowUtc, fill);
+    apply("etaUtc", patch.etpUtc, fill);
+    apply("burn", patch.burn, fill);
+    apply("isa", patch.isa, fill);
+    apply("dist", patch.dist, fill);
+    apply("wind", patch.wind, fill);
+    if (patch.windDir === "HW" || patch.windDir === "TW") apply("windDir", patch.windDir, fill);
+    apply("cpw", patch.cpw, fill);
+    if (changed) { syncFields(); save(); calc(); }
+  });
 
   // ---------- formatting (conservative rounding) ----------
   const num = (v) => (v === "" || v == null ? NaN : Number(v));
@@ -1227,6 +1296,10 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     const w = PERF.etpWeight({ zfw: num(state.zfw), fob: num(state.fob), nowUtc: state.nowUtc, etaUtc: state.etaUtc, burnKgH: num(state.burn) });
     const ok = !w.error;
     etpGw = ok ? w.grossWeight : null;
+    if (etpGw != null && (!state.cpw || state.cpw === autoCpw)) {
+      const gwStr = String(Math.round(etpGw));
+      if (state.cpw !== gwStr) { state.cpw = gwStr; autoCpw = gwStr; $("cpw").value = gwStr; save(); }
+    }
     set("rTime", ok ? PERF.formatHHMM(w.minutes) : "—");
     set("rBurn", ok ? kg(w.fuelToBurn) : "—");
     set("rRem", ok ? kg(w.fuelRemaining) : "—");
@@ -1303,8 +1376,12 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   }));
   window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if ((TABS[h] || SUBS[h]) && h !== key()) showTab(h); });
   showTab(location.hash.slice(1) || store.get("edto.tab") || "edto");
-  // used by the CRZ tab script below
-  window.APP = { $, store, showTab, setEdto(o){ Object.assign(state, o); syncFields(); save(); calc(); } };
+  // shared bridge used by PREP and CRZ tab scripts below
+  window.APP = {
+    $, store, showTab, on, emit, publish,
+    getEdto(){ return Object.assign({}, state); },
+    setEdto(o){ Object.assign(state, o); syncFields(); save(); calc(); },
+  };
 
   // ---------- settings: appearance ----------
   function setTheme(t){
@@ -1319,7 +1396,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-44";
+  const APP_VERSION = "1-11-45";
   $("verTxt").textContent = APP_VERSION;
   // Updates: version.json (never cached) says what is live. A newer version is applied automatically
   // when the app opens or comes back to the front; mid-use it shows "Update available" and applies on tap.
@@ -1398,7 +1475,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 // ---------- PREP: EDTO worksheet ----------
 (function(){
   "use strict";
-  const { $, store } = window.APP;
+  const { $, store, on, publish, getEdto } = window.APP;
   const KEY = "edto.prep";
   let P = Object.assign({}, store.get(KEY) || {});
   const els = document.querySelectorAll("[data-p]");
@@ -1410,13 +1487,67 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   const ftDown = (v) => (Math.floor(v / 100) * 100).toLocaleString("en-US");
   const show = (el, t) => { el.hidden = !t; el.textContent = t || ""; };
 
+  const PREP_TO_SHARED = { zfw: "zfw", rem: "fob", now: "nowUtc", etp: "etpUtc", ff: "burn", etpIsa: "isa", bEra1: "ea1", bEra2: "ea2", bFrom: "dep", bTo: "dest" };
   function load(){ els.forEach((el) => { const v = P[el.dataset.p]; if (el.type === "checkbox") el.checked = !!v; else el.value = v ?? ""; }); }
   els.forEach((el) => el.addEventListener(el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input", () => {
-    P[el.dataset.p] = el.type === "checkbox" ? el.checked : el.value;
+    const k = el.dataset.p;
+    const v = el.type === "checkbox" ? el.checked : el.value;
+    P[k] = v;
     store.set(KEY, P); render();
+    if (PREP_TO_SHARED[k]) publish({ [PREP_TO_SHARED[k]]: v }, "prep");
+    else if (k === "eepIsa" && (P.etpIsa == null || P.etpIsa === "")) publish({ isa: v }, "prep");
   }));
-  $("pNowBtn").addEventListener("click", () => { const d = new Date(); P.now = hhmm(d.getUTCHours() * 60 + d.getUTCMinutes()); store.set(KEY, P); load(); render(); });
+  $("pNowBtn").addEventListener("click", () => {
+    const d = new Date(); P.now = hhmm(d.getUTCHours() * 60 + d.getUTCMinutes());
+    store.set(KEY, P); load(); render();
+    publish({ nowUtc: P.now }, "prep");
+  });
   $("pClear").addEventListener("click", () => { if (!confirm("Clear the whole EDTO worksheet?")) return; P = {}; store.set(KEY, P); load(); render(); $("rtName").value = ""; renderRts(""); });
+
+  // Receive shared updates from EDTO or CRZ
+  on("sync", ({ patch, source }) => {
+    if (source === "prep" || !patch) return;
+    let changed = false;
+    const apply = (k, v, fillOnly) => {
+      if (v === undefined) return;
+      const sv = v == null ? "" : String(v);
+      if (fillOnly && P[k] != null && P[k] !== "") return;
+      if (P[k] !== sv) { P[k] = sv; changed = true; }
+    };
+    const fill = !!patch._fillOnly;
+    apply("zfw", patch.zfw, fill);
+    apply("rem", patch.fob, fill);
+    apply("now", patch.nowUtc, fill);
+    apply("etp", patch.etpUtc, fill);
+    apply("ff", patch.burn, fill);
+    apply("etpIsa", patch.isa, fill);
+    if (patch.isa !== undefined && (P.eepIsa == null || P.eepIsa === "")) apply("eepIsa", patch.isa, true);
+    apply("bFrom", patch.dep, fill);
+    apply("bTo", patch.dest, fill);
+    apply("bEra1", patch.ea1, fill);
+    apply("bEra2", patch.ea2, fill);
+    apply("tow", patch.tow, fill);
+    apply("toFuel", patch.toFuel, fill);
+    apply("atd", patch.atd, fill);
+    apply("eep", patch.eepUtc, fill);
+    apply("exp", patch.expUtc, fill);
+    apply("eta", patch.eta, fill);
+    if (changed) { store.set(KEY, P); load(); render(); }
+  });
+
+  // Initial startup hydration: fill missing shared fields between EDTO and PREP without overwriting existing values
+  {
+    const e = getEdto();
+    const toPrep = { _fillOnly: true }, toEdto = { _fillOnly: true };
+    if (e.zfw && !P.zfw) toPrep.zfw = e.zfw; else if (P.zfw && !e.zfw) toEdto.zfw = P.zfw;
+    if (e.fob && !P.rem) toPrep.fob = e.fob; else if (P.rem && !e.fob) toEdto.fob = P.rem;
+    if (e.nowUtc && !P.now) toPrep.nowUtc = e.nowUtc; else if (P.now && !e.nowUtc) toEdto.nowUtc = P.now;
+    if (e.etaUtc && !P.etp) toPrep.etpUtc = e.etaUtc; else if (P.etp && !e.etaUtc) toEdto.etpUtc = P.etp;
+    if (e.burn && !P.ff) toPrep.burn = e.burn; else if (P.ff && !e.burn) toEdto.burn = P.ff;
+    if (e.isa && !P.etpIsa) toPrep.isa = e.isa; else if (P.etpIsa && !e.isa) toEdto.isa = P.etpIsa;
+    if (Object.keys(toPrep).length > 1) publish(toPrep, "edto");
+    if (Object.keys(toEdto).length > 1) publish(toEdto, "prep");
+  }
   document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", async () => {
     const t = $(b.dataset.copy).innerText.trim();
     try { await navigator.clipboard.writeText(t); b.textContent = "Copied"; }
@@ -1555,7 +1686,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 // ================= CRZ tab: OFP import, map, EDTO alternate renomination =================
 (function(){
   "use strict";
-  const { $, store, showTab, setEdto } = window.APP;
+  const { $, store, showTab, setEdto, on, publish } = window.APP;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const pad = (n, w = 2) => String(n).padStart(w, "0");
   const hdg = (d) => (Math.round(CRZ.norm360(d)) % 360) || 360;
@@ -1647,6 +1778,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     ofpMsg(o.warnings.length ? "Read with warnings: " + o.warnings.join(" ") : "");
     view = null;
     renderAll();
+    syncFromCrz(true);
     return true;
   }
   $("ofpPick").addEventListener("click", () => $("ofpFile").click());
@@ -1664,7 +1796,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   $("ofpRead").addEventListener("click", () => { if (loadText($("ofpText").value)) { $("ofpPaste").hidden = true; $("ofpText").value = ""; } });
   const nameOf = (id, code, a) => { const el = $(id); el.className = "aptname" + (code && !a ? " bad" : ""); el.innerHTML = a ? aptLabel(a) : code ? (code.length < 3 ? "" : "Not in the airport list") : ""; };
   function onPair(e) {
-    const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); e.target.value = v;
+    if (e && e.target) { const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); e.target.value = v; }
     const c1 = $("pairDep").value, c2 = $("pairDst").value;
     const a1 = airport(c1), a2 = airport(c2);
     nameOf("pairDepName", c1, a1); nameOf("pairDstName", c2, a2);
@@ -1698,6 +1830,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     store.set("crz.ofp", ofp); store.set("crz.ren", ren);
     view = null;
     renderAll();
+    if (e) syncFromCrz(true);
   }
   $("pairDep").addEventListener("input", onPair);
   $("pairDst").addEventListener("input", onPair);
@@ -2029,28 +2162,73 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
         `Difference ${V(Math.abs(s.dtMin) + " min")} ÷ 2 × ${(t / 60).toFixed(1)} NM/min <span class="s">(TAS ${t} kt)</span> = ${V(Math.round(s.shift) + " NM")}<br>${esc(longer.id)} takes longer, so move ${back ? "back" : "ahead"} along the route: type ${K(f2 + "/" + (back ? "-" : "") + Math.round(s.shift))} to make ${K(f3)}, then delete ${esc(f2)}.`) + `</div>`;
     };
     estimate(); etaCalc();
-    const live = () => { store.set("crz.ren", ren); compute(); estimate(); etaCalc(); drawMap(); $("renReset").hidden = false; };
+    const live = () => { store.set("crz.ren", ren); compute(); estimate(); etaCalc(); drawMap(); $("renReset").hidden = false; syncFromCrz(false); };
     $("eta1").addEventListener("input", (e) => { ren.eta1 = e.target.value; store.set("crz.ren", ren); etaCalc(); $("renReset").hidden = false; });
     $("eta2").addEventListener("input", (e) => { ren.eta2 = e.target.value; store.set("crz.ren", ren); etaCalc(); $("renReset").hidden = false; });
     $("rWd").addEventListener("input", (e) => { ren.windDir = e.target.value; ren.manual = true; live(); });
     $("rWs").addEventListener("input", (e) => { ren.windKt = e.target.value; ren.manual = true; live(); });
     $("rTas").addEventListener("input", (e) => { ren.tas = e.target.value; ren.manual = true; live(); });
-    $("rPt").addEventListener("change", (e) => { ren.windPt = e.target.value; ren.manual = false; store.set("crz.ren", ren); compute(); renderRen(); drawMap(); });
-    $("rLvl").addEventListener("change", (e) => { ren.level = e.target.value === "ofp" ? "ofp" : +e.target.value; ren.manual = false; store.set("crz.ren", ren); compute(); renderRen(); drawMap(); });
+    $("rPt").addEventListener("change", (e) => { ren.windPt = e.target.value; ren.manual = false; store.set("crz.ren", ren); compute(); renderRen(); drawMap(); syncFromCrz(false); });
+    $("rLvl").addEventListener("change", (e) => { ren.level = e.target.value === "ofp" ? "ofp" : +e.target.value; ren.manual = false; store.set("crz.ren", ren); compute(); renderRen(); drawMap(); syncFromCrz(false); });
     $("toCf").addEventListener("click", () => {
       const rr = calc.r; if (!rr.etp) return;
       setEdto({ calc: "cf", dist: String(Math.round(Math.max(rr.etpDist1, rr.etpDist2))) });
       showTab("edto");
     });
   }
+  function syncFromCrz(isNewOfp) {
+    if (!ofp) return;
+    const patch = {};
+    const rr = calc && calc.r && !calc.r.error ? calc.r : null;
+    if (isNewOfp) {
+      if (ofp.depIcao) patch.dep = ofp.depIcao;
+      if (ofp.destIcao) patch.dest = ofp.destIcao;
+      if (Number.isFinite(ofp.zfw)) patch.zfw = String(Math.round(ofp.zfw));
+      if (Number.isFinite(ofp.tow)) patch.tow = String(Math.round(ofp.tow));
+      if (Number.isFinite(ofp.takeoffFuel)) { patch.toFuel = String(Math.round(ofp.takeoffFuel)); patch.fob = String(Math.round(ofp.takeoffFuel)); }
+      if (ofp.std) patch.atd = ofp.std;
+      if (ofp.sta) patch.eta = ofp.sta;
+      if (Number.isFinite(ofp.avgIsa)) patch.isa = String(ofp.avgIsa);
+      // Compute planned EEP/ETP/EXP UTC times from STD + EET when available
+      const stdMin = ofp.std ? PERF.parseHHMM(ofp.std) : null;
+      if (stdMin != null && ofp.edto && ofp.edto.points) {
+        const hhmm = (m) => pad(Math.floor(m / 60) % 24) + pad(m % 60);
+        const addUtc = (re, k) => {
+          const p = ofp.edto.points.find((x) => re.test(x.name) && Number.isFinite(x.eetMin));
+          if (p) patch[k] = hhmm((stdMin + p.eetMin) % 1440);
+        };
+        addUtc(/^EEP/, "eepUtc"); addUtc(/^ETP/, "etpUtc"); addUtc(/^EXP/, "expUtc");
+      }
+    }
+    if (calc && calc.behind && calc.ahead) { patch.ea1 = calc.behind.id; patch.ea2 = calc.ahead.id; }
+    else if (calc && calc.a1 && calc.a2) { patch.ea1 = calc.a1.id; patch.ea2 = calc.a2.id; }
+    if (rr && rr.etp && Number.isFinite(rr.etpDist1) && Number.isFinite(rr.etpDist2)) {
+      patch.dist = String(Math.round(Math.max(rr.etpDist1, rr.etpDist2)));
+    }
+    publish(patch, "crz");
+  }
   const onEa = (k) => (e) => {
     const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); e.target.value = v;
     ren[k] = v; ren.manual = false; ren.windPt = null; ren.eta1 = ren.eta2 = "";
-    store.set("crz.ren", ren); compute(); renderRen(); view = null; drawMap();
+    store.set("crz.ren", ren); compute(); renderRen(); view = null; drawMap(); syncFromCrz(false);
   };
   $("ea1").addEventListener("input", onEa("ea1"));
   $("ea2").addEventListener("input", onEa("ea2"));
-  $("renReset").addEventListener("click", () => { ren = {}; store.set("crz.ren", ren); compute(); renderRen(); view = null; drawMap(); });
+  $("renReset").addEventListener("click", () => { ren = {}; store.set("crz.ren", ren); compute(); renderRen(); view = null; drawMap(); syncFromCrz(false); });
+  on("sync", ({ patch, source }) => {
+    if (source === "crz" || !patch) return;
+    if (ofp && !ofp.manual && (patch.ea1 !== undefined || patch.ea2 !== undefined)) {
+      let changed = false;
+      if (patch.ea1 && airport(patch.ea1)) { const id = airport(patch.ea1).id; if (ren.ea1 !== id) { ren.ea1 = id; changed = true; } }
+      if (patch.ea2 && airport(patch.ea2)) { const id = airport(patch.ea2).id; if (ren.ea2 !== id) { ren.ea2 = id; changed = true; } }
+      if (changed) { ren.manual = false; ren.windPt = null; ren.eta1 = ren.eta2 = ""; store.set("crz.ren", ren); compute(); renderRen(); view = null; drawMap(); }
+    } else if ((!ofp || ofp.manual) && (patch.dep !== undefined || patch.dest !== undefined)) {
+      let changed = false;
+      if (patch.dep !== undefined && $("pairDep").value !== patch.dep) { $("pairDep").value = patch.dep; changed = true; }
+      if (patch.dest !== undefined && $("pairDst").value !== patch.dest) { $("pairDst").value = patch.dest; changed = true; }
+      if (changed) onPair();
+    }
+  });
 
   // ---------- map ----------
   let LAND = null, view = null, proj = null, raf = 0;
