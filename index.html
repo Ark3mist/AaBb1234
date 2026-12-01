@@ -20,21 +20,21 @@
   --accent:#0f766e; --accent-ink:#fff; --soft:#e7f3f1; --warn:#b45309; --err:#b91c1c;
   --h-ink:#1e293b; --h-rule:#c4e2de; --h-bg:#e4f3f1; --caution:#b45309; --act-bg:rgba(16,185,129,.12); --act-bd:#059669; --act-ink:#047857;
   --limit-bg:#fef3c7; --limit-bd:#b45309; --limit-ink:#78350f;
-  --ocean:#cfe2ee; --land:#ece6d3; --coast:#a39a80; --grid:rgba(17,24,39,.12); --halo:#ffffff; --route:#334155; --wind:#1d4ed8;
+  --ocean:#cfe2ee; --land:#ece6d3; --coast:#a39a80; --grid:rgba(17,24,39,.12); --halo:#ffffff; --route:#334155; --wind:#1d4ed8; --ren:#9333ea;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --bg:#0b1016; --panel:#121a23; --ink:#e6e9ee; --muted:#8c97a7; --line:#243142; --field:#0e151d;
   --accent:#2dd4bf; --accent-ink:#06201d; --soft:#123330; --warn:#f59e0b; --err:#f87171;
   --h-ink:#e2e8f0; --h-rule:#224145; --h-bg:#142a2c; --caution:#fbbf24; --act-bg:rgba(16,185,129,.15); --act-bd:#10b981; --act-ink:#34d399;
   --limit-bg:rgba(251,191,36,.16); --limit-bd:#fbbf24; --limit-ink:#fef3c7;
-  --ocean:#12283a; --land:#2f3b2c; --coast:#5d6b56; --grid:rgba(230,233,238,.10); --halo:#0b1016; --route:#cbd5e1; --wind:#93c5fd;
+  --ocean:#12283a; --land:#2f3b2c; --coast:#5d6b56; --grid:rgba(230,233,238,.10); --halo:#0b1016; --route:#cbd5e1; --wind:#93c5fd; --ren:#c084fc;
 }}
 :root[data-theme="dark"]{
   --bg:#0b1016; --panel:#121a23; --ink:#e6e9ee; --muted:#8c97a7; --line:#243142; --field:#0e151d;
   --accent:#2dd4bf; --accent-ink:#06201d; --soft:#123330; --warn:#f59e0b; --err:#f87171;
   --h-ink:#e2e8f0; --h-rule:#224145; --h-bg:#142a2c; --caution:#fbbf24; --act-bg:rgba(16,185,129,.15); --act-bd:#10b981; --act-ink:#34d399;
   --limit-bg:rgba(251,191,36,.16); --limit-bd:#fbbf24; --limit-ink:#fef3c7;
-  --ocean:#12283a; --land:#2f3b2c; --coast:#5d6b56; --grid:rgba(230,233,238,.10); --halo:#0b1016; --route:#cbd5e1; --wind:#93c5fd;
+  --ocean:#12283a; --land:#2f3b2c; --coast:#5d6b56; --grid:rgba(230,233,238,.10); --halo:#0b1016; --route:#cbd5e1; --wind:#93c5fd; --ren:#c084fc;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -152,15 +152,17 @@ details>summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:600
 #map .ring{fill:var(--accent);fill-opacity:.10;stroke:var(--accent);stroke-width:1.6;stroke-dasharray:6 4}
 #map .apt{fill:var(--accent);stroke:var(--halo);stroke-width:1.5}
 #map .ring.era{fill-opacity:.04;stroke-opacity:.28;stroke-width:1.1;stroke-dasharray:3 5}
+#map .ring.ren{fill:var(--ren);fill-opacity:.12;stroke:var(--ren);stroke-width:1.8;stroke-dasharray:6 4}
 #map .apt.era{fill-opacity:.4;stroke-opacity:.6}
+#map .apt.ren{fill:var(--ren)}
 #map text.e{fill:var(--accent);fill-opacity:.6;font-weight:500}
 #map .end{fill:var(--route);stroke:var(--halo);stroke-width:1.5}
 #map .trk{stroke:var(--muted);stroke-width:1.2;stroke-dasharray:2 4;fill:none}
 #map .bis{stroke:#16a34a;stroke-width:1.8;stroke-dasharray:7 5;fill:none}
 #map .pt{stroke:var(--halo);stroke-width:1.5}
-#map .pt.edp{fill:#16a34a} #map .pt.etp{fill:var(--err)} #map .pt.ee{fill:var(--warn)} #map .pt.ofp{fill:none;stroke:var(--muted);stroke-width:1.5}
+#map .pt.edp{fill:#16a34a} #map .pt.etp{fill:var(--err)} #map .pt.ee{fill:var(--warn)} #map .pt.ren{fill:var(--ren)} #map .pt.ofp{fill:none;stroke:var(--muted);stroke-width:1.5}
 #map text{font:600 11px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--halo);stroke-width:3px;stroke-linejoin:round}
-#map text.k{fill:var(--accent)} #map text.r{fill:var(--err)} #map text.g{fill:#16a34a} #map text.m{fill:var(--muted);font-weight:500}
+#map text.k{fill:var(--accent)} #map text.r{fill:var(--err)} #map text.g{fill:#16a34a} #map text.p{fill:var(--ren)} #map text.m{fill:var(--muted);font-weight:500}
 .legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:12px;color:var(--muted)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
 .steps{list-style:none;margin:10px 0 0;padding:0;counter-reset:st;display:grid;gap:10px}
@@ -1317,7 +1319,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-42";
+  const APP_VERSION = "1-11-43";
   $("verTxt").textContent = APP_VERSION;
   // Updates: version.json (never cached) says what is live. A newer version is applied automatically
   // when the app opens or comes back to the front; mid-use it shows "Update available" and applies on tap.
@@ -1866,11 +1868,15 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     const firstIsBehind = CRZ.dist(back, a1) <= CRZ.dist(fwd, a1);
     calc.behind = firstIsBehind ? a1 : a2; calc.ahead = firstIsBehind ? a2 : a1;
     // EDTO segment (EEP -> EXP) is defined by 60 min (420 NM) circles around ALL adequate airports (ERA / AAP),
-    // not just the nominated suitable alternates (SAP). In manual pair mode (no ERA), falls back to [a1, a2].
+    // excluding any OFP alternate the user replaced during re-nomination so the new EEP/EXP reflect the new pair.
+    const orig = ofpAlts(), same = unchanged();
+    const idOf = (a) => a && (a.icao || a.id);
+    const replaced = new Set(!same ? orig.filter((id) => id !== idOf(a1) && id !== idOf(a2)) : []);
+    calc.changedApts = !same ? [a1, a2].filter((a) => !orig.includes(idOf(a))) : [];
     const seen = new Set(), adeqApts = [];
-    const addApt = (a) => { if (!a) return; const k = a.icao || a.id; if (!seen.has(k)) { seen.add(k); adeqApts.push(a); } };
-    ((ofp.edto && ofp.edto.adequate) || []).forEach((id) => addApt(airport(id)));
-    ((ofp.edto && ofp.edto.points) || []).forEach((p) => { if (p.aap) addApt(airport(p.aap)); });
+    const addApt = (a) => { if (!a) return; const k = idOf(a); if (!seen.has(k)) { seen.add(k); adeqApts.push(a); } };
+    ((ofp.edto && ofp.edto.adequate) || []).forEach((id) => { if (!replaced.has(id)) addApt(airport(id)); });
+    ((ofp.edto && ofp.edto.points) || []).forEach((p) => { if (p.aap && !replaced.has(p.aap)) addApt(airport(p.aap)); });
     addApt(a1); addApt(a2);
     calc.adeqApts = adeqApts;
     const segs = CRZ.edtoSegments(route, adeqApts, calc.R, bias);
@@ -2069,25 +2075,29 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     const H = Math.round(Math.max(300, Math.min(560, W * 0.8)));
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H);
 
-    const rings = [];
+    const rings = [], renRings = [];
     const same = unchanged();
     const bias = (a) => (calc && calc.cal && calc.cal[a.icao || a.id]) || 0;
     const eaApts = (same ? ofpAlts().map(airport) : [calc && calc.a1, calc && calc.a2]).filter(Boolean);
-    // Prominent 420 NM rings: the furthest adequate airports bounding the EDTO segment (EEP/EXP), per UAD chart.
+    const changedApts = (calc && calc.changedApts) || [];
+    const changedIds = new Set(changedApts.map((a) => a.id));
+    // Purple 420 NM ring for every airport changed during re-nomination
+    changedApts.forEach((a) => renRings.push({ a, pts: circle(a, calc.R - bias(a)) }));
+    // Prominent teal 420 NM rings: the unchanged adequate airports bounding the EDTO segment (EEP/EXP), per UAD chart.
     // Falls back to the nominated alternates when there is no EDTO segment.
     const segRingApts = [];
-    const addRing = (a) => { if (a && !segRingApts.some((x) => x.id === a.id)) segRingApts.push(a); };
+    const addRing = (a) => { if (a && !changedIds.has(a.id) && !segRingApts.some((x) => x.id === a.id)) segRingApts.push(a); };
     if (calc && !calc.noSegment && (calc.eepApt || calc.expApt)) { addRing(calc.eepApt); addRing(calc.expApt); }
     else eaApts.forEach(addRing);
     segRingApts.forEach((a) => rings.push({ a, pts: circle(a, calc.R - bias(a)) }));
-    // Other adequate airports (ERA) and nominated alternates not already drawn as a segment ring, drawn faintly at 420 NM
+    // Other adequate airports (ERA) and nominated alternates not already drawn as a prominent ring, drawn faintly at 420 NM
     const eraApts = [];
-    const addEra = (a) => { if (a && !segRingApts.some((x) => x.id === a.id) && !eraApts.some((x) => x.id === a.id)) eraApts.push(a); };
+    const addEra = (a) => { if (a && !changedIds.has(a.id) && !segRingApts.some((x) => x.id === a.id) && !eraApts.some((x) => x.id === a.id)) eraApts.push(a); };
     ((ofp.edto && ofp.edto.adequate) || []).map(airport).forEach(addEra);
     eaApts.forEach(addEra);
     const eraRings = eraApts.map((a) => ({ a, pts: circle(a, calc.R - bias(a)) }));
     const markApts = [];
-    const addMark = (a) => { if (a && !markApts.some((x) => x.id === a.id)) markApts.push(a); };
+    const addMark = (a) => { if (a && !changedIds.has(a.id) && !markApts.some((x) => x.id === a.id)) markApts.push(a); };
     eaApts.forEach(addMark);
     segRingApts.forEach(addMark);
     const r = calc && calc.r && !calc.r.error ? calc.r : null;
@@ -2102,7 +2112,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     if (!view) {
       let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
       const grow = (p) => { const [x, y] = P(p); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
-      ofp.points.forEach(grow); rings.forEach((r) => r.pts.forEach(grow)); eraRings.forEach((r) => r.pts.forEach(grow));
+      ofp.points.forEach(grow); rings.forEach((r) => r.pts.forEach(grow)); renRings.forEach((r) => r.pts.forEach(grow)); eraRings.forEach((r) => r.pts.forEach(grow));
       { const L = qList(); L.forEach(grow); qEdps(L).forEach((e) => { circle(e.A, e.r).forEach(grow); circle(e.B, e.r).forEach(grow); }); }
       view = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, z: Math.min(W / ((x1 - x0) * 1.06 || 1), H / ((y1 - y0) * 1.06 || 1)), fit: true };
     }
@@ -2132,9 +2142,10 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     for (let lo = Math.ceil(lonW / step) * step; lo <= lonE; lo += step) { const [x] = S({ lon: lo, lat: 0 }); out.push(`<path class="grat" d="M${x.toFixed(1)} 0V${H}"/><text class="gl" x="${(x + 3).toFixed(1)}" y="${H - 4}">${Math.abs(lo)}${lo < 0 ? "W" : "E"}</text>`); }
     for (let la = Math.ceil(latS / step) * step; la <= latN; la += step) { const [, y] = S({ lon: proj.lon0, lat: la }); out.push(`<path class="grat" d="M0 ${y.toFixed(1)}H${W}"/><text class="gl" x="3" y="${(y - 3).toFixed(1)}">${Math.abs(la)}${la < 0 ? "S" : "N"}</text>`); }
 
-    // 60 min rings
+    // 60 min rings (faint ERA, unchanged teal, re-nominated purple on top)
     eraRings.forEach((r) => out.push(`<path class="ring era" d="${path(r.pts)}Z"/>`));
     rings.forEach((r) => out.push(`<path class="ring" d="${path(r.pts)}Z"/>`));
+    renRings.forEach((r) => out.push(`<path class="ring ren" d="${path(r.pts)}Z"/>`));
 
     // labels are placed after all shapes, skipping any that would overlap
     const labels = [], boxes = [];
@@ -2167,15 +2178,21 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     // alternates and bounding adequate airports
     eraApts.filter((a) => !markApts.some((x) => x.id === a.id)).forEach((a) => { const [x, y] = S(a); out.push(`<rect class="apt era" x="${(x - 4).toFixed(1)}" y="${(y - 4).toFixed(1)}" width="8" height="8" rx="2"/>`); if (a.id !== ofp.depIcao && a.id !== ofp.destIcao) label(a, a.id, "e"); });
     markApts.forEach((a) => { const [x, y] = S(a); out.push(`<rect class="apt" x="${(x - 5).toFixed(1)}" y="${(y - 5).toFixed(1)}" width="10" height="10" rx="2"/>`); label(a, a.id, "k", true); });
-    // EDTO points
+    changedApts.forEach((a) => { const [x, y] = S(a); out.push(`<rect class="apt ren" x="${(x - 5).toFixed(1)}" y="${(y - 5).toFixed(1)}" width="10" height="10" rx="2"/>`); label(a, a.id, "p", true); });
+    // EDTO points (new EEP / ETP / EXP drawn in purple on re-nomination)
     const dot = (p, cls, text, tcls) => { const [x, y] = S(p); out.push(`<circle class="pt ${cls}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/>`); label(p, text, tcls, true); };
+    const ofpEep = ((ofp.edto && ofp.edto.points) || []).find((p) => /^EEP/.test(p.name) && Number.isFinite(p.lat));
+    const ofpExp = ((ofp.edto && ofp.edto.points) || []).find((p) => /^EXP/.test(p.name) && Number.isFinite(p.lat));
+    const newEep = !same && !!calc.eep && (!ofpEep || CRZ.dist(calc.eep, ofpEep) > 1 || (calc.eepApt && changedIds.has(calc.eepApt.id)));
+    const newExp = !same && !!calc.exp && (!ofpExp || CRZ.dist(calc.exp, ofpExp) > 1 || (calc.expApt && changedIds.has(calc.expApt.id)));
+    const newEtp = !same && !!(r && r.etp);
     if (r) {
       const [mx, my] = S(r.mid); out.push(`<path class="pt edp" d="M${mx - 5} ${my}L${mx} ${my - 5}L${mx + 5} ${my}L${mx} ${my + 5}Z"/>`); label(r.mid, "halfway", "g", true);
-      if (calc.eep) dot(calc.eep, "ee", "EEP", "");
-      if (calc.exp) dot(calc.exp, "ee", "EXP", "");
+      if (calc.eep) dot(calc.eep, newEep ? "ren" : "ee", "EEP", newEep ? "p" : "");
+      if (calc.exp) dot(calc.exp, newExp ? "ren" : "ee", "EXP", newExp ? "p" : "");
       const apart = r.etp ? Math.hypot(S(r.etp)[0] - S(r.edp)[0], S(r.etp)[1] - S(r.edp)[1]) : 0;
-      dot(r.edp, "edp", r.etp && apart < 4 ? (Math.abs(r.etpShift) < 1 ? "EDP = ETP" : "EDP / ETP") : "EDP", "g");
-      if (r.etp && apart >= 4) dot(r.etp, "etp", "ETP", "r");
+      dot(r.edp, r.etp && apart < 4 && newEtp ? "ren" : "edp", r.etp && apart < 4 ? (Math.abs(r.etpShift) < 1 ? "EDP = ETP" : "EDP / ETP") : "EDP", r.etp && apart < 4 && newEtp ? "p" : "g");
+      if (r.etp && apart >= 4) dot(r.etp, newEtp ? "ren" : "etp", "ETP", newEtp ? "p" : "r");
     } else if (midOnly) {
       const [mx, my] = S(midOnly.mid); out.push(`<path class="pt edp" d="M${mx - 5} ${my}L${mx} ${my - 5}L${mx + 5} ${my}L${mx} ${my + 5}Z"/>`); label(midOnly.mid, "direct EDP", "g", true);
     }
@@ -2209,9 +2226,10 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     svg.innerHTML = out.join("");
     mapGeo = { S, W, H };
     $("mapSub").textContent = `60 min ring = ${calc.R} NM (adequate)`;
-    $("mapLegend").innerHTML = `<span><i style="background:var(--accent)"></i>${calc.R} NM adequate ring (${segRingApts.map((a) => esc(a.id)).join(", ") || "EDTO"})</span>` +
+    $("mapLegend").innerHTML = (segRingApts.length ? `<span><i style="background:var(--accent)"></i>${calc.R} NM adequate ring (${segRingApts.map((a) => esc(a.id)).join(", ")})</span>` : "") +
+      (changedApts.length ? `<span><i style="background:var(--ren)"></i>Re-nominated (${changedApts.map((a) => esc(a.id)).join(", ")}) · new ring / EEP / ETP / EXP</span>` : "") +
       (eraApts.length ? `<span><i style="background:var(--accent);opacity:.35"></i>Other ERA (${eraApts.map((a) => esc(a.id)).join(" ")})</span>` : "") +
-      (r ? `<span><i style="background:var(--warn)"></i>EEP / EXP</span><span><i style="background:#16a34a"></i>halfway fix, 90° line, EDP</span><span><i style="background:var(--err)"></i>ETP, EDTO segment</span>` :
+      (r ? `<span><i style="background:var(--warn)"></i>EEP / EXP</span><span><i style="background:#16a34a"></i>halfway fix, 90° line, EDP</span><span><i style="background:var(--err)"></i>${newEtp ? "EDTO segment" : "ETP, EDTO segment"}</span>` :
         (midOnly ? `<span><i style="background:#16a34a"></i>direct EDP</span>` : "")) +
       (qe.length ? `<span><i style="background:#facc15"></i>Equi Distance</span>` : "") +
       (edpq.pick ? `<span><i style="background:var(--muted)"></i>Tap an airport to add it; tap a yellow one to remove it</span>` : "");
