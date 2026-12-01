@@ -1319,7 +1319,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-43";
+  const APP_VERSION = "1-11-44";
   $("verTxt").textContent = APP_VERSION;
   // Updates: version.json (never cached) says what is live. A newer version is applied automatically
   // when the app opens or comes back to the front; mid-use it shows "Update available" and applies on tap.
@@ -1867,16 +1867,18 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     const s = r.edp.s, back = route.at(Math.max(0, s - 5)), fwd = route.at(Math.min(route.total, s + 5));
     const firstIsBehind = CRZ.dist(back, a1) <= CRZ.dist(fwd, a1);
     calc.behind = firstIsBehind ? a1 : a2; calc.ahead = firstIsBehind ? a2 : a1;
-    // EDTO segment (EEP -> EXP) is defined by 60 min (420 NM) circles around ALL adequate airports (ERA / AAP),
-    // excluding any OFP alternate the user replaced during re-nomination so the new EEP/EXP reflect the new pair.
+    // EDTO segment (EEP -> EXP):
+    // - For the OFP's own alternates (unchanged), use 420 NM rings of ALL adequate airports (ERA / AAP), matching UAD charts.
+    // - When re-nominating (!same), take EEP/EXP directly from the re-nominated pair [a1, a2] so the crossing always sits on the purple ring.
     const orig = ofpAlts(), same = unchanged();
     const idOf = (a) => a && (a.icao || a.id);
-    const replaced = new Set(!same ? orig.filter((id) => id !== idOf(a1) && id !== idOf(a2)) : []);
     calc.changedApts = !same ? [a1, a2].filter((a) => !orig.includes(idOf(a))) : [];
     const seen = new Set(), adeqApts = [];
     const addApt = (a) => { if (!a) return; const k = idOf(a); if (!seen.has(k)) { seen.add(k); adeqApts.push(a); } };
-    ((ofp.edto && ofp.edto.adequate) || []).forEach((id) => { if (!replaced.has(id)) addApt(airport(id)); });
-    ((ofp.edto && ofp.edto.points) || []).forEach((p) => { if (p.aap && !replaced.has(p.aap)) addApt(airport(p.aap)); });
+    if (same) {
+      ((ofp.edto && ofp.edto.adequate) || []).forEach((id) => addApt(airport(id)));
+      ((ofp.edto && ofp.edto.points) || []).forEach((p) => { if (p.aap) addApt(airport(p.aap)); });
+    }
     addApt(a1); addApt(a2);
     calc.adeqApts = adeqApts;
     const segs = CRZ.edtoSegments(route, adeqApts, calc.R, bias);
@@ -2181,10 +2183,8 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     changedApts.forEach((a) => { const [x, y] = S(a); out.push(`<rect class="apt ren" x="${(x - 5).toFixed(1)}" y="${(y - 5).toFixed(1)}" width="10" height="10" rx="2"/>`); label(a, a.id, "p", true); });
     // EDTO points (new EEP / ETP / EXP drawn in purple on re-nomination)
     const dot = (p, cls, text, tcls) => { const [x, y] = S(p); out.push(`<circle class="pt ${cls}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/>`); label(p, text, tcls, true); };
-    const ofpEep = ((ofp.edto && ofp.edto.points) || []).find((p) => /^EEP/.test(p.name) && Number.isFinite(p.lat));
-    const ofpExp = ((ofp.edto && ofp.edto.points) || []).find((p) => /^EXP/.test(p.name) && Number.isFinite(p.lat));
-    const newEep = !same && !!calc.eep && (!ofpEep || CRZ.dist(calc.eep, ofpEep) > 1 || (calc.eepApt && changedIds.has(calc.eepApt.id)));
-    const newExp = !same && !!calc.exp && (!ofpExp || CRZ.dist(calc.exp, ofpExp) > 1 || (calc.expApt && changedIds.has(calc.expApt.id)));
+    const newEep = !same && !!calc.eep && !!(calc.eepApt && changedIds.has(calc.eepApt.id));
+    const newExp = !same && !!calc.exp && !!(calc.expApt && changedIds.has(calc.expApt.id));
     const newEtp = !same && !!(r && r.etp);
     if (r) {
       const [mx, my] = S(r.mid); out.push(`<path class="pt edp" d="M${mx - 5} ${my}L${mx} ${my - 5}L${mx + 5} ${my}L${mx} ${my + 5}Z"/>`); label(r.mid, "halfway", "g", true);
