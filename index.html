@@ -1317,7 +1317,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-41";
+  const APP_VERSION = "1-11-42";
   $("verTxt").textContent = APP_VERSION;
   // Updates: version.json (never cached) says what is live. A newer version is applied automatically
   // when the app opens or comes back to the front; mid-use it shows "Update available" and applies on tap.
@@ -1743,7 +1743,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     row("Waypoints", `${o.points.filter((p) => !p.pseudo).length} fixes, ${o.points.filter((p) => p.pseudo).length} plan points`);
     const eas = (e.alternates || []).map((c) => `<b class="mono">${esc(c)}</b> ${aptLabel(airport(c))}`).join("<br>");
     row("EDTO alternates", eas ? eas : (e.planned === false ? "Not an EDTO flight" : `<span class="pill warn">none found</span>`));
-    row("EDTO rule", e.ruleMin ? `<span class="mono">${e.ruleMin}</span> min${e.oneHourNm ? ` · 60 min = <span class="mono">${e.oneHourNm}</span> NM` : ""}` : "");
+    row("EDTO rule", e.ruleMin ? `<span class="mono">${e.ruleMin}</span> min · 60 min = <span class="mono">${oneHourNm()}</span> NM` : "");
     row("En-route adequate", e.adequate && e.adequate.length ? `<span class="mono" style="font-size:13px">${e.adequate.map(esc).join(" ")}</span>` : "");
     $("fpBody").innerHTML =
       `<p class="fphead">${esc(o.flight || "Flight")} · ${esc(o.depIcao)} → ${esc(o.destIcao)}<small>${o.date ? `${pad(o.date.d)} ${mo[o.date.mo]} ${o.date.y}` : ""}${o.acType ? " · " + esc(o.acType) : ""}</small></p><dl class="kv">${rows.join("")}</dl>`;
@@ -1755,7 +1755,8 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       $("edtoPtTbl").innerHTML = "<thead><tr><th>Point</th><th>Cond</th><th>Airports</th><th>ELTM</th><th>Dist NM</th><th>Crit fuel</th><th>FOB</th><th>Margin</th></tr></thead><tbody>" +
         pts.map((p) => {
           const mg = Math.round((p.fob - p.critFuel) * 10) / 10;
-          return `<tr><td><b>${esc(p.name)}</b></td><td>${condChip(p.cond)}</td><td class="mono">${p.airports.map(esc).join("/")}</td><td class="mono">${hmm(p.eltm)}</td><td class="mono">${p.dist.join("/")}</td><td class="mono">${p.critFuel.toFixed(1)}</td><td class="mono">${p.fob.toFixed(1)}</td><td class="mono" style="color:${mg < 0 ? "var(--err)" : "inherit"}">${mg >= 0 ? "+" : "−"}${Math.abs(mg).toFixed(1)}</td></tr>`;
+          const aap = p.aap && p.aap !== p.airports[0] ? ` <span class="s">(${esc(p.aap)})</span>` : "";
+          return `<tr><td><b>${esc(p.name)}</b></td><td>${condChip(p.cond)}</td><td class="mono">${p.airports.map(esc).join("/")}${aap}</td><td class="mono">${hmm(p.eltm)}</td><td class="mono">${p.dist.join("/")}</td><td class="mono">${p.critFuel.toFixed(1)}</td><td class="mono">${p.fob.toFixed(1)}</td><td class="mono" style="color:${mg < 0 ? "var(--err)" : "inherit"}">${mg >= 0 ? "+" : "−"}${Math.abs(mg).toFixed(1)}</td></tr>`;
         }).join("") + "</tbody>";
       const codes = [...new Set(pts.map((p) => p.cond).filter(Boolean))];
       $("edtoPtHint").innerHTML = "As planned by dispatch, fuel in 1000 kg. These points are only valid for the OFP's alternates." +
@@ -1779,7 +1780,10 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   }
 
   // ---------- renomination ----------
-  const oneHourNm = () => (ofp && ofp.edto && ofp.edto.oneHourNm) || DIV_NM[60];
+  const oneHourNm = () => {
+    const n = ofp && ofp.edto && ofp.edto.oneHourNm;
+    return n && n >= 300 && n <= 500 ? n : DIV_NM[60];
+  };
   const maxDivNm = () => DIV_NM[(ofp && ofp.edto && ofp.edto.ruleMin) || 120] || null;
   const ofpAlts = () => ((ofp && ofp.edto && ofp.edto.alternates) || []);
   function renDefaults() {
@@ -1816,9 +1820,9 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   const condTxt = (c) => { const sp = ofp && ofp.edto && ofp.edto.speeds && ofp.edto.speeds.find((x) => x.code === c); return sp ? `${sp.what} · ${sp.speed}`.replace(/\s+/g, " ") : SPEEDS[c] || ""; };
   const condChip = (c) => (c ? `<span class="cond" title="${esc(condTxt(c))}">${esc(c)}</span>` : "");
   const wcTxt = (v) => (v >= 0 ? "P" : "M") + pad(Math.abs(v), 3);
-  /** The OFP's own EDTO point of a kind (EEP, ETP, EXP) for these alternates. */
+  /** The OFP's own EDTO point of a kind (EEP, ETP, EXP) for these alternates / adequate airports. */
   const ofpPoint = (kind, ids) => ((ofp && ofp.edto && ofp.edto.points) || []).find((p) => p.name.startsWith(kind) && Number.isFinite(p.lat) &&
-    (kind === "ETP" ? ids.every((id) => p.airports.includes(id)) : p.airports.length === 1 && ids.includes(p.airports[0])));
+    (kind === "ETP" ? ids.every((id) => p.airports.includes(id)) : p.airports.length === 1 && (ids.includes(p.airports[0]) || (p.aap && ids.includes(p.aap)))));
   function compute() {
     calc = null; route = null;
     if (!ofp) return;
@@ -1857,17 +1861,30 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     const wc = calc.useBasis ? { wc1: calc.basis.wc1, wc2: calc.basis.wc2 } : {};
     r = CRZ.renominate(route, a1, a2, Object.assign({ tas: num(ren.tas), windDir: num(ren.windDir), windKt: num(ren.windKt) }, wc, opt));
     calc.r = r;
-    // which alternate is behind us at the EDP, and the entry / exit points of the 60 min rings
+    // which alternate is behind us at the EDP
     const s = r.edp.s, back = route.at(Math.max(0, s - 5)), fwd = route.at(Math.min(route.total, s + 5));
     const firstIsBehind = CRZ.dist(back, a1) <= CRZ.dist(fwd, a1);
     calc.behind = firstIsBehind ? a1 : a2; calc.ahead = firstIsBehind ? a2 : a1;
-    if (r.edpDist1 > calc.R) {
-      // ring radius less the airport's correction, so that the crossing is calc.R from the OFP's reference point
-      const out = CRZ.ringCrossings(route, calc.behind, calc.R - bias(calc.behind)).filter((x) => x.exit && x.s < s);
-      const inn = CRZ.ringCrossings(route, calc.ahead, calc.R - bias(calc.ahead)).filter((x) => !x.exit && x.s > s);
-      calc.eep = out.length ? out[out.length - 1] : null;
-      calc.exp = inn.length ? inn[0] : null;
-    } else calc.noSegment = true;
+    // EDTO segment (EEP -> EXP) is defined by 60 min (420 NM) circles around ALL adequate airports (ERA / AAP),
+    // not just the nominated suitable alternates (SAP). In manual pair mode (no ERA), falls back to [a1, a2].
+    const seen = new Set(), adeqApts = [];
+    const addApt = (a) => { if (!a) return; const k = a.icao || a.id; if (!seen.has(k)) { seen.add(k); adeqApts.push(a); } };
+    ((ofp.edto && ofp.edto.adequate) || []).forEach((id) => addApt(airport(id)));
+    ((ofp.edto && ofp.edto.points) || []).forEach((p) => { if (p.aap) addApt(airport(p.aap)); });
+    addApt(a1); addApt(a2);
+    calc.adeqApts = adeqApts;
+    const segs = CRZ.edtoSegments(route, adeqApts, calc.R, bias);
+    const contains = (seg, x) => x != null && (seg.eep ? seg.eep.s : 0) <= x + 1e-6 && x <= (seg.exp ? seg.exp.s : route.total) + 1e-6;
+    const seg = segs.find((g) => contains(g, s)) || (r.etp && segs.find((g) => contains(g, r.etp.s))) || null;
+    if (seg) {
+      calc.eep = seg.eep; calc.eepApt = seg.eepApt;
+      calc.exp = seg.exp; calc.expApt = seg.expApt;
+    } else {
+      calc.noSegment = true;
+      let best = null, bestD = Infinity;
+      for (const a of adeqApts) { const d = CRZ.dist(r.edp, a) + bias(a); if (d < bestD) { bestD = d; best = a; } }
+      calc.coverApt = best; calc.coverDist = bestD;
+    }
   }
 
   let estOpen = false;                                // step 8 dropdown stays as the user left it
@@ -1910,9 +1927,14 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
     let h = "";
     // headline
-    if (calc.noSegment) h += `<div class="note"><b>No EDTO segment between these two.</b> The route stays within 60 min (${calc.R} NM) of ${esc(a1.id)} or ${esc(a2.id)}: at the equal-distance point each is ${nm(r.edpDist1)} away.</div>`;
+    if (calc.noSegment) {
+      const cov = calc.coverApt && calc.coverApt.id !== a1.id && calc.coverApt.id !== a2.id
+        ? `${esc(calc.coverApt.id)} (${nm(calc.coverDist)} away at the EDP)`
+        : `${esc(a1.id)} or ${esc(a2.id)} (${nm(r.edpDist1)} away at the EDP)`;
+      h += `<div class="note"><b>No EDTO segment here.</b> The route stays within 60 min (${calc.R} NM) of an adequate airport: ${cov}.</div>`;
+    }
     if (max && r.edpDist1 > max) h += `<div class="note bad"><b>Outside the ${rule} min area.</b> The equal-distance point is ${nm(r.edpDist1)} from both airports; the maximum diversion distance is ${nm(max)} (still air, ISA). These two cannot cover this route.</div>`;
-    else if (max && r.edpDist1 > calc.R) h += `<div class="hint">Farthest point from both airports: ${nm(r.edpDist1)}, inside the ${rule} min limit of ${nm(max)} (still air, ISA).</div>`;
+    else if (max && !calc.noSegment) h += `<div class="hint">Farthest point from both alternates: ${nm(r.edpDist1)}, inside the ${rule} min limit of ${nm(max)} (still air, ISA).</div>`;
 
     h += `<div class="ptsbox" id="ptsOut"></div>`;
     h += `<ol class="steps">`;
@@ -1957,19 +1979,21 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     const points = () => {
       const rr = calc.r, rows = [];
       const leg = (p) => { const l = CRZ.legAt(route, p.s); return l.before && l.after ? esc(l.before.name) + " – " + esc(l.after.name) : ""; };
-      const ids = [a1.icao || a1.id, a2.icao || a2.id];
+      const etpIds = [a1.icao || a1.id, a2.icao || a2.id];
+      const endIds = [...new Set([...etpIds, calc.eepApt && (calc.eepApt.icao || calc.eepApt.id), calc.expApt && (calc.expApt.icao || calc.expApt.id)].filter(Boolean))];
       const add = (name, p, what) => {
-        const o = ofpPoint(name === "EDP" ? "-" : name, ids);
+        const o = ofpPoint(name === "EDP" ? "-" : name, name === "ETP" ? etpIds : endIds);
         const cmp = o && p ? `<div class="ofpcmp">OFP ${esc(o.name)} ${CRZ.fmtLatLon(o)} · <span class="${CRZ.dist(o, p) > 2 ? "far" : ""}">Δ ${CRZ.dist(o, p).toFixed(1)} NM</span></div>` : "";
         rows.push({ s: p ? p.s : Infinity, h: `<tr><td><b>${name}</b>${o ? condChip(o.cond) : ""}</td><td class="mono pos">${p ? CRZ.fmtLatLon(p) : "—"}${cmp}</td><td class="mono">${p ? leg(p) : ""}</td><td>${what}</td></tr>` });
       };
-      if (!calc.noSegment) add("EEP", calc.eep, calc.eep ? `${calc.R} NM from ${esc(calc.behind.id)}` : "route starts outside the ring");
+      const aptTag = (a) => a ? `${esc(a.id)}${a.id !== a1.id && a.id !== a2.id ? " (adequate)" : ""}` : "";
+      if (!calc.noSegment) add("EEP", calc.eep, calc.eep ? `${calc.R} NM from ${aptTag(calc.eepApt || calc.behind)}` : "route starts outside the ring");
       add("EDP", rr.edp, `${nm(rr.edpDist1)} to each`);
       if (rr.etp) add("ETP", rr.etp, `${esc(a1.id)} ${nm(rr.etpDist1)} · ${esc(a2.id)} ${nm(rr.etpDist2)}`);
-      if (!calc.noSegment) add("EXP", calc.exp, calc.exp ? `${calc.R} NM from ${esc(calc.ahead.id)}` : "route ends outside the ring");
+      if (!calc.noSegment) add("EXP", calc.exp, calc.exp ? `${calc.R} NM from ${aptTag(calc.expApt || calc.ahead)}` : "route ends outside the ring");
       rows.sort((x, y) => x.s - y.s);
       $("ptsOut").innerHTML = `<h4>${unchanged() ? "EDTO points" : "New EDTO points"} · ${esc(a1.id)} / ${esc(a2.id)}</h4><div class="tablewrap"><table><thead><tr><th>Point</th><th>Position</th><th>Between</th><th>Distance</th></tr></thead><tbody>${rows.map((x) => x.h).join("")}</tbody></table></div>` +
-        `<div class="s" style="margin-top:6px">${calc.noSegment ? "No EEP or EXP: the route stays inside the 60 min rings." : `EEP and EXP are still-air ${calc.R} NM ring crossings (WGS84)${Object.keys(calc.cal || {}).length ? ", with airport distances matched to the OFP" : ""}.`}${rr.etp ? (calc.useBasis ? ` The ETP uses the OFP's ${esc(calc.basis.cond)} case, as dispatch planned it.` : " The ETP is the app's estimate with the wind and TAS set in step 3; the FMC ETAs decide the real one.") : ""} Δ = distance from the OFP's own point.</div>`;
+        `<div class="s" style="margin-top:6px">${calc.noSegment ? "No EEP or EXP: the route stays inside the 60 min adequate rings." : `EEP and EXP are still-air ${calc.R} NM ring crossings from the furthest adequate airports (WGS84)${Object.keys(calc.cal || {}).length ? ", matched to the OFP" : ""}.`}${rr.etp ? (calc.useBasis ? ` The ETP uses the OFP's ${esc(calc.basis.cond)} case, as dispatch planned it.` : " The ETP is the app's estimate with the wind and TAS set in step 3; the FMC ETAs decide the real one.") : ""} Δ = distance from the OFP's own point.</div>`;
     };
     const estimate = () => {
       const o = $("estOut"), rr = calc.r;
@@ -2047,11 +2071,25 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
     const rings = [];
     const same = unchanged();
-    const ringApts = same ? ofpAlts().map(airport).filter(Boolean) : [calc && calc.a1, calc && calc.a2].filter(Boolean);
-    ringApts.forEach((a) => rings.push({ a, pts: circle(a, calc.R) }));
-    // the other en-route adequate airports (ERA) from the OFP, drawn faintly
-    const eraApts = ((ofp.edto && ofp.edto.adequate) || []).map(airport).filter((a) => a && !ringApts.some((x) => x.id === a.id));
-    const eraRings = eraApts.map((a) => ({ a, pts: circle(a, calc.R) }));
+    const bias = (a) => (calc && calc.cal && calc.cal[a.icao || a.id]) || 0;
+    const eaApts = (same ? ofpAlts().map(airport) : [calc && calc.a1, calc && calc.a2]).filter(Boolean);
+    // Prominent 420 NM rings: the furthest adequate airports bounding the EDTO segment (EEP/EXP), per UAD chart.
+    // Falls back to the nominated alternates when there is no EDTO segment.
+    const segRingApts = [];
+    const addRing = (a) => { if (a && !segRingApts.some((x) => x.id === a.id)) segRingApts.push(a); };
+    if (calc && !calc.noSegment && (calc.eepApt || calc.expApt)) { addRing(calc.eepApt); addRing(calc.expApt); }
+    else eaApts.forEach(addRing);
+    segRingApts.forEach((a) => rings.push({ a, pts: circle(a, calc.R - bias(a)) }));
+    // Other adequate airports (ERA) and nominated alternates not already drawn as a segment ring, drawn faintly at 420 NM
+    const eraApts = [];
+    const addEra = (a) => { if (a && !segRingApts.some((x) => x.id === a.id) && !eraApts.some((x) => x.id === a.id)) eraApts.push(a); };
+    ((ofp.edto && ofp.edto.adequate) || []).map(airport).forEach(addEra);
+    eaApts.forEach(addEra);
+    const eraRings = eraApts.map((a) => ({ a, pts: circle(a, calc.R - bias(a)) }));
+    const markApts = [];
+    const addMark = (a) => { if (a && !markApts.some((x) => x.id === a.id)) markApts.push(a); };
+    eaApts.forEach(addMark);
+    segRingApts.forEach(addMark);
     const r = calc && calc.r && !calc.r.error ? calc.r : null;
     const midOnly = !r && calc && calc.r && calc.r.mid ? calc.r : null;
 
@@ -2109,13 +2147,16 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     } else if (midOnly) {
       out.push(`<path class="trk" d="${path([calc.a1, midOnly.mid, calc.a2])}"/>`);
     }
-    // route, with the part outside both rings highlighted
+    // route, with the part outside all adequate 420 NM rings highlighted
     out.push(`<path class="rte" d="${path(ofp.points)}"/>`);
-    if (r && calc.eep && calc.exp && calc.exp.s > calc.eep.s) {
-      const seg = [calc.eep];
-      route.pts.forEach((p, i) => { if (route.cum[i] > calc.eep.s && route.cum[i] < calc.exp.s) seg.push(p); });
-      seg.push(calc.exp);
-      out.push(`<path class="seg" d="${path(seg)}"/>`);
+    if (r && !calc.noSegment && (calc.eep || calc.exp)) {
+      const s0 = calc.eep ? calc.eep.s : 0, s1 = calc.exp ? calc.exp.s : route.total;
+      if (s1 > s0) {
+        const seg = [calc.eep || route.at(0)];
+        route.pts.forEach((p, i) => { if (route.cum[i] > s0 && route.cum[i] < s1) seg.push(p); });
+        seg.push(calc.exp || route.at(route.total));
+        out.push(`<path class="seg" d="${path(seg)}"/>`);
+      }
     }
     // waypoints
     ofp.points.forEach((p, i) => {
@@ -2123,9 +2164,9 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       if (end) { out.push(`<circle class="end" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/>`); label(p, p.name, "", true); }
       else if (!p.pseudo) { out.push(`<circle class="wp" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6"/>`); label(p, p.name, "m"); }
     });
-    // alternates
-    eraApts.forEach((a) => { const [x, y] = S(a); out.push(`<rect class="apt era" x="${(x - 4).toFixed(1)}" y="${(y - 4).toFixed(1)}" width="8" height="8" rx="2"/>`); if (a.id !== ofp.depIcao && a.id !== ofp.destIcao) label(a, a.id, "e"); });
-    ringApts.forEach((a) => { const [x, y] = S(a); out.push(`<rect class="apt" x="${(x - 5).toFixed(1)}" y="${(y - 5).toFixed(1)}" width="10" height="10" rx="2"/>`); label(a, a.id, "k", true); });
+    // alternates and bounding adequate airports
+    eraApts.filter((a) => !markApts.some((x) => x.id === a.id)).forEach((a) => { const [x, y] = S(a); out.push(`<rect class="apt era" x="${(x - 4).toFixed(1)}" y="${(y - 4).toFixed(1)}" width="8" height="8" rx="2"/>`); if (a.id !== ofp.depIcao && a.id !== ofp.destIcao) label(a, a.id, "e"); });
+    markApts.forEach((a) => { const [x, y] = S(a); out.push(`<rect class="apt" x="${(x - 5).toFixed(1)}" y="${(y - 5).toFixed(1)}" width="10" height="10" rx="2"/>`); label(a, a.id, "k", true); });
     // EDTO points
     const dot = (p, cls, text, tcls) => { const [x, y] = S(p); out.push(`<circle class="pt ${cls}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/>`); label(p, text, tcls, true); };
     if (r) {
@@ -2167,8 +2208,8 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     }
     svg.innerHTML = out.join("");
     mapGeo = { S, W, H };
-    $("mapSub").textContent = `60 min ring = ${calc.R} NM`;
-    $("mapLegend").innerHTML = `<span><i style="background:var(--accent)"></i>EDTO alternate, 60 min ring</span>` +
+    $("mapSub").textContent = `60 min ring = ${calc.R} NM (adequate)`;
+    $("mapLegend").innerHTML = `<span><i style="background:var(--accent)"></i>${calc.R} NM adequate ring (${segRingApts.map((a) => esc(a.id)).join(", ") || "EDTO"})</span>` +
       (eraApts.length ? `<span><i style="background:var(--accent);opacity:.35"></i>Other ERA (${eraApts.map((a) => esc(a.id)).join(" ")})</span>` : "") +
       (r ? `<span><i style="background:var(--warn)"></i>EEP / EXP</span><span><i style="background:#16a34a"></i>halfway fix, 90° line, EDP</span><span><i style="background:var(--err)"></i>ETP, EDTO segment</span>` :
         (midOnly ? `<span><i style="background:#16a34a"></i>direct EDP</span>` : "")) +
