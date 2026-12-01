@@ -190,8 +190,8 @@ details>summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:600
 h2>.phase{display:inline-grid;place-items:center;justify-content:center;align-content:center;flex:none;width:26px;height:26px;border-radius:7px;border:2px solid var(--accent);background:transparent;color:var(--accent);font-size:13px;font-weight:800;letter-spacing:0;margin-right:2px}
 h2:has(.phase){justify-content:flex-start}
 .pts{margin:10px 0 0;padding-left:18px;display:grid;gap:6px;font-size:14px;line-height:1.45}
-[data-sub=oma] td,[data-sub=oma] th{white-space:normal;vertical-align:top}
-[data-sub=oma] td.mono{white-space:nowrap}
+[data-sub=oma] td,[data-sub=oma] th,[data-sub=omb] td,[data-sub=omb] th{white-space:normal;vertical-align:top}
+[data-sub=oma] td.mono,[data-sub=omb] td.mono{white-space:nowrap}
 @media (max-width:360px){.tabbar button{font-size:10px;letter-spacing:.02em}}
 .qt td,.qt th{white-space:normal;vertical-align:top}
 .qt td.mono{white-space:nowrap}
@@ -256,10 +256,10 @@ table.qt2 td,table.qt2 th{white-space:normal;vertical-align:top}
 /* REFS sub-tabs */
 .sub{display:grid;gap:14px}
 .sub[hidden]{display:none}
-.subbar{position:sticky;top:calc(44px + env(safe-area-inset-top));z-index:4;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 2px 8px rgba(0,0,0,.12)}
-.subbar button{border:0;border-radius:9px;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 4px 6px}
-.subbar button b{font-size:14px;letter-spacing:.06em}
-.subbar button small{font-size:11px;font-weight:500}
+.subbar{position:sticky;top:calc(44px + env(safe-area-inset-top));z-index:4;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.subbar button{border:0;border-radius:9px;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 2px 6px}
+.subbar button b{font-size:13.5px;letter-spacing:.05em}
+.subbar button small{font-size:10.5px;font-weight:500}
 .subbar button[aria-selected=true]{background:var(--accent);color:var(--accent-ink)}
 .subbar button[aria-selected=true] small{color:inherit;opacity:.85}
 /* PREP worksheet */
@@ -634,10 +634,10 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     </section>
   </div>
 
-  <!-- ================= REFS: REF / OMA / QRH ================= -->
+  <!-- ================= REFS: REF / OMA / OMB / QRH ================= -->
   <div class="view" data-view="lib" hidden>
     <div class="subbar" role="tablist" aria-label="References">
-      <button type="button" role="tab" data-sub="ref"><b>REF</b><small>FMC &amp; terms</small></button><button type="button" role="tab" data-sub="oma"><b>OMA</b><small>Policy</small></button><button type="button" role="tab" data-sub="qrh"><b>QRH</b><small>OI.4</small></button>
+      <button type="button" role="tab" data-sub="ref"><b>REF</b><small>FMC &amp; terms</small></button><button type="button" role="tab" data-sub="oma"><b>OMA</b><small>Policy</small></button><button type="button" role="tab" data-sub="omb"><b>OMB</b><small>Sup. B737</small></button><button type="button" role="tab" data-sub="qrh"><b>QRH</b><small>OI.4</small></button>
     </div>
   <!-- ================= APP ================= -->
   <div class="sub" data-sub="ref" role="tabpanel" hidden>
@@ -864,6 +864,125 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     <div class="hint" style="text-align:center">Summary of MAB OM-A Revision 10.3.0 (10 Mar 2026): 8.1.7.7, 8.5 and 8.10.14.2. Paragraph numbers are shown so you can check the source. A memory aid only: the controlled OM-A governs.</div>
   </div>
 
+  <div class="sub" data-sub="omb" role="tabpanel" hidden>
+    <header class="vhead"><div class="vt" role="heading" aria-level="2">OM-B supplementary<span class="src">OM-B Rev 05.3.0</span></div><p class="vs">B737 EDTO procedures (Chapter 1) from dispatch to diversion, with section numbers.</p></header>
+    <section>
+      <h2><span class="t">At a glance &amp; strategies</span> <span class="src">1.1</span></h2>
+      <p class="refp">MAB FO OM-B Supplementary Operations Manual B737 (<span class="mono">MH/FO/OMB/SUPB738</span>, Rev 05.3.0, 10 Mar 2026, effective 6 May 2026), Chapter 1 EDTO.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Aircraft</th><th>Speed</th><th>Ref. weight</th><th>60 min</th><th>120 min</th><th>180 min</th></tr></thead>
+        <tbody><tr><td class="mono"><b>B737-800</b></td><td class="mono">M0.79 / 310 kt</td><td class="mono">75,000 kg</td><td class="mono">420 NM</td><td class="mono"><b>820 NM</b></td><td class="mono">1,230 NM</td></tr></tbody>
+      </table></div>
+      <div class="hint">Still air, ISA, one engine out including driftdown. <span class="omref">Table 1.1.1(1)</span></div>
+      <ul class="pts">
+        <li><b>Emergency pavement exceedance:</b> in an emergency, aircraft ACN may exceed runway PCN per ICAO Annex 14 / Doc 9157. <span class="omref">1.1.1.3</span></li>
+        <li><b>RFFS minimum:</b> ICAO Cat 4 or CFR Part 139 Index A; remote Australian alternates (e.g. Learmonth, Alice Springs) with off-airport municipal fire cover are CAAM-approved per CASA CAO 20.7.1B. <span class="omref">1.1.1.6</span></li>
+        <li><b>Maximum diversion time:</b> sizes the area of operations only — it is <b>not</b> an operational time limit during an actual diversion. <span class="omref">1.1.1.7</span></li>
+      </ul>
+      <h4 class="qh">Diversion strategies · Table 1.1.2(1)</h4>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Phase</th><th>Obstacle</th><th>Standard (fuel critical)</th><th>Fixed speed (fuel not critical)</th></tr></thead>
+        <tbody>
+          <tr><td><b>Descent to ceiling</b><br><small>MCT</small></td><td>Min manoeuvring / EO driftdown speed</td><td class="mono">M0.79 / 280 kt</td><td class="mono">M0.79 / 310 kt</td></tr>
+          <tr><td><b>Cruise</b></td><td>MCT, max manoeuvring speed (ascending climb as fuel burns)</td><td>Thrust as req., LRC ceiling &amp; LRC speed</td><td>Thrust as req., <span class="mono">310 kt</span> at max alt capability</td></tr>
+          <tr><td><b>Descent to alt</b></td><td colspan="3">Normal thrust and normal speed</td></tr>
+        </tbody>
+      </table></div>
+      <div class="note"><b>Obstacle strategy:</b> once the obstacle or height restriction is cleared, you <b>must transition</b> to either Standard or Fixed Speed strategy. <span class="omref">1.1.2.2</span></div>
+    </section>
+
+    <section>
+      <h2><span class="phase">1</span> <span class="t">Considerations · MEL, fuel &amp; Hybrid EDTO</span> <span class="src">1.2</span></h2>
+      <dl class="terms">
+        <dt>MEL &amp; critical systems <span class="omref">1.2.1</span></dt><dd>Determines the EDTO dispatch limit (120 / 180 / 207 min). Fundamental systems: electrical (incl. battery), hydraulic, pneumatic, flight instruments, fuel, flight controls, ice protection, engine start &amp; ignition, propulsion instruments, nav &amp; comms, APU, air con &amp; pressurisation, cargo fire suppression, emergency equipment.</dd>
+        <dt>Comms &amp; navaids <span class="omref">1.2.2</span></dt><dd>Reliable two-way voice comms at one-engine-inop cruise altitudes on route and to alternates; ground navaids and visual/non-visual airport aids available for authorised approach minima.</dd>
+        <dt>Period of validity <span class="omref">1.2.5</span></dt><dd><b>1 hr before earliest ETA</b> to <b>1 hr after latest ETA</b> at each alternate (diversion timed at single-engine LRC at 10,000 ft; EEP used for first alternate, EXP for last).</dd>
+        <dt>Fuel planning &amp; scenarios <span class="omref">1.2.6–1.2.8</span></dt><dd>Load the higher of standard and EDTO fuel plans. <b>Depressurisation:</b> emergency descent at VMO/MMO (speedbrakes) to FL100 or MORA, LRC cruise (up to FL150 if supplemental O<sub>2</sub> equipped). <b>Engine failure + depressurisation:</b> VMO/MMO/structural descent to FL100/MORA, cruise at area-of-operation speed schedule. Fuel factors from CP to diversion add WAI+NAI, ice accretion, and weather avoidance on top of performance factor, contingency, MEL and CDL. <span class="omref">Table 1.2.6(1)</span></dd>
+      </dl>
+      <div class="note"><b>Hybrid EDTO (CAAM-approved):</b> if alternate A is below EDTO dispatch minima (still adequate) and alternate B is suitable with its max diversion distance covering the whole segment, only <b>one suitable alternate (B)</b> is required from EEP to EXP. Validity at B runs from <span class="mono">Dep + EET(EEP A) + Div EET − 1 h</span> to <span class="mono">Dep + EET(EXP B) + Div EET + 1 h</span>, with Critical Diversion Fuel adjusted accordingly. <span class="omref">1.2.9</span></div>
+    </section>
+
+    <section>
+      <h2><span class="phase">2</span> <span class="t">Pre-flight, cockpit prep &amp; taxi</span> <span class="src">1.3 · 1.4.1–1.4.3</span></h2>
+      <ol class="steps">
+        <li><div><b>ODC dispatch review:</b> check OFP, alternates, weather, MEL and critical fuel scenario. Confirm each alternate is adequate via NOTAMs (open, emergency services, at least one letdown navaid — min NDB). Verify forecast is above EDTO minima across window times (<b>MAB considers TEMPO</b>) to upgrade adequate → suitable. Cross-check burn to ETP + diversion critical fuel vs MSF. <span class="omref">1.4.1</span></div></li>
+        <li><div><b>Technical log &amp; MEL:</b> confirm no EDTO-affecting defect; check <b>NTC and MR2 status</b> for APU-on-demand aircraft; review MEL limits. <span class="omref">1.4.2.1</span></div></li>
+        <li><div><b>Crossfeed valve &amp; FMC:</b> check fuel crossfeed valve operates normally. Insert EEP, ETP and EXP on LEGS using <b>Along Track Displacement</b> only if outside CPDLC areas (schedule departure time takes priority on ground; both pilots cross-check). Enter winds into LEGS at TOC. <span class="omref">1.4.2.2</span></div></li>
+        <li><div><b>Taxi &amp; post-flight:</b> consult MEL before takeoff for any non-normal and cross-check FOB before takeoff <span class="omref">1.4.3</span>. Submit the <b>EDTO Statistic Form</b> with the Voyage Report to ODC after every EDTO planned flight. <span class="omref">1.3.3.5</span></div></li>
+      </ol>
+      <div class="note"><b>APU MAINT blue light after pushback:</b> with no other amber APU light, attempt another APU start before returning to gate. A normal start indicates low oil quantity and the APU is fit for another <span class="limit">30 hours</span> into an ETOPS sector. PIC has final decision; advise MCC KUL if proceeding. <span class="omref">15.1.1</span></div>
+    </section>
+
+    <section>
+      <h2><span class="phase">3</span> <span class="t">In-flight &amp; 30 mins before EEP</span> <span class="src">1.4.4–1.4.7</span></h2>
+      <ul class="acts">
+        <li><b>Airborne EDTO message</b> to dispatch via VHF or ACARS: <span class="key wide">ATD · TOW · FOB · EEP ETA · ETP · EXP · ETA dest</span> (name ETPs by pair &amp; sequence, e.g. <span class="mono">KUL1MAA</span>, <span class="mono">MES2CMB</span>). Request WX and NOTAM updates for <b>all</b> potential alternates, not just nominated ones. <span class="omref">1.4.4</span></li>
+        <li><b>ND display:</b> do <b>not</b> create Lat/Long waypoints in LEGS (causes track shift). Put alternates on <b>FIX pages 1 &amp; 2</b> with <span class="key">420</span> rings to display EEP/EXP intersections. <span class="omref">1.4.4.6–7</span></li>
+        <li><b>Weather update before EEP:</b> forecast at ETA must beat <b>published LIDO landing minima</b> (EDTO dispatch minima do <b>not</b> apply airborne). If below, renominate another suitable alternate, reroute, or turn back. After EEP, continue updating WX; no requirement to modify course if an alternate drops below minima. <span class="omref">1.4.6</span></li>
+      </ul>
+      <h4 class="qh">30 mins to EEP · 6-point check <span class="omref">1.4.7</span></h4>
+      <dl class="terms">
+        <dt>Aircraft systems</dt><dd>2 engine generators + 1 APU generator available (APU-on-demand aircraft: both engine generators normal). Confirm no failed system affects EDTO status.</dd>
+        <dt>Position</dt><dd>FMC <span class="key">POS SHIFT 3/3</span> — ensure ANP is better than RNP.</dd>
+        <dt>Fuel</dt><dd>Check ETP fuel trend vs required critical fuel. If forecasted below, confirm FMC arrival fuel at destination is above <b>MDF</b> to continue.</dd>
+        <dt>Weather &amp; NOTAMs</dt><dd>Confirm adequate criteria and WX above Jeppesen/LIDO published approach minima (via ACARS, ODC or HF VOLMET; if no update, last available suffices).</dd>
+        <dt>APU configuration <span class="omref">1.4.7.6</span></dt><dd><b>APU In-flight start</b> (<span class="mono">9M-FFF</span>, <span class="mono">9M-MLK</span>–<span class="mono">9M-MLV</span>): start and run without load from prior to EEP until EXP; blue <span class="mono">APU GEN OFF BUS</span> illuminated; <b>max 3 attempts</b> prior to EEP (if all 3 fail, divert or reroute non-EDTO). Altitude start = stable for ≥ 5 min; may be attempted after ≥ 2 h at/above FL350 <span class="omref">1.7.2.3</span>.<br><b>APU On Demand</b> (<span class="mono">9M-MXA</span>–<span class="mono">9M-MXY</span> and all B737-8): not required to be started prior to EEP.</dd>
+        <dt>Communications</dt><dd>Flight tracking &amp; FDC comms via ACARS, HF, SATCOM or Stockholm Radio. <span class="omref">1.3.4 · 1.4.7.7</span></dd>
+      </dl>
+    </section>
+
+    <section>
+      <h2><span class="phase">4</span> <span class="t">Inside the EDTO segment</span> <span class="src">1.4.8–1.4.10</span></h2>
+      <ol class="steps">
+        <li><div><b>Confirm diversion airport &amp; terrain:</b> airport A before ETP, airport B after ETP; check direct or airway routing and highest <b>MOCA / MGA / MEA</b>. <span class="omref">1.4.8.1</span></div></li>
+        <li><div><b>Check &amp; write down altitude capabilities:</b> <b>Obstacle</b> (FMC CRZ <span class="key">ENG OUT</span> advisory MAX ALT &amp; TGT SPD), <b>Standard</b> (FCOM 1 PI Engine Inop LRC ceiling), <b>Fixed Speed</b> (QRH Ops Info 310 KIAS), plus the <b>silent 4th strategy</b> — Decompression descent to 10,000 ft. <span class="omref">1.4.8.2–5</span></div></li>
+        <li><div><b>EDTO briefing:</b> brief <b>90° Left or Right turn</b> off current track, fly <b>15 NM parallel offset</b> once clear of airway, descend to nominated EO altitude, first waypoint selection, and confirmed strategy. <span class="omref">1.4.8.6</span></div></li>
+        <li><div><b>Fuel monitoring:</b> CP is <b>not</b> a reclearance point — no EDTO rule requires FOB ≥ critical fuel at CP. No diversion is required for that alone provided estimated destination fuel stays above minimum to divert to destination alternate. <span class="omref">1.4.9</span></div></li>
+        <li><div><b>Fuel crossfeed check:</b> perform a physical crossfeed valve check during preflight <b>and in the last hour of cruise</b>. If it fails, enter an <b>MR1</b> after landing before the next sector. <span class="omref">1.4.10</span></div></li>
+      </ol>
+      <div class="btnrow"><button type="button" data-goto="prep">Open PREP worksheet</button><button type="button" data-goto="edto" data-open="alt">Altitude capability</button></div>
+    </section>
+
+    <section>
+      <h2><span class="phase">5</span> <span class="t">Non-normal &amp; diversion procedures</span> <span class="src">1.5</span></h2>
+      <p class="refp"><b>Diversion criteria:</b> (a) loss of nav capability (complete NNC, SP, MEL; divert/reroute if airspace MNPS/RVSM/BRNAV/RNP10 not met <span class="omref">1.5.3</span>), (b) alternate below landing minima or closed <b>before EEP</b> <span class="omref">1.5.4</span>, (c) system failure calling for <b>LAND AT NEAREST SUITABLE AIRPORT</b> or only a single system of a primary system remaining <span class="omref">1.5.5</span>, (d) fuel problems. <span class="omref">1.5.2</span></p>
+      <div class="note bad"><b>Cargo fire:</b> diversion to the nearest suitable airport is <b>mandatory</b> regardless of fire suppression protection time (crew retains final choice of a more distant airport for operational/safety-equipment reasons). For any time-dependent emergency, divert at <b>maximum speed</b>. <span class="omref">1.5.2.2–4</span></div>
+      <p class="refp" style="margin-top:10px"><b>Fuel problems:</b> recalculate with charts (if visual approach weather exists, Alternate Instrument Approach Fuel may be disregarded; consider a closer alternate). If prior to Critical ETP fuel will fall below absolute minimum for safe landing after EO + depressurisation, <b>must divert</b> (to a refuelling airport, not necessarily nearest). <span class="omref">1.5.6</span></p>
+      <h4 class="qh">Engine failure procedure <span class="omref">1.5.7</span></h4>
+      <ol class="steps">
+        <li><div>Select <span class="key">N1 LIMIT</span> page → select <span class="key">CON</span>.</div></li>
+        <li><div>Disconnect A/T and set <b>MCT</b>.</div></li>
+        <li><div>Select VNAV <span class="key">ENG-OUT CRZ</span> → <span class="key">LEFT</span> or <span class="key">RIGHT ENG OUT</span>; observe <span class="mono">MAX ALT</span> and target speed (Obstacle strategy).</div></li>
+        <li><div>Select <span class="key">ALT HOLD</span>.</div></li>
+        <li><div>Set MCP speed &amp; altitude for chosen strategy: <b>Obstacle</b> (ENG OUT TGT SPD / MAX ALT), <b>Standard</b> (ENG INOP LRC / max alt), or <b>Fixed Speed</b> (<span class="mono">M0.79 / 310 kt</span> / 310 kt max alt — strongly recommended whenever possible <span class="omref">1.5.8.4</span>).</div></li>
+        <li><div>Select <span class="key">LVL CHG</span> for descent.</div></li>
+      </ol>
+      <h4 class="qh">Executing the diversion <span class="omref">1.5.8–1.5.9</span></h4>
+      <ul class="acts">
+        <li><b>Clear airway first:</b> turn <b>90° L/R</b> off track (min 30°–90° off centreline before descending through next FL; follow RVSM procedure) and establish <b>15 NM parallel offset</b>.</li>
+        <li><b>Descend</b> per chosen strategy; double-check <b>MEA / MGA / MORA</b>.</li>
+        <li><b>FMS &amp; comms:</b> change DEST on RTE page, rebuild route per ATC, advise <b>ATC</b> and <b>ODC</b>, monitor TCAS, broadcast position/altitude/intentions on <span class="mono">121.5 MHz</span>, turn <b>all external lights ON</b>.</li>
+      </ul>
+      <div class="hint">Crew may adopt any strategy/speed appropriate to actual conditions. Note: if EO + depressurisation occurs right at the ETP with only minimum critical fuel, max speed is capped at the OFP critical fuel schedule. <span class="omref">1.5.8</span></div>
+    </section>
+
+    <section>
+      <h2><span class="phase">6</span> <span class="t">FMC programming &amp; training</span> <span class="src">1.6 · 1.7</span></h2>
+      <p class="refp">OM-B Section <span class="omref">1.6</span> defines the FMC re-nomination workflow (EDP via place/distance e.g. <span class="key">VCBI/-525</span> + 90° FIX radial; ETP shift = <span class="mono">dt ÷ 2 × 8 NM</span>; FMC depressurised critical fuel check at <span class="mono">0.79/280</span>, <span class="key">/10000</span> at ETP, <span class="key">/1500</span> at alternate → PROG fuel > <span class="limit">2,400 kg</span>; and chart critical fuel check).</p>
+      <div class="btnrow"><button type="button" data-goto="crz">Re-nominate (CRZ)</button><button type="button" data-goto="ref">FMC steps (REF)</button><button type="button" data-goto="edto" data-open="cf">Critical fuel</button></div>
+      <details class="qd"><summary>Flight crew training &amp; currency (1.7)</summary>
+        <ul class="pts">
+          <li><b>Initial ground:</b> 1-day EDTO briefing during conversion training. <span class="omref">1.7.3.2</span></li>
+          <li><b>Simulator:</b> minimum 2 × 4-hour sessions (at least 1 exposure + 1 EDTO check; extendable to 2 training sessions before check). <span class="omref">1.7.3.3</span></li>
+          <li><b>Line sector:</b> 1 EDTO or simulated EDTO sector with a check airman. <span class="omref">1.7.3.4</span></li>
+          <li><b>Recurrent:</b> annually, concurrent with Operator Proficiency Check (OPC). <span class="omref">1.7.3.5</span></li>
+        </ul>
+      </details>
+    </section>
+
+    <div class="hint" style="text-align:center">Summary of MAB FO OM-B Supplementary Operations Manual B737 (MH/FO/OMB/SUPB738, Rev 05.3.0, 10 Mar 2026): Chapter 1 (EDTO) and 15.1.1 (APU MAINT). A memory aid only: the controlled OM-B governs.</div>
+  </div>
+
   <div class="sub" data-sub="qrh" role="tabpanel" hidden>
     <header class="vhead"><div class="vt" role="heading" aria-level="2">QRH procedures<span class="src">D6-27370-8H6-MAS</span></div><p class="vs">The EDTO pages OI.4.1 to OI.4.7 in flight order, with the charts.</p></header>
     <section>
@@ -1031,7 +1150,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     <section>
       <h2><span class="t">Data and credits</span></h2>
       <dl class="setlist">
-        <dt>Data</dt><dd class="s">B737-800 · D6-27370-8H6-MAS OI.4.6 and OI.4.7 (1 Oct 2024)<br>60 / 120 min = 420 / 820 NM · OM-A Table 8.5.6.6(1), Rev 10.3.0</dd>
+        <dt>Data</dt><dd class="s">B737-800 · D6-27370-8H6-MAS OI.4.6 and OI.4.7 (1 Oct 2024)<br>60 / 120 min = 420 / 820 NM · OM-A Table 8.5.6.6(1), Rev 10.3.0<br>OM-B Supplementary B737 (MH/FO/OMB/SUPB738), Rev 05.3.0 (10 Mar 2026)</dd>
         <dt>Credits</dt><dd class="s">PDF.js (Apache 2.0) · airportsdata (MIT) · Natural Earth land outlines · World Magnetic Model 2025</dd>
       </dl>
     </section>
@@ -1154,7 +1273,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   // ---------- tabs (bottom bar) ----------
   const TABS = { crz: "CRZ", edto: "EDTO", prep: "PREP", lib: "REFS", set: "SET" };
-  const SUBS = { ref: "REF", oma: "OMA", qrh: "QRH" };   // sub-tabs of REFS; also valid as #ref, #oma, #qrh
+  const SUBS = { ref: "REF", oma: "OMA", omb: "OMB", qrh: "QRH" };   // sub-tabs of REFS; also valid as #ref, #oma, #omb, #qrh
   const tabScroll = {};
   let curTab = null, curSub = store.get("edto.sub") || "ref";
   if (!SUBS[curSub]) curSub = "ref";
@@ -1197,7 +1316,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-39";
+  const APP_VERSION = "1-11-40";
   $("verTxt").textContent = APP_VERSION;
   // Updates: version.json (never cached) says what is live. A newer version is applied automatically
   // when the app opens or comes back to the front; mid-use it shows "Update available" and applies on tap.
