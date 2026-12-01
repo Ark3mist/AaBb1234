@@ -395,8 +395,9 @@
     m = /AVG\s*ISA:?\s*([PM])\s?(\d{1,2})/.exec(all); if (m) out.avgIsa = (m[1] === "P" ? 1 : -1) * +m[2];
     m = /DIST\/EET\s+(\d{2,5})\/(\d{1,2}):(\d{2})/.exec(all);
     if (m) { if (out.grdDist == null) out.grdDist = +m[1]; out.eetMin = +m[2] * 60 + +m[3]; }
-    m = /\bZFW\s+(\d{4,6})/.exec(all); if (m) out.zfw = +m[1];
-    m = /EST\s+T\/OFF\s+FUEL\s+(\d{3,6})/.exec(all); if (m) out.takeoffFuel = +m[1];
+    m = /\bZFW\s+(\d{4,6})\b/.exec(all); if (m) out.zfw = +m[1];
+    m = /\bTOW\s+(\d{4,6})\b/.exec(all); if (m) out.tow = +m[1];
+    m = /(?:EST\s+)?T\/OFF\s+FUEL\s+(\d{3,6})\b/.exec(all) || /\bBLOCK\s+FUEL\s+[A-Z]{3}\s+(\d{3,6})\b/.exec(all); if (m) out.takeoffFuel = +m[1];
 
     // ---- route, level, speed ----
     m = /FMS\s+COST\s+INDEX:?\s*(\S+)/.exec(all) || /\b(M\d{2}\/CI\d+(?:\/M\d{2}\/CI\d+)?)\b/.exec(all);
