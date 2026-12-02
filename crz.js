@@ -398,6 +398,7 @@
     m = /\bZFW\s+(\d{4,6})\b/.exec(all); if (m) out.zfw = +m[1];
     m = /\bTOW\s+(\d{4,6})\b/.exec(all); if (m) out.tow = +m[1];
     m = /(?:EST\s+)?T\/OFF\s+FUEL\s+(\d{3,6})\b/.exec(all) || /\bBLOCK\s+FUEL\s+[A-Z]{3}\s+(\d{3,6})\b/.exec(all); if (m) out.takeoffFuel = +m[1];
+    m = /PER\s+FACTOR\s+([PM])(\d+(?:\.\d+)?)/.exec(all); if (m) out.perfFactor = (m[1] === "P" ? 1 : -1) * +m[2];
 
     // ---- route, level, speed ----
     m = /FMS\s+COST\s+INDEX:?\s*(\S+)/.exec(all) || /\b(M\d{2}\/CI\d+(?:\/M\d{2}\/CI\d+)?)\b/.exec(all);

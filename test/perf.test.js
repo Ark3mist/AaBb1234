@@ -68,6 +68,14 @@ test("critical fuel: chart points, wind, corrections, limits", () => {
   assert.ok(criticalFuel(d, { ...base, distNm: 1300, weightT: 65, windKt: 100 }).error);
   assert.ok(criticalFuel(d, { ...base, distNm: 350, weightT: 65 }).error);
   assert.ok(criticalFuel(d, { ...base, distNm: 1000, weightT: 65, windKt: -60 }).error);
+  // Bilinear OI.4.7 scenario: 677 NM, 68.5 t, 15 kt HW, ISA+15, icing + perf factor +3.3%
+  const sc = criticalFuel(d, { distNm: 677, weightT: 68.5, windKt: 15, isaDev: 15, icing: true, perfPct: 3.3 });
+  assert.deepEqual(sc.bracket, { d0: 600, d1: 700, w0: 65, w1: 75 });
+  const expNil = (5.3 + 0.3 * 0.35) + ((6.2 + 0.3 * 0.35) - (5.3 + 0.3 * 0.35)) * 0.77;
+  const expWind = (0.8 + (1.0 - 0.8) * 0.77) * (15 / 50);
+  near(sc.nilWind, expNil, 1e-9);
+  near(sc.windCorr, expWind, 1e-9);
+  near(sc.total, (expNil + expWind) * 1.0075 * 1.17 * 1.033, 1e-9);
 });
 
 test("altitude capability interpolates on both axes at once: weight, then ISA (bilinear from the four chart corners)", () => {
