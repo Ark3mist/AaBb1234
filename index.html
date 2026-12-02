@@ -369,34 +369,19 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       <div class="nodata" id="noData" hidden><b>No 737-8 charts loaded.</b> Weight at ETP still works; altitude capability and critical fuel need 737-8 data.</div>
     </section>
 
-    <!-- ---------- Altitude capability ---------- -->
-    <section data-calc="alt">
-      <h2><span class="t">Weight</span></h2>
+    <!-- ---------- Shared: Weight & fuel at ETP (feeds both Altitude capability & Critical fuel) ---------- -->
+    <section>
+      <h2><span class="t">Weight &amp; fuel at ETP</span></h2>
       <div class="r2">
         <div><label for="zfw">ZFW kg</label><input id="zfw" data-k="zfw" class="mono" type="number" inputmode="numeric" step="100" min="0" placeholder="62000"></div>
         <div><label for="fob">Fuel on board kg</label><input id="fob" data-k="fob" class="mono" type="number" inputmode="numeric" step="100" min="0" placeholder="14000"></div>
       </div>
-    </section>
-
-    <section data-calc="alt">
-      <h2><span class="t">Fuel to burn to ETP</span></h2>
       <div class="r3">
         <div><label for="nowUtc">Current UTC</label><div class="inbtn"><input id="nowUtc" data-k="nowUtc" class="mono" inputmode="numeric" placeholder="1200" maxlength="5" autocomplete="off"><button type="button" id="nowBtn">Now</button></div></div>
         <div><label for="etaUtc">ETA ETP UTC</label><input id="etaUtc" data-k="etaUtc" class="mono" inputmode="numeric" placeholder="1330" maxlength="5" autocomplete="off"></div>
         <div><label for="burn">Burn kg/h</label><input id="burn" data-k="burn" class="mono" type="number" inputmode="numeric" step="10" min="0" placeholder="2400"></div>
       </div>
-    </section>
-
-    <section data-calc="alt">
-      <h2><span class="t">Conditions</span></h2>
-      <div class="r2">
-        <div><label for="isa">ISA deviation °C</label><input id="isa" data-k="isa" class="mono" type="number" inputmode="decimal" step="1" placeholder="0"></div>
-      </div>
-    </section>
-
-    <section data-calc="alt" aria-live="polite">
-      <h2><span class="t">Result · weight at ETP</span></h2>
-      <div class="big"><dl class="res">
+      <div class="big" style="margin-top:10px"><dl class="res">
         <dt>Gross weight at ETP</dt><dd id="rGw">—</dd>
       </dl></div>
       <dl class="res">
@@ -405,6 +390,14 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
         <dt>Fuel remaining at ETP</dt><dd id="rRem">—</dd>
       </dl>
       <div class="msg" id="rMsg" hidden></div>
+    </section>
+
+    <!-- ---------- Altitude capability ---------- -->
+    <section data-calc="alt">
+      <h2><span class="t">Conditions</span></h2>
+      <div class="r2">
+        <div><label for="isa">ISA deviation °C</label><input id="isa" data-k="isa" class="mono" type="number" inputmode="decimal" step="1" placeholder="0"></div>
+      </div>
     </section>
 
     <section data-calc="alt" aria-live="polite">
@@ -432,15 +425,11 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       <h2><span class="t">Critical fuel · inputs</span> <span class="src">OM-B 1.6.5</span></h2>
       <div class="r2">
         <div><label for="dist">Distance ETP → alt NM</label><input id="dist" data-k="dist" class="mono" type="number" inputmode="numeric" step="10" min="0" placeholder="900"></div>
-        <div><label for="cpw">Weight at ETP (CP) kg</label><div class="inbtn"><input id="cpw" data-k="cpw" class="mono" type="number" inputmode="numeric" step="100" min="0"><button type="button" id="gwBtn" disabled>ETP GW</button></div></div>
+        <div><label for="cpw">Weight at ETP (CP) kg</label><div class="inbtn"><input id="cpw" data-k="cpw" class="mono" type="number" inputmode="numeric" step="100" min="0" placeholder="auto from above"><button type="button" id="gwBtn" disabled>ETP GW</button></div></div>
       </div>
       <div class="r2">
         <div><label for="wind">Wind component kt</label><div class="inbtn"><input id="wind" data-k="wind" class="mono" type="number" inputmode="numeric" step="1" min="0" placeholder="0"><select id="windDir" data-k="windDir" aria-label="Wind direction" style="width:auto"><option value="HW">HW</option><option value="TW">TW</option></select></div></div>
         <div><label for="isa2">ISA deviation °C</label><input id="isa2" data-k="isa" class="mono" type="number" inputmode="decimal" step="1" placeholder="0"></div>
-      </div>
-      <div class="r2">
-        <div><label for="perfPct">Perf deterioration %</label><input id="perfPct" data-k="perfPct" class="mono" type="number" inputmode="decimal" step="0.1" placeholder="0"></div>
-        <div><label for="aeoCf">All-engines CF kg <span class="s">(opt.)</span></label><input id="aeoCf" data-k="aeoCf" class="mono" type="number" inputmode="numeric" step="100" min="0" placeholder="compare"></div>
       </div>
       <label class="chk"><input type="checkbox" id="icing" data-k="icing"> Icing conditions (+17 % · 5 % EAI+WAI + 12 % ice)</label>
     </section>
@@ -453,17 +442,15 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
         <dt>Wind correction</dt><dd id="cWind">—</dd>
         <dt>ISA correction</dt><dd id="cIsa">—</dd>
         <dt>Icing correction</dt><dd id="cIce">—</dd>
-        <dt id="cPerfLbl" hidden>Perf deterioration</dt><dd id="cPerf" hidden>—</dd>
-        <dt id="cAeoLbl" hidden>All-engines CF (compare)</dt><dd id="cAeo" hidden>—</dd>
       </dl>
       <div class="msg" id="cMsg" hidden></div>
-      <div class="hint">QRH OI.4.7 (310 KIAS, 10,000 ft cruise, 15 min hold at 1,500 ft, missed approach + land, 5 % wind error, APU burn). Bilinear interpolation, no extrapolation. Compare with all-engines critical fuel and use the higher.</div>
+      <div class="hint">QRH OI.4.7 (310 KIAS, 10,000 ft cruise, 15 min hold at 1,500 ft, missed approach + land, 5 % wind error, APU burn). Bilinear interpolation, no extrapolation.</div>
     </section>
 
     <section data-calc="cf" hidden aria-live="polite">
       <h2><span class="t">ETP fuel &amp; MDF check</span> <span class="src">OM-B 1.6.5</span></h2>
       <div class="r2">
-        <div><label for="etpFob">Fuel onboard at ETP kg</label><div class="inbtn"><input id="etpFob" data-k="etpFob" class="mono" type="number" inputmode="numeric" step="100" min="0" placeholder="FMC WPT03"><button type="button" id="etpFobBtn" disabled>ETP Fuel</button></div></div>
+        <div><label for="etpFob">Fuel onboard at ETP kg</label><div class="inbtn"><input id="etpFob" data-k="etpFob" class="mono" type="number" inputmode="numeric" step="100" min="0" placeholder="auto from above"><button type="button" id="etpFobBtn" disabled>ETP Fuel</button></div></div>
         <div><label for="arrFuel">Arrival fuel at DEST kg</label><input id="arrFuel" data-k="arrFuel" class="mono" type="number" inputmode="numeric" step="100" min="0" placeholder="if below CF"></div>
       </div>
       <div class="r2">
@@ -605,14 +592,14 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     </section>
 
     <section>
-      <h2><span class="phase">8</span><span class="t">Briefing</span></h2>
-      <label class="chk"><input type="checkbox" data-p="bAlt"> Diversion airport decided</label>
-      <label class="chk"><input type="checkbox" data-p="bRte"> Diversion routing decided (direct and via airways)</label>
-      <label class="chk"><input type="checkbox" data-p="bMora"> MORA and MEA checked on the routing</label>
-      <label class="chk"><input type="checkbox" data-p="bEo"> FMC ENG OUT CRZ page checked</label>
-      <label class="chk"><input type="checkbox" data-p="bMax"> Max altitude: LRC 280 KIAS / M.79 and fixed speed 310 KIAS / M.79</label>
-      <label class="chk"><input type="checkbox" data-p="bStr"> Strategy decided</label>
-      <label class="chk"><input type="checkbox" data-p="bMal"> Malfunctions discussed: engine failure or fire, rapid decompression, smoke, fumes or fire without loss of thrust</label>
+      <h2><span class="phase">8</span><span class="t">Briefing</span> <span class="src">QRH OI.4.4–4.5</span></h2>
+      <label class="chk"><input type="checkbox" data-p="bAlt"> Diversion airport decided — entered in FMC FIX INFO / ALTN page (ROUTE 2 recommended)</label>
+      <label class="chk"><input type="checkbox" data-p="bRte"> Diversion routing decided — direct track (ALTN page) and via airways (ROUTE 2 recommended)</label>
+      <label class="chk"><input type="checkbox" data-p="bMora"> MORA and MEA checked on selected routing</label>
+      <label class="chk"><input type="checkbox" data-p="bEo"> FMC EO CRZ page checked — max altitude for Obstacle (driftdown ceiling)</label>
+      <label class="chk"><input type="checkbox" data-p="bMax"> QRH OI / PI checked — max altitude for Standard (LRC 280 KIAS / M.79) and Fixed speed (310 KIAS / M.79)</label>
+      <label class="chk"><input type="checkbox" data-p="bStr"> Strategy decided — Obstacle / Standard (fuel critical) / Fixed speed (time critical)</label>
+      <label class="chk"><input type="checkbox" data-p="bMal"> Malfunctions briefed — Descent required (Eng fail/fire, Rapid dep) vs Descent not required (No thrust loss, Medical, Cargo fire)</label>
       <h4 class="qh">Diversion routing note</h4>
       <label for="rtSel">Saved routings</label>
       <div class="rtbar"><select id="rtSel" aria-label="Saved routings"></select><button type="button" id="rtDel" class="link danger" hidden>Delete</button></div>
@@ -1298,7 +1285,6 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     apply("wind", patch.wind, fill);
     if (patch.windDir === "HW" || patch.windDir === "TW") apply("windDir", patch.windDir, fill);
     apply("cpw", patch.cpw, fill);
-    apply("perfPct", patch.perfPct, fill);
     if (changed) { syncFields(); save(); calc(); }
   });
 
@@ -1335,9 +1321,9 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     $("rRem").classList.toggle("bad", ok && w.fuelRemaining < 0);
     set("rGw", ok ? kg(w.grossWeight) : "—");
     $("gwBtn").disabled = etpGw == null;
-    $("gwBtn").title = etpGw == null ? "Fill in Altitude capability first" : kg(etpGw);
+    $("gwBtn").title = etpGw == null ? "Fill in Weight & fuel at ETP above" : kg(etpGw);
     $("etpFobBtn").disabled = etpRem == null;
-    $("etpFobBtn").title = etpRem == null ? "Fill in Altitude capability first" : kg(etpRem);
+    $("etpFobBtn").title = etpRem == null ? "Fill in Weight & fuel at ETP above" : kg(etpRem);
 
     msg($("rMsg"), ok ? w.warning : null);
 
@@ -1357,22 +1343,18 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
     // critical fuel (OM-B 1.6.5 / QRH OI.4.7)
     const blank = () => {
-      ["cNil", "cWind", "cIsa", "cIce", "cPerf", "cAeo", "cTotal"].forEach((id) => set(id, "—"));
+      ["cNil", "cWind", "cIsa", "cIce", "cTotal"].forEach((id) => set(id, "—"));
       set("cExact", ""); set("cNilLbl", "Nil-wind fuel"); set("cTotalLbl", "Critical fuel · engine inop");
-      $("cPerfLbl").hidden = $("cPerf").hidden = true;
-      $("cAeoLbl").hidden = $("cAeo").hidden = true;
       $("cfStatus").hidden = true; $("mdfStatus").hidden = true;
     };
     if (!data) { blank(); msg($("cMsg"), null); return; }
     const touched = ["dist", "cpw", "wind"].some((k) => state[k] != null && state[k] !== "");
     const windMag = state.wind === "" || state.wind == null ? 0 : Math.abs(num(state.wind));
-    const perfPct = state.perfPct === "" || state.perfPct == null ? 0 : num(state.perfPct);
     const cf = PERF.criticalFuel(data.criticalFuel, {
       distNm: num(state.dist), weightT: num(state.cpw) / 1000,
       windKt: state.windDir === "TW" ? -windMag : windMag,
       isaDev: state.isa === "" || state.isa == null ? 0 : isa,
       icing: !!state.icing,
-      perfPct: Number.isFinite(perfPct) ? perfPct : 0,
     });
     if (cf.error) { blank(); msg($("cMsg"), touched ? cf.error : null); return; }
     const br = cf.bracket || {};
@@ -1383,20 +1365,11 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     set("cWind", (cf.windCorr >= 0 ? "+" : "−") + kgT(Math.abs(cf.windCorr)));
     set("cIsa", `${cf.isaCorr >= 0 ? "+" : "−"}${kgT(Math.abs(cf.isaCorr))} (${pct(cf.isaPct)})`);
     set("cIce", `${cf.icingCorr >= 0 ? "+" : "−"}${kgT(Math.abs(cf.icingCorr))} (${pct(cf.icingPct)})`);
-    const hasPerf = Number.isFinite(cf.perfPct) && Math.abs(cf.perfPct) > 1e-6;
-    $("cPerfLbl").hidden = $("cPerf").hidden = !hasPerf;
-    if (hasPerf) set("cPerf", `${cf.perfCorr >= 0 ? "+" : "−"}${kgT(Math.abs(cf.perfCorr))} (${pct(cf.perfPct)})`);
 
-    const eoKg = cf.total * 1000;
-    const aeoKg = num(state.aeoCf);
-    const hasAeo = Number.isFinite(aeoKg) && aeoKg > 0;
-    $("cAeoLbl").hidden = $("cAeo").hidden = !hasAeo;
-    if (hasAeo) set("cAeo", kg(aeoKg));
-    const useAeo = hasAeo && aeoKg > eoKg;
-    const reqKg = useAeo ? aeoKg : eoKg;
-    set("cTotalLbl", useAeo ? "Critical fuel · all engines (higher)" : "Critical fuel · engine inop");
+    const reqKg = cf.total * 1000;
+    set("cTotalLbl", "Critical fuel · engine inop");
     set("cTotal", kg(reqKg));
-    set("cExact", useAeo ? `Engine-inop chart: ${kg(eoKg)} (rounded up: ${kgUp(cf.total)})` : `Rounded up to 100 kg: ${kgUp(cf.total)}`);
+    set("cExact", `Rounded up to 100 kg: ${kgUp(cf.total)}`);
     msg($("cMsg"), null);
 
     // OM-B 1.6.5.1.d & 1.6.5.1.e: ETP fuel sufficiency & MDF fallback check
@@ -1484,7 +1457,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-46";
+  const APP_VERSION = "1-11-47";
   $("verTxt").textContent = APP_VERSION;
   // Updates: version.json (never cached) says what is live. A newer version is applied automatically
   // when the app opens or comes back to the front; mid-use it shows "Update available" and applies on tap.
@@ -1695,14 +1668,20 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       (fe && fe.fuel < 0) || (ft && ft.fuel < 0) ? "Burn exceeds fuel remaining." : null);
     point("eep", fe); point("etp", ft);
 
-    // briefing script (the sheet's wording)
+    // briefing script (embedded with QRH OI.4.4 / OI.4.5 EDTO briefing steps)
     const B = (k, d) => (P[k] ? `<b>${esc(P[k])}</b>` : `<span class="blank">${d || "____"}</span>`);
     const ang = B("bAng", "___°"), off = P.bOff ? `<b>${esc(P.bOff)} NM</b>` : `<span class="blank">__ NM</span>`;
+    const eoFl = P.etpFl || P.eepFl;
+    const eoTxt = eoFl ? ` (FMC EO CRZ ceiling <b>${esc(eoFl)}</b>)` : "";
     $("pBrief").innerHTML =
-      `<p>Our flight today is from ${B("bFrom")} to ${B("bTo")}. Any emergency between EEP and ETP, our ERA will be ${B("bEra1")}. After ETP, the enroute alternate will be ${B("bEra2")}. According to the latest NOTAMs and METARs, both airports are adequate and suitable.</p>` +
-      `<p>In case of engine failure or fire, we will carry out any recall items and I will make a ${ang} turn to the ${B("bTurnEf")} and deviate ${off} off the airway. Initially I will use the obstacle strategy to minimise height loss. Once ${off} off track I will use the ${B("bSpd")} strategy and continue the descent to ${B("bDesc")}, flying parallel to ${B("bAwy")}. Passing below MEA ${B("bMea")}, I will track direct ${B("bDct")} to our ERA.</p>` +
-      `<p>In case of emergency descent, I will make a ${ang} turn to the ${B("bTurnEd")}, deviate ${off} off the airway and descend to 10,000 ft / ${B("bEdAlt")}, and maintain VMO/MMO if no structural damage is suspected. Routing as briefed.</p>` +
-      `<p>In case of cargo fire or smoke in the cabin, I will make a ${ang} turn to the ${B("bTurnCf")}, deviate ${off} off the airway and descend or climb 500 ft from our present FL. We will then track to our ERA via ${B("bCfAwy")} and use the ${B("bCfStr")} strategy.</p>`;
+      `<p><b>1. Diversion Airport, Routing &amp; Terrain (OI.4.4):</b> Our flight today is from ${B("bFrom")} to ${B("bTo")}. Between EEP and ETP our ERA is ${B("bEra1")}; after ETP our ERA is ${B("bEra2")}. Latest NOTAMs and METARs confirm both are adequate and suitable. Alternates are entered in FMC <b>FIX INFO / ALTN</b> (<b>ROUTE 2</b> recommended), with both direct track and airway routing checked against <b>MORA / MEA</b> (${B("bMea")}).</p>` +
+      `<p><b>2. Max Altitudes &amp; Strategy (OI.4.4):</b> Checked FMC <b>EO CRZ</b> driftdown/obstacle ceiling${eoTxt}, plus QRH <b>OI.4.6 / PI</b> max altitudes for <b>Standard (LRC 280 kt / M.79 — fuel critical)</b> and <b>Fixed Speed (310 kt / M.79 — time critical)</b>.</p>` +
+      `<p><b>3. Descent Required / Unable to Maintain Altitude (OI.4.5):</b><br>` +
+      `• <b>Engine failure / fire:</b> Carry out recall items, turn ${ang} ${B("bTurnEf")} and deviate ${off} off airway. Use <b>Obstacle</b> strategy initially to minimise height loss; once ${off} off track, use ${B("bSpd")} strategy descending to ${B("bDesc")} parallel to ${B("bAwy")}. Passing below MEA ${B("bMea")}, track direct ${B("bDct")} to our ERA.<br>` +
+      `• <b>Rapid depressurisation / emergency descent:</b> Turn ${ang} ${B("bTurnEd")}, deviate ${off} off airway, descend to 10,000 ft / ${B("bEdAlt")}, and maintain VMO/MMO if no structural damage is suspected. Routing as briefed.</p>` +
+      `<p><b>4. Descent Not Required / Able to Maintain Altitude (OI.4.5):</b><br>` +
+      `• <b>No thrust loss / medical / cargo fire or smoke:</b> Turn ${ang} ${B("bTurnCf")}, deviate ${off} off airway, and descend or climb 500 ft from present FL. Track to our ERA via ${B("bCfAwy")} using ${B("bCfStr")} strategy.</p>` +
+      `<p><b>5. Monitoring &amp; ETP Review (OI.4.5):</b> Monitor en-route diversion airport status throughout EDTO. Approaching ETP, review this EDTO briefing again for ${B("bEra2")}.</p>`;
   }
   load(); render();
 
@@ -2210,7 +2189,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       <ul class="acts">
         <li>Estimate weight over the new ETP (${K(f3)}) from OFP or <span class="mono">(FOB − anticipated burn + ZFW)</span>.</li>
         <li>Enter <b>QRH OI.4.7</b> (310 KIAS Engine-Inop Critical Fuel) with distance from ETP to alternate and anticipated wind.</li>
-        <li>Apply chart adjustments (+0.5 % per 10 °C above ISA, +17 % if icing [5 % EAI+WAI + 12 % ice], plus performance deterioration); compare with all-engines critical fuel and use the higher.</li>
+        <li>Apply chart adjustments (+0.5 % per 10 °C above ISA, +17 % if icing [5 % EAI+WAI + 12 % ice]).</li>
         <li>Ensure fuel onboard at the new ETP (${K(f3)}) is <b>≥ Critical Fuel required</b>.</li>
         <li>If below Critical Fuel, ensure forecasted arrival fuel at destination is <b>&gt; MDF</b> to continue into EDTO; otherwise reroute to non-EDTO / divert and advise FDC.</li>
       </ul>
@@ -2298,7 +2277,6 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       if (ofp.std) patch.atd = ofp.std;
       if (ofp.sta) patch.eta = ofp.sta;
       if (Number.isFinite(ofp.avgIsa)) patch.isa = String(ofp.avgIsa);
-      if (Number.isFinite(ofp.perfFactor)) patch.perfPct = String(ofp.perfFactor);
       // Compute planned EEP/ETP/EXP UTC times from STD + EET when available
       const stdMin = ofp.std ? PERF.parseHHMM(ofp.std) : null;
       if (stdMin != null && ofp.edto && ofp.edto.points) {
