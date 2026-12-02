@@ -427,31 +427,52 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       <div class="hint">At gross weight at ETP and ISA deviation. Max continuous thrust, 100 ft/min residual climb. Linear interpolation, no extrapolation. Rounded down to 100 ft.</div>
     </section>
 
-    <!-- ---------- Critical fuel ---------- -->
+    <!-- ---------- Critical fuel (OM-B 1.6.5 / QRH OI.4.7) ---------- -->
     <section data-calc="cf" hidden>
-      <h2><span class="t">Critical fuel · inputs</span></h2>
+      <h2><span class="t">Critical fuel · inputs</span> <span class="src">OM-B 1.6.5</span></h2>
       <div class="r2">
         <div><label for="dist">Distance ETP → alt NM</label><input id="dist" data-k="dist" class="mono" type="number" inputmode="numeric" step="10" min="0" placeholder="900"></div>
-        <div><label for="cpw">Weight at CP kg</label><div class="inbtn"><input id="cpw" data-k="cpw" class="mono" type="number" inputmode="numeric" step="100" min="0"><button type="button" id="gwBtn" disabled>ETP GW</button></div></div>
+        <div><label for="cpw">Weight at ETP (CP) kg</label><div class="inbtn"><input id="cpw" data-k="cpw" class="mono" type="number" inputmode="numeric" step="100" min="0"><button type="button" id="gwBtn" disabled>ETP GW</button></div></div>
       </div>
       <div class="r2">
         <div><label for="wind">Wind component kt</label><div class="inbtn"><input id="wind" data-k="wind" class="mono" type="number" inputmode="numeric" step="1" min="0" placeholder="0"><select id="windDir" data-k="windDir" aria-label="Wind direction" style="width:auto"><option value="HW">HW</option><option value="TW">TW</option></select></div></div>
         <div><label for="isa2">ISA deviation °C</label><input id="isa2" data-k="isa" class="mono" type="number" inputmode="decimal" step="1" placeholder="0"></div>
       </div>
-      <label class="chk"><input type="checkbox" id="icing" data-k="icing"> Icing conditions (+17 %)</label>
+      <div class="r2">
+        <div><label for="perfPct">Perf deterioration %</label><input id="perfPct" data-k="perfPct" class="mono" type="number" inputmode="decimal" step="0.1" placeholder="0"></div>
+        <div><label for="aeoCf">All-engines CF kg <span class="s">(opt.)</span></label><input id="aeoCf" data-k="aeoCf" class="mono" type="number" inputmode="numeric" step="100" min="0" placeholder="compare"></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="icing" data-k="icing"> Icing conditions (+17 % · 5 % EAI+WAI + 12 % ice)</label>
     </section>
 
     <section data-calc="cf" hidden aria-live="polite">
       <h2><span class="t">Result · critical fuel</span> <span class="src">OI.4.7</span></h2>
-      <div class="big"><dl class="res"><dt>Critical fuel · engine inop</dt><dd id="cTotal">—</dd></dl></div>
+      <div class="big"><dl class="res"><dt id="cTotalLbl">Critical fuel · engine inop</dt><dd id="cTotal">—</dd></dl><div class="s" id="cExact" style="text-align:right;margin-top:2px"></div></div>
       <dl class="res">
-        <dt>Nil-wind fuel</dt><dd id="cNil">—</dd>
+        <dt id="cNilLbl">Nil-wind fuel</dt><dd id="cNil">—</dd>
         <dt>Wind correction</dt><dd id="cWind">—</dd>
         <dt>ISA correction</dt><dd id="cIsa">—</dd>
         <dt>Icing correction</dt><dd id="cIce">—</dd>
+        <dt id="cPerfLbl" hidden>Perf deterioration</dt><dd id="cPerf" hidden>—</dd>
+        <dt id="cAeoLbl" hidden>All-engines CF (compare)</dt><dd id="cAeo" hidden>—</dd>
       </dl>
       <div class="msg" id="cMsg" hidden></div>
-      <div class="hint">310 KIAS engine-inop critical fuel. Compare with all-engines critical fuel and use the higher (all-engines chart not loaded). Performance deterioration not included. Total rounded up to 100 kg.</div>
+      <div class="hint">QRH OI.4.7 (310 KIAS, 10,000 ft cruise, 15 min hold at 1,500 ft, missed approach + land, 5 % wind error, APU burn). Bilinear interpolation, no extrapolation. Compare with all-engines critical fuel and use the higher.</div>
+    </section>
+
+    <section data-calc="cf" hidden aria-live="polite">
+      <h2><span class="t">ETP fuel &amp; MDF check</span> <span class="src">OM-B 1.6.5</span></h2>
+      <div class="r2">
+        <div><label for="etpFob">Fuel onboard at ETP kg</label><div class="inbtn"><input id="etpFob" data-k="etpFob" class="mono" type="number" inputmode="numeric" step="100" min="0" placeholder="FMC WPT03"><button type="button" id="etpFobBtn" disabled>ETP Fuel</button></div></div>
+        <div><label for="arrFuel">Arrival fuel at DEST kg</label><input id="arrFuel" data-k="arrFuel" class="mono" type="number" inputmode="numeric" step="100" min="0" placeholder="if below CF"></div>
+      </div>
+      <div class="r2">
+        <div><label for="mdf">Minimum Diversion Fuel (MDF) kg</label><input id="mdf" data-k="mdf" class="mono" type="number" inputmode="numeric" step="100" min="0" placeholder="OFP MDF"></div>
+        <div></div>
+      </div>
+      <div id="cfStatus" class="note" hidden></div>
+      <div id="mdfStatus" class="note" hidden></div>
+      <div class="hint">OM-B 1.6.5: Ensure fuel onboard at new ETP (WPT03) ≥ Critical Fuel. If below, ensure forecasted arrival fuel at destination &gt; MDF to continue into EDTO; otherwise reroute to non-EDTO or divert and advise FDC. Then run the OI checklist (update EEP/ETP/EXP to FDC and re-brief).</div>
     </section>
   </div>
 
@@ -1238,6 +1259,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     const k = el.dataset.k;
     const v = el.type === "checkbox" ? el.checked : el.value;
     if (k === "cpw") autoCpw = null;
+    if (k === "etpFob") autoEtpFob = null;
     state[k] = v;
     syncFields(el); save(); calc();
     if (!syncDepth && EDTO_TO_SHARED[k]) publish({ [EDTO_TO_SHARED[k]]: v }, "edto");
@@ -1251,8 +1273,9 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     publish({ nowUtc: state.nowUtc }, "edto");
   });
 
-  let etpGw = null;
+  let etpGw = null, etpRem = null, autoEtpFob = null;
   $("gwBtn").addEventListener("click", () => { if (etpGw == null) return; state.cpw = String(Math.round(etpGw)); autoCpw = state.cpw; syncFields(); save(); calc(); });
+  $("etpFobBtn").addEventListener("click", () => { if (etpRem == null) return; state.etpFob = String(Math.round(etpRem)); autoEtpFob = state.etpFob; syncFields(); save(); calc(); });
 
   // Receive shared updates from PREP or CRZ
   on("sync", ({ patch, source }) => {
@@ -1275,6 +1298,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     apply("wind", patch.wind, fill);
     if (patch.windDir === "HW" || patch.windDir === "TW") apply("windDir", patch.windDir, fill);
     apply("cpw", patch.cpw, fill);
+    apply("perfPct", patch.perfPct, fill);
     if (changed) { syncFields(); save(); calc(); }
   });
 
@@ -1284,7 +1308,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   const kgT = (t) => kg(t * 1000);
   const kgUp = (t) => kg(Math.ceil((t * 1000) / 100) * 100);          // fuel: up to 100 kg
   const ft = (v) => (Math.floor(v / 100) * 100).toLocaleString("en-US") + " ft"; // altitude: down to 100 ft
-  const pct = (v) => "+" + v.toFixed(2) + " %";
+  const pct = (v) => (v < 0 ? "−" : "+") + Math.abs(v).toFixed(2) + " %";
   const msg = (el, t) => { el.hidden = !t; el.textContent = t || ""; };
   const set = (id, t) => { $(id).textContent = t; };
 
@@ -1296,9 +1320,14 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     const w = PERF.etpWeight({ zfw: num(state.zfw), fob: num(state.fob), nowUtc: state.nowUtc, etaUtc: state.etaUtc, burnKgH: num(state.burn) });
     const ok = !w.error;
     etpGw = ok ? w.grossWeight : null;
+    etpRem = ok ? w.fuelRemaining : null;
     if (etpGw != null && (!state.cpw || state.cpw === autoCpw)) {
       const gwStr = String(Math.round(etpGw));
       if (state.cpw !== gwStr) { state.cpw = gwStr; autoCpw = gwStr; $("cpw").value = gwStr; save(); }
+    }
+    if (etpRem != null && (!state.etpFob || state.etpFob === autoEtpFob)) {
+      const remStr = String(Math.round(etpRem));
+      if (state.etpFob !== remStr) { state.etpFob = remStr; autoEtpFob = remStr; $("etpFob").value = remStr; save(); }
     }
     set("rTime", ok ? PERF.formatHHMM(w.minutes) : "—");
     set("rBurn", ok ? kg(w.fuelToBurn) : "—");
@@ -1307,6 +1336,8 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     set("rGw", ok ? kg(w.grossWeight) : "—");
     $("gwBtn").disabled = etpGw == null;
     $("gwBtn").title = etpGw == null ? "Fill in Altitude capability first" : kg(etpGw);
+    $("etpFobBtn").disabled = etpRem == null;
+    $("etpFobBtn").title = etpRem == null ? "Fill in Altitude capability first" : kg(etpRem);
 
     msg($("rMsg"), ok ? w.warning : null);
 
@@ -1324,24 +1355,81 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     else if (ok && data && !any) aMsg = "Outside chart: gross weight 40,000–85,000 kg and ISA up to +20 °C.";
     msg($("aMsg"), aMsg);
 
-    // critical fuel
-    const blank = () => ["cNil", "cWind", "cIsa", "cIce", "cTotal"].forEach((id) => set(id, "—"));
+    // critical fuel (OM-B 1.6.5 / QRH OI.4.7)
+    const blank = () => {
+      ["cNil", "cWind", "cIsa", "cIce", "cPerf", "cAeo", "cTotal"].forEach((id) => set(id, "—"));
+      set("cExact", ""); set("cNilLbl", "Nil-wind fuel"); set("cTotalLbl", "Critical fuel · engine inop");
+      $("cPerfLbl").hidden = $("cPerf").hidden = true;
+      $("cAeoLbl").hidden = $("cAeo").hidden = true;
+      $("cfStatus").hidden = true; $("mdfStatus").hidden = true;
+    };
     if (!data) { blank(); msg($("cMsg"), null); return; }
     const touched = ["dist", "cpw", "wind"].some((k) => state[k] != null && state[k] !== "");
-    const windMag = state.wind === "" || state.wind == null ? 0 : num(state.wind);
+    const windMag = state.wind === "" || state.wind == null ? 0 : Math.abs(num(state.wind));
+    const perfPct = state.perfPct === "" || state.perfPct == null ? 0 : num(state.perfPct);
     const cf = PERF.criticalFuel(data.criticalFuel, {
       distNm: num(state.dist), weightT: num(state.cpw) / 1000,
       windKt: state.windDir === "TW" ? -windMag : windMag,
       isaDev: state.isa === "" || state.isa == null ? 0 : isa,
       icing: !!state.icing,
+      perfPct: Number.isFinite(perfPct) ? perfPct : 0,
     });
     if (cf.error) { blank(); msg($("cMsg"), touched ? cf.error : null); return; }
+    const br = cf.bracket || {};
+    const dBr = br.d0 === br.d1 ? `${br.d0} NM` : `${br.d0}–${br.d1} NM`;
+    const wBr = br.w0 === br.w1 ? `${br.w0} t` : `${br.w0}–${br.w1} t`;
+    set("cNilLbl", `Nil-wind fuel (${dBr} · ${wBr})`);
     set("cNil", kgT(cf.nilWind));
     set("cWind", (cf.windCorr >= 0 ? "+" : "−") + kgT(Math.abs(cf.windCorr)));
-    set("cIsa", pct(cf.isaPct));
-    set("cIce", pct(cf.icingPct));
-    set("cTotal", kgUp(cf.total));
+    set("cIsa", `${cf.isaCorr >= 0 ? "+" : "−"}${kgT(Math.abs(cf.isaCorr))} (${pct(cf.isaPct)})`);
+    set("cIce", `${cf.icingCorr >= 0 ? "+" : "−"}${kgT(Math.abs(cf.icingCorr))} (${pct(cf.icingPct)})`);
+    const hasPerf = Number.isFinite(cf.perfPct) && Math.abs(cf.perfPct) > 1e-6;
+    $("cPerfLbl").hidden = $("cPerf").hidden = !hasPerf;
+    if (hasPerf) set("cPerf", `${cf.perfCorr >= 0 ? "+" : "−"}${kgT(Math.abs(cf.perfCorr))} (${pct(cf.perfPct)})`);
+
+    const eoKg = cf.total * 1000;
+    const aeoKg = num(state.aeoCf);
+    const hasAeo = Number.isFinite(aeoKg) && aeoKg > 0;
+    $("cAeoLbl").hidden = $("cAeo").hidden = !hasAeo;
+    if (hasAeo) set("cAeo", kg(aeoKg));
+    const useAeo = hasAeo && aeoKg > eoKg;
+    const reqKg = useAeo ? aeoKg : eoKg;
+    set("cTotalLbl", useAeo ? "Critical fuel · all engines (higher)" : "Critical fuel · engine inop");
+    set("cTotal", kg(reqKg));
+    set("cExact", useAeo ? `Engine-inop chart: ${kg(eoKg)} (rounded up: ${kgUp(cf.total)})` : `Rounded up to 100 kg: ${kgUp(cf.total)}`);
     msg($("cMsg"), null);
+
+    // OM-B 1.6.5.1.d & 1.6.5.1.e: ETP fuel sufficiency & MDF fallback check
+    const etpFob = num(state.etpFob);
+    const cfSt = $("cfStatus"), mdfSt = $("mdfStatus");
+    if (Number.isFinite(etpFob)) {
+      const diff = etpFob - reqKg;
+      cfSt.hidden = false;
+      if (diff >= 0) {
+        cfSt.className = "note";
+        cfSt.innerHTML = `<b>ETP fuel sufficient (OM-B 1.6.5.1.d).</b> Fuel onboard at ETP (${kg(etpFob)}) is <b>+${kg(diff)}</b> above Critical Fuel (${kg(reqKg)}). May continue into EDTO.`;
+      } else {
+        cfSt.className = "note bad";
+        cfSt.innerHTML = `<b>Below Critical Fuel (OM-B 1.6.5.1.d).</b> Fuel onboard at ETP (${kg(etpFob)}) is <b>−${kg(Math.abs(diff))}</b> below Critical Fuel (${kg(reqKg)}). Check forecasted arrival fuel at destination vs MDF below (OM-B 1.6.5.1.e).`;
+      }
+    } else {
+      cfSt.hidden = true;
+    }
+
+    const arrFuel = num(state.arrFuel), mdf = num(state.mdf);
+    if (Number.isFinite(arrFuel) && Number.isFinite(mdf) && mdf > 0) {
+      const mDiff = arrFuel - mdf;
+      mdfSt.hidden = false;
+      if (mDiff > 0) {
+        mdfSt.className = "note";
+        mdfSt.innerHTML = `<b>Arrival fuel above MDF (OM-B 1.6.5.1.e).</b> Destination arrival fuel (${kg(arrFuel)}) is <b>+${kg(mDiff)}</b> above MDF (${kg(mdf)}). May continue into EDTO.`;
+      } else {
+        mdfSt.className = "note bad";
+        mdfSt.innerHTML = `<b>Arrival fuel at/below MDF (OM-B 1.6.5.1.e).</b> Destination arrival fuel (${kg(arrFuel)}) is <b>−${kg(Math.abs(mDiff))}</b> vs MDF (${kg(mdf)}). <b>Do not enter EDTO</b> — reroute to non-EDTO or divert and advise FDC (OI.4.3).`;
+      }
+    } else {
+      mdfSt.hidden = true;
+    }
   }
 
   if (!state.nowUtc) state.nowUtc = utcNow();
@@ -1396,7 +1484,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-45";
+  const APP_VERSION = "1-11-46";
   $("verTxt").textContent = APP_VERSION;
   // Updates: version.json (never cached) says what is live. A newer version is applied automatically
   // when the app opens or comes back to the front; mid-use it shows "Update available" and applies on tap.
@@ -2107,11 +2195,31 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       ${calc.useBasis ? `<div class="s" style="margin-top:4px">Default: the OFP's own ${esc(b.name)} case (${esc(b.cond)}: ${esc(condTxt(b.cond))}), TAS ${b.tas} kt with the planned wind component to each airport (${esc(a1.id)} ${wcTxt(b.wc1)}, ${esc(a2.id)} ${wcTxt(b.wc2)}). This is how dispatch placed the ETP. Pick a level to see the cruise case instead.</div>` : ""}
       ${calc.near ? `<div class="s" style="margin-top:4px">Every level the OFP forecasts at ${esc(calc.near.name)} is listed. Pick the one nearest the level you are actually flying; the wind, the TAS (M${ofp.mach ? ofp.mach.toFixed(2).slice(1) : ".79"} at that level's forecast temperature) and the ETP follow. For a level in between, type the wind and TAS yourself.</div>` : ""}
       <div id="estOut"></div></div></details></li>`;
-    h += `<li class="h"><h4>Step 4 · Wrap-up</h4></li>`;
+    h += `<li class="h"><h4>Step 4 · Critical fuel check</h4></li>`;
+    h += `<li><div><b>Critical fuel check using FMC</b> <span class="omref">OM-B 1.6.4</span>
+      <ul class="acts">
+        <li>On <b>RTE</b> page, change destination to ${K(a1.id)} — <span class="caution">do not execute</span>.</li>
+        <li>Delete descent speed constraint (e.g. ${K("250/10000")}).</li>
+        <li>Modify cruise and descent speed to ${K("0.79/280")}.</li>
+        <li>Set hard altitude constraint ${K("/10000")} at the ETP (${K(f3)}) to simulate a decompression scenario.</li>
+        <li>On <b>LEGS</b> (last page), insert ${K(a1.id)} after ${K(f3)} with hard altitude constraint ${K("/1500")}.</li>
+        <li>Check <b>PROG</b> page: ensure fuel at ${esc(a1.id)} is <b>above 2,400 kg</b>.</li>
+        <li>Repeat the above steps for ${K(a2.id)}.</li>
+      </ul></div></li>`;
+    h += `<li><div><b>Critical fuel determination using chart</b> <span class="omref">OM-B 1.6.5</span> <span class="omref">QRH OI.4.7</span>
+      <ul class="acts">
+        <li>Estimate weight over the new ETP (${K(f3)}) from OFP or <span class="mono">(FOB − anticipated burn + ZFW)</span>.</li>
+        <li>Enter <b>QRH OI.4.7</b> (310 KIAS Engine-Inop Critical Fuel) with distance from ETP to alternate and anticipated wind.</li>
+        <li>Apply chart adjustments (+0.5 % per 10 °C above ISA, +17 % if icing [5 % EAI+WAI + 12 % ice], plus performance deterioration); compare with all-engines critical fuel and use the higher.</li>
+        <li>Ensure fuel onboard at the new ETP (${K(f3)}) is <b>≥ Critical Fuel required</b>.</li>
+        <li>If below Critical Fuel, ensure forecasted arrival fuel at destination is <b>&gt; MDF</b> to continue into EDTO; otherwise reroute to non-EDTO / divert and advise FDC.</li>
+      </ul>
+      <div class="btnrow"><button type="button" id="toCf">Open Critical Fuel calculator (OM-B 1.6.5)</button> <button type="button" id="toQrhCf" class="link">View QRH OI.4.7 chart</button></div>
+      <div class="hint" id="toCfHint"></div></div></li>`;
+    h += `<li class="h"><h4>Step 5 · Wrap-up</h4></li>`;
     h += `<li><div><b>CPDLC / datalink:</b> move the ETP to the <b>FIX</b> page so only published waypoints stay in LEGS <span class="omref">OM-B 1.4.4.6</span>. After checking critical fuel, run the <b>OI checklist</b>: downlink the updated <b>EEP / ETP / EXP</b> to FDC and re-brief the new alternates. <span class="omref">OM-B 1.6.5.2</span></div></li>`;
     h += `</ol>`;
     h += `<div class="note"><b>Check which wind you use.</b> The FMC ETAs are at the level and speed you are flying. The OFP's own ETP is for the critical case: one engine out and depressurised, about ${ofp.edto && ofp.edto.divTas ? ofp.edto.divTas + " kt TAS" : "310 KIAS"} near FL100, where the wind can be the opposite of the cruise wind. ${b ? "The app uses that case by default for these alternates." : "For new alternates, pick the FL100 wind above to see that case."} Cruise-wind ETAs can put the ETP tens of miles from the OFP's.</div>`;
-    h += `<div class="btnrow"><button type="button" id="toCf">Check critical fuel for the ETP</button></div><div class="hint" id="toCfHint"></div>`;
     el.innerHTML = h;
     $("estDet").addEventListener("toggle", () => { estOpen = $("estDet").open; });
 
@@ -2148,7 +2256,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
           `<br>Move <b>into the wind</b>: toward ${esc(longer.id)}, which takes longer, so ${dir} along the route. Type ${K(f2 + "/" + (rr.shiftDir < 0 ? "-" : "") + fsh)} ${rr.shiftDir < 0 ? "before" : "after"} ${esc(f2)} to make ${K(f3)}, then delete ${esc(f2)}.`) +
         `<br>Equal time works out at ${V(CRZ.fmtLatLon(rr.etp))}${still ? "" : `, ${V(sh + " NM")} ${dir} of the EDP`}<br>${esc(a1.id)} ${V(nm(rr.etpDist1))} · ${esc(a2.id)} ${V(nm(rr.etpDist2))} · ${V(minTxt(rr.etpTime))} to either` +
         `</div><div class="s" style="margin-top:6px">Then repeat the ETA check from ${esc(f3)}: both ETAs should match. If not, move it 1 or 2 NM more.</div>`;
-      $("toCfHint").textContent = `Opens EDTO › Critical fuel with the longer distance from the ETP (${nm(Math.max(rr.etpDist1, rr.etpDist2))}). Set the weight, wind and ISA there.`;
+      $("toCfHint").textContent = `Opens EDTO › Critical fuel with the longer distance from the ETP (${nm(Math.max(rr.etpDist1, rr.etpDist2))}). Weight, wind, ISA and ETP fuel sync automatically.`;
     };
     const etaCalc = () => {
       // FMC ETAs are at the level being flown: use that level's TAS, or the planned cruise TAS when a low diversion level is selected below
@@ -2175,6 +2283,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       setEdto({ calc: "cf", dist: String(Math.round(Math.max(rr.etpDist1, rr.etpDist2))) });
       showTab("edto");
     });
+    $("toQrhCf").addEventListener("click", () => { showTab("qrh"); });
   }
   function syncFromCrz(isNewOfp) {
     if (!ofp) return;
@@ -2189,6 +2298,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       if (ofp.std) patch.atd = ofp.std;
       if (ofp.sta) patch.eta = ofp.sta;
       if (Number.isFinite(ofp.avgIsa)) patch.isa = String(ofp.avgIsa);
+      if (Number.isFinite(ofp.perfFactor)) patch.perfPct = String(ofp.perfFactor);
       // Compute planned EEP/ETP/EXP UTC times from STD + EET when available
       const stdMin = ofp.std ? PERF.parseHHMM(ofp.std) : null;
       if (stdMin != null && ofp.edto && ofp.edto.points) {
