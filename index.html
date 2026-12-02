@@ -272,12 +272,13 @@ output.ro{display:block;font-size:16px;font-weight:700;padding:7px 8px;border:1p
 table.cht.pa td:first-child{white-space:normal;font-weight:600}
 table.cht.pa small{font-weight:500;color:var(--muted)}
 table.cht.pa td.mono{font-size:13px;font-weight:700}
-.msgbox{position:relative;margin-top:10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);padding:10px 64px 10px 10px}
-.msgbox pre{margin:0;font-size:14px;line-height:1.5;white-space:pre-wrap}
+.msgbox{position:relative;margin-top:10px;border:1.5px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);padding:12px 66px 12px 12px}
+.msgbox pre{margin:0;font-size:14px;line-height:1.5;white-space:pre-wrap;color:var(--ink)}
 .msgbox .copy{position:absolute;top:8px;right:8px;padding:5px 10px;font-size:12px;font-weight:700;color:var(--act-ink);background:var(--act-bg);border-color:var(--act-bd)}
-.brief p{margin:0 0 8px;font-size:14px;line-height:1.55}.brief p:last-child{margin:0}
-.brief b{color:var(--accent)}
-.brief .blank{color:var(--muted);letter-spacing:.05em}
+.brief p{margin:0 0 10px;font-size:14px;line-height:1.6;color:var(--ink)}.brief p:last-child{margin:0}
+.brief b{color:var(--h-ink);font-weight:700}
+.brief .bfill{display:inline-block;padding:0 4px;border-radius:4px;background:var(--soft);color:var(--h-ink);font-weight:700}
+.brief .blank{color:var(--muted);border-bottom:1.5px dashed var(--muted);padding:0 2px;letter-spacing:.05em}
 .vhead .btnrow{margin-top:4px}
 </style>
 </head>
@@ -1241,12 +1242,14 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     document.querySelectorAll("[data-calc]").forEach((s) => s.hidden = s.dataset.calc !== state.calc);
   }
   const EDTO_TO_SHARED = { zfw: "zfw", fob: "fob", nowUtc: "nowUtc", etaUtc: "etpUtc", burn: "burn", isa: "isa" };
-  let autoCpw = null;
+  const ETP_WT_KEYS = new Set(["zfw", "fob", "nowUtc", "etaUtc", "burn"]);
+  let cpwManual = false, etpFobManual = false;
   fields.forEach((el) => el.addEventListener("input", () => {
     const k = el.dataset.k;
     const v = el.type === "checkbox" ? el.checked : el.value;
-    if (k === "cpw") autoCpw = null;
-    if (k === "etpFob") autoEtpFob = null;
+    if (k === "cpw") cpwManual = v !== "";
+    if (k === "etpFob") etpFobManual = v !== "";
+    if (ETP_WT_KEYS.has(k)) { cpwManual = false; etpFobManual = false; }
     state[k] = v;
     syncFields(el); save(); calc();
     if (!syncDepth && EDTO_TO_SHARED[k]) publish({ [EDTO_TO_SHARED[k]]: v }, "edto");
@@ -1256,23 +1259,24 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   const utcNow = () => { const d = new Date(); return String(d.getUTCHours()).padStart(2, "0") + String(d.getUTCMinutes()).padStart(2, "0"); };
   $("nowBtn").addEventListener("click", () => {
+    cpwManual = false; etpFobManual = false;
     state.nowUtc = utcNow(); syncFields(); calc();
     publish({ nowUtc: state.nowUtc }, "edto");
   });
 
-  let etpGw = null, etpRem = null, autoEtpFob = null;
-  $("gwBtn").addEventListener("click", () => { if (etpGw == null) return; state.cpw = String(Math.round(etpGw)); autoCpw = state.cpw; syncFields(); save(); calc(); });
-  $("etpFobBtn").addEventListener("click", () => { if (etpRem == null) return; state.etpFob = String(Math.round(etpRem)); autoEtpFob = state.etpFob; syncFields(); save(); calc(); });
+  let etpGw = null, etpRem = null;
+  $("gwBtn").addEventListener("click", () => { if (etpGw == null) return; cpwManual = false; state.cpw = String(Math.round(etpGw)); syncFields(); save(); calc(); });
+  $("etpFobBtn").addEventListener("click", () => { if (etpRem == null) return; etpFobManual = false; state.etpFob = String(Math.round(etpRem)); syncFields(); save(); calc(); });
 
   // Receive shared updates from PREP or CRZ
   on("sync", ({ patch, source }) => {
     if (source === "edto" || !patch) return;
-    let changed = false;
+    let changed = false, wtChanged = false;
     const apply = (k, v, fillOnly) => {
       if (v === undefined) return;
       const sv = v == null ? "" : String(v);
       if (fillOnly && state[k] != null && state[k] !== "") return;
-      if (state[k] !== sv) { state[k] = sv; changed = true; }
+      if (state[k] !== sv) { state[k] = sv; changed = true; if (ETP_WT_KEYS.has(k)) wtChanged = true; }
     };
     const fill = !!patch._fillOnly;
     apply("zfw", patch.zfw, fill);
@@ -1285,6 +1289,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     apply("wind", patch.wind, fill);
     if (patch.windDir === "HW" || patch.windDir === "TW") apply("windDir", patch.windDir, fill);
     apply("cpw", patch.cpw, fill);
+    if (wtChanged) { cpwManual = false; etpFobManual = false; }
     if (changed) { syncFields(); save(); calc(); }
   });
 
@@ -1307,13 +1312,13 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     const ok = !w.error;
     etpGw = ok ? w.grossWeight : null;
     etpRem = ok ? w.fuelRemaining : null;
-    if (etpGw != null && (!state.cpw || state.cpw === autoCpw)) {
+    if (etpGw != null && !cpwManual) {
       const gwStr = String(Math.round(etpGw));
-      if (state.cpw !== gwStr) { state.cpw = gwStr; autoCpw = gwStr; $("cpw").value = gwStr; save(); }
+      if (state.cpw !== gwStr) { state.cpw = gwStr; $("cpw").value = gwStr; save(); }
     }
-    if (etpRem != null && (!state.etpFob || state.etpFob === autoEtpFob)) {
+    if (etpRem != null && !etpFobManual) {
       const remStr = String(Math.round(etpRem));
-      if (state.etpFob !== remStr) { state.etpFob = remStr; autoEtpFob = remStr; $("etpFob").value = remStr; save(); }
+      if (state.etpFob !== remStr) { state.etpFob = remStr; $("etpFob").value = remStr; save(); }
     }
     set("rTime", ok ? PERF.formatHHMM(w.minutes) : "—");
     set("rBurn", ok ? kg(w.fuelToBurn) : "—");
@@ -1457,7 +1462,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-47";
+  const APP_VERSION = "1-11-48";
   $("verTxt").textContent = APP_VERSION;
   // Updates: version.json (never cached) says what is live. A newer version is applied automatically
   // when the app opens or comes back to the front; mid-use it shows "Update available" and applies on tap.
@@ -1582,7 +1587,8 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     apply("etp", patch.etpUtc, fill);
     apply("ff", patch.burn, fill);
     apply("etpIsa", patch.isa, fill);
-    if (patch.isa !== undefined && (P.eepIsa == null || P.eepIsa === "")) apply("eepIsa", patch.isa, true);
+    if (patch.eepIsa !== undefined) apply("eepIsa", patch.eepIsa, fill);
+    else if (patch.isa !== undefined && (P.eepIsa == null || P.eepIsa === "")) apply("eepIsa", patch.isa, true);
     apply("bFrom", patch.dep, fill);
     apply("bTo", patch.dest, fill);
     apply("bEra1", patch.ea1, fill);
@@ -1669,10 +1675,10 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     point("eep", fe); point("etp", ft);
 
     // briefing script (embedded with QRH OI.4.4 / OI.4.5 EDTO briefing steps)
-    const B = (k, d) => (P[k] ? `<b>${esc(P[k])}</b>` : `<span class="blank">${d || "____"}</span>`);
-    const ang = B("bAng", "___°"), off = P.bOff ? `<b>${esc(P.bOff)} NM</b>` : `<span class="blank">__ NM</span>`;
+    const B = (k, d) => (P[k] ? `<span class="bfill">${esc(P[k])}</span>` : `<span class="blank">${d || "____"}</span>`);
+    const ang = B("bAng", "___°"), off = P.bOff ? `<span class="bfill">${esc(P.bOff)} NM</span>` : `<span class="blank">__ NM</span>`;
     const eoFl = P.etpFl || P.eepFl;
-    const eoTxt = eoFl ? ` (FMC EO CRZ ceiling <b>${esc(eoFl)}</b>)` : "";
+    const eoTxt = eoFl ? ` (FMC EO CRZ ceiling <span class="bfill">${esc(eoFl)}</span>)` : "";
     $("pBrief").innerHTML =
       `<p><b>1. Diversion Airport, Routing &amp; Terrain (OI.4.4):</b> Our flight today is from ${B("bFrom")} to ${B("bTo")}. Between EEP and ETP our ERA is ${B("bEra1")}; after ETP our ERA is ${B("bEra2")}. Latest NOTAMs and METARs confirm both are adequate and suitable. Alternates are entered in FMC <b>FIX INFO / ALTN</b> (<b>ROUTE 2</b> recommended), with both direct track and airway routing checked against <b>MORA / MEA</b> (${B("bMea")}).</p>` +
       `<p><b>2. Max Altitudes &amp; Strategy (OI.4.4):</b> Checked FMC <b>EO CRZ</b> driftdown/obstacle ceiling${eoTxt}, plus QRH <b>OI.4.6 / PI</b> max altitudes for <b>Standard (LRC 280 kt / M.79 — fuel critical)</b> and <b>Fixed Speed (310 kt / M.79 — time critical)</b>.</p>` +
@@ -2264,9 +2270,9 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     });
     $("toQrhCf").addEventListener("click", () => { showTab("qrh"); });
   }
-  function syncFromCrz(isNewOfp) {
+  function syncFromCrz(isNewOfp, fillOnly) {
     if (!ofp) return;
-    const patch = {};
+    const patch = fillOnly ? { _fillOnly: true } : {};
     const rr = calc && calc.r && !calc.r.error ? calc.r : null;
     if (isNewOfp) {
       if (ofp.depIcao) patch.dep = ofp.depIcao;
@@ -2276,14 +2282,19 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       if (Number.isFinite(ofp.takeoffFuel)) { patch.toFuel = String(Math.round(ofp.takeoffFuel)); patch.fob = String(Math.round(ofp.takeoffFuel)); }
       if (ofp.std) patch.atd = ofp.std;
       if (ofp.sta) patch.eta = ofp.sta;
-      if (Number.isFinite(ofp.avgIsa)) patch.isa = String(ofp.avgIsa);
-      // Compute planned EEP/ETP/EXP UTC times from STD + EET when available
+      const pts = (ofp.edto && ofp.edto.points) || [];
+      const eepRow = pts.find((x) => /^EEP/.test(x.name));
+      const etpRow = pts.find((x) => /^ETP/.test(x.name));
+      if (eepRow && eepRow.isa && eepRow.isa.length) patch.eepIsa = String(Math.max(...eepRow.isa));
+      const etpIsaVal = (etpRow && etpRow.isa && etpRow.isa.length) ? Math.max(...etpRow.isa) : (Number.isFinite(ofp.avgIsa) ? ofp.avgIsa : null);
+      if (etpIsaVal != null) patch.isa = String(etpIsaVal);
+      // Compute planned EEP/ETP/EXP UTC times from STD + ELTM when available
       const stdMin = ofp.std ? PERF.parseHHMM(ofp.std) : null;
-      if (stdMin != null && ofp.edto && ofp.edto.points) {
+      if (stdMin != null && pts.length) {
         const hhmm = (m) => pad(Math.floor(m / 60) % 24) + pad(m % 60);
         const addUtc = (re, k) => {
-          const p = ofp.edto.points.find((x) => re.test(x.name) && Number.isFinite(x.eetMin));
-          if (p) patch[k] = hhmm((stdMin + p.eetMin) % 1440);
+          const p = pts.find((x) => re.test(x.name) && Number.isFinite(x.eltm));
+          if (p) patch[k] = hhmm((stdMin + p.eltm) % 1440);
         };
         addUtc(/^EEP/, "eepUtc"); addUtc(/^ETP/, "etpUtc"); addUtc(/^EXP/, "expUtc");
       }
@@ -2615,6 +2626,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   }));
   function renderAll() { proj = null; compute(); renderSummary(); renderRen(); drawMap(); if (ofp) renderEdpq(); }
   renderAll();
+  if (ofp) syncFromCrz(true, true);
 })();
 </script>
 <script>
