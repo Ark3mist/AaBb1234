@@ -452,6 +452,8 @@
         const aap = /\(([A-Z]{4})\)/.exec(line2);
         if (aap) pt.aap = aap[1];
         // second line: ISA deviations then wind components, e.g. "P14/P15 M030/P015" (P = tailwind)
+        const isaM = /\s([PM]\d{2}(?:\/[PM]\d{2})?)\s+[PM]\d{3}/.exec(line2);
+        if (isaM) pt.isa = isaM[1].split("/").map((v) => (v[0] === "P" ? 1 : -1) * +v.slice(1));
         const wc = /\s([PM]\d{3}(?:\/[PM]\d{3})?)(?:\s+-{4,}|\s*ENRTE\s+ALTNS|\s*$)/.exec(line2);
         if (wc) pt.wc = wc[1].split("/").map((w) => (w[0] === "P" ? 1 : -1) * +w.slice(1));
         out.edto.points.push(pt);
@@ -482,6 +484,10 @@
         out.edto.divTas = Math.round(etp.dist.reduce((t, d, k) => t + (d / etp.divTimeMin) * 60 - etp.wc[k], 0) / etp.dist.length);
         // the OFP's ETP case: which airports, the speed schedule, TAS and each diversion's wind component
         out.edto.etpBasis = { name: etp.name, airports: etp.airports.slice(), cond: etp.cond, tas: out.edto.divTas, wc: etp.wc.slice() };
+      }
+      if (out.avgIsa == null) {
+        const isaPt = out.edto.points.find((p) => /^ETP/.test(p.name) && p.isa && p.isa.length) || out.edto.points.find((p) => p.isa && p.isa.length);
+        if (isaPt) out.avgIsa = Math.max(...isaPt.isa);
       }
     }
 
