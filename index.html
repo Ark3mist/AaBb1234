@@ -1027,6 +1027,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       <dl class="setlist">
         <dt>Version</dt><dd id="verTxt" class="mono"></dd>
         <dt>Updates</dt><dd><button type="button" id="updBtn">Check for update</button> <span id="updMsg" class="s"></span></dd>
+        <dt>Offline</dt><dd><span id="offTxt" class="s">Checking…</span> <button type="button" id="offBtn" hidden>Download for offline</button></dd>
       </dl>
     </section>
     <section>
@@ -1203,7 +1204,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-38";
+  const APP_VERSION = "1-11-39";
   $("verTxt").textContent = APP_VERSION;
   // Updates: version.json (never cached) says what is live. A newer version is applied automatically
   // when the app opens or comes back to the front; mid-use it shows "Update available" and applies on tap.
@@ -1276,6 +1277,36 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   window.addEventListener("online", () => checkUpdate(false, false));
 
   if (hasSW) navigator.serviceWorker.register("sw.js?v=" + APP_VERSION).catch(() => {});
+
+  // ---------- offline readiness: which app files are stored on this device ----------
+  const OFFLINE_FILES = ["index.html", "perf.js", "crz.js", "wmm.js", "airports.js", "world50.js", "vendor/pdfjs/pdf.min.js", "vendor/pdfjs/pdf.worker.min.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
+  async function offlineCheck() {
+    const t = $("offTxt"), b = $("offBtn");
+    if (!("caches" in window)) { t.textContent = "Not available in this browser or mode (private tab?). Open the app online each time, or paste the OFP text."; return; }
+    if (!hasSW) { t.textContent = "Needs the app opened from its https web address (not a file)."; return; }
+    try {
+      const c = await caches.open("edto-crz-" + APP_VERSION);
+      const miss = [];
+      for (const f of OFFLINE_FILES) if (!(await c.match(f))) miss.push(f);
+      if (!miss.length) { t.textContent = "Ready: all " + OFFLINE_FILES.length + " files are stored. Works with no signal, including OFP import."; b.hidden = true; return; }
+      t.textContent = (OFFLINE_FILES.length - miss.length) + " of " + OFFLINE_FILES.length + " files stored. Missing: " + miss.join(", ") + ".";
+      b.hidden = false; b.dataset.miss = miss.join(",");
+    } catch (e) { t.textContent = "Could not check storage (" + (e && e.message || e) + ")."; }
+  }
+  $("offBtn").addEventListener("click", async () => {
+    const t = $("offTxt"), b = $("offBtn"); b.disabled = true; t.textContent = "Downloading…";
+    try {
+      const c = await caches.open("edto-crz-" + APP_VERSION);
+      for (const f of b.dataset.miss.split(",")) {
+        const r = await fetch(f + "?v=" + APP_VERSION + "&r=" + Date.now(), { cache: "reload" });
+        if (!r.ok) throw new Error(f + " " + r.status);
+        await c.put(f, r);
+      }
+    } catch (e) { t.textContent = "Failed (" + (e && e.message || e) + "). Connect to the internet and try again."; b.disabled = false; return; }
+    b.disabled = false; offlineCheck();
+  });
+  offlineCheck(); setTimeout(offlineCheck, 4000);
+  if (hasSW) navigator.serviceWorker.addEventListener("controllerchange", () => setTimeout(offlineCheck, 1500));
 })();
 </script>
 <script>
@@ -1514,7 +1545,10 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     try {
       const isPdf = /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name);
       loadText(isPdf ? await pdfToText(f) : await f.text());
-    } catch (e) { ofpMsg("Could not read the file (" + (e && e.message || e) + "). Try Paste text.", true); }
+    } catch (e) {
+      const m = String(e && e.message || e);
+      ofpMsg(/Could not load/.test(m) ? "The PDF reader is not stored on this device yet (" + m + "). Open the app once online (Settings → Offline shows the status), or use Paste text / a .txt file." : "Could not read the file (" + m + "). Try Paste text.", true);
+    }
     $("ofpFile").value = "";
   });
   $("ofpPasteBtn").addEventListener("click", () => { $("ofpPaste").hidden = false; $("ofpText").focus(); });
