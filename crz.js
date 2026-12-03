@@ -222,20 +222,28 @@
     const D = (p, k) => dist(p, k ? ea2 : ea1) + bias[k];
 
     // Step 2: direct track EA1 -> EA2, halfway point, 90 degree line to the route
-    const trackDist = dist(ea1, ea2);
-    if (trackDist < 1) return { error: "Choose two different airports." };
-    const trackT = bearing(ea1, ea2);
-    const half = trackDist / 2;
-    const mid = dest(ea1, trackT, half);
+    // Reuse precomputed still-air EDP geometry when opts.base is provided.
+    let trackDist, trackT, trackM, half, mid, edp, radialT, radialM, radialDist, side, edpDist1, edpDist2, edpLeg;
+    if (opts.base && opts.base.edp) {
+      ({ trackDist, trackT, trackM, half, mid, edp, radialT, radialM, radialDist, side, edpDist1, edpDist2, edpLeg } = opts.base);
+    } else {
+      trackDist = dist(ea1, ea2);
+      if (trackDist < 1) return { error: "Choose two different airports." };
+      trackT = bearing(ea1, ea2);
+      trackM = toMag(trackT, ea1);
+      half = trackDist / 2;
+      mid = dest(ea1, trackT, half);
 
-    // The line at 90 degrees through the halfway point is where both airports are equally far, so the EDP is where the route's distance to EA1 equals its distance to EA2.
-    const xs = crossings(route, (p) => D(p, 0) - D(p, 1));
-    if (!xs.length) return { error: "The route never passes a point equally distant from " + ea1.id + " and " + ea2.id + ". Check the airport order and the route.", trackT, trackM: toMag(trackT, ea1), trackDist, half, mid };
-    const edp = xs.map((x) => route.at(x.s)).sort((a, b) => dist(a, mid) - dist(b, mid))[0];
-    const radialT = bearing(mid, edp), radialDist = dist(mid, edp);
-    // Is the route to the right or left of the EA1 -> EA2 track? (handout: right = add 90, left = subtract 90)
-    const side = norm360(radialT - trackT) < 180 ? "right" : "left";
-    const edpDist1 = D(edp, 0), edpDist2 = D(edp, 1);
+      // The line at 90 degrees through the halfway point is where both airports are equally far, so the EDP is where the route's distance to EA1 equals its distance to EA2.
+      const xs = crossings(route, (p) => D(p, 0) - D(p, 1));
+      if (!xs.length) return { error: "The route never passes a point equally distant from " + ea1.id + " and " + ea2.id + ". Check the airport order and the route.", trackT, trackM, trackDist, half, mid };
+      edp = xs.map((x) => route.at(x.s)).sort((a, b) => dist(a, mid) - dist(b, mid))[0];
+      radialT = bearing(mid, edp); radialM = toMag(radialT, mid); radialDist = dist(mid, edp);
+      // Is the route to the right or left of the EA1 -> EA2 track? (handout: right = add 90, left = subtract 90)
+      side = norm360(radialT - trackT) < 180 ? "right" : "left";
+      edpDist1 = D(edp, 0); edpDist2 = D(edp, 1);
+      edpLeg = legAt(route, edp.s);
+    }
 
     // Step 3: time to each airport from a point, with the wind
     const timeTo = (p, ea) => {
@@ -245,9 +253,9 @@
     };
     const t1 = timeTo(edp, ea1), t2 = timeTo(edp, ea2);
     const out = {
-      ea1, ea2, trackT, trackM: toMag(trackT, ea1), trackDist, half, mid,
-      radialT, radialM: toMag(radialT, mid), radialOffset: side === "right" ? "+90" : "-90", side, radialDist,
-      edp, edpLeg: legAt(route, edp.s), edpDist1, edpDist2,
+      ea1, ea2, trackT, trackM, trackDist, half, mid,
+      radialT, radialM, radialOffset: side === "right" ? "+90" : "-90", side, radialDist,
+      edp, edpLeg, edpDist1, edpDist2,
       tas, windDir, windKt, wc: wcs, bias, nmPerMin: tas / 60, t1, t2,
     };
     if (t1 == null || t2 == null) { out.etpError = "Wind too strong for the entered TAS."; return out; }
@@ -495,9 +503,10 @@
     const coords = {};
     const ci = lines.findIndex((l) => /COORDINATES\s+INFORMATION/i.test(l));
     if (ci >= 0) {
-      let prevNames = null;
+      let prevNames = null, coordCount = 0;
       for (let i = ci + 1; i < lines.length; i++) {
         const l = lines[i];
+        if (coordCount > 0 && (/^\s*(?:WIND\s+INFORMATION|COMPANY\s+NOTAM|NOTAM|WEATHER\s+INFORMATION|METAR|TAF|ATC\s+FLIGHT\s+PLAN|LIDO\s+TAKE-OFF|SIGNATURES?)\b/i.test(l) || /^={10,}|^-{20,}/.test(l.trim()))) break;
         const pairs = [...l.matchAll(COORD)];
         if (pairs.length) {
           let rowNames = prevNames;
@@ -507,7 +516,7 @@
           }
           if (rowNames && rowNames.length === pairs.length) {
             pairs.forEach((p, k) => {
-              if (!(rowNames[k] in coords)) coords[rowNames[k]] = { lat: dm(p[1], p[2], p[3]), lon: dm(p[4], p[5], p[6]), order: Object.keys(coords).length };
+              if (!(rowNames[k] in coords)) coords[rowNames[k]] = { lat: dm(p[1], p[2], p[3]), lon: dm(p[4], p[5], p[6]), order: coordCount++ };
             });
           } else out.warnings.push(`Could not match names to coordinates near: "${l.trim().slice(0, 60)}"`);
           prevNames = null;
