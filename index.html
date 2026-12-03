@@ -1462,7 +1462,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-48";
+  const APP_VERSION = "1-11-49";
   $("verTxt").textContent = APP_VERSION;
   // Updates: version.json (never cached) says what is live. A newer version is applied automatically
   // when the app opens or comes back to the front; mid-use it shows "Update available" and applies on tap.
@@ -2067,7 +2067,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     // the OFP case uses its own wind component to each airport; a typed wind replaces it
     calc.useBasis = !!calc.basis && ren.level === "ofp" && !ren.manual;
     const wc = calc.useBasis ? { wc1: calc.basis.wc1, wc2: calc.basis.wc2 } : {};
-    r = CRZ.renominate(route, a1, a2, Object.assign({ tas: num(ren.tas), windDir: num(ren.windDir), windKt: num(ren.windKt) }, wc, opt));
+    r = CRZ.renominate(route, a1, a2, Object.assign({ tas: num(ren.tas), windDir: num(ren.windDir), windKt: num(ren.windKt), base: r }, wc, opt));
     calc.r = r;
     // which alternate is behind us at the EDP
     const s = r.edp.s, back = route.at(Math.max(0, s - 5)), fwd = route.at(Math.min(route.total, s + 5));
@@ -2309,6 +2309,9 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   const onEa = (k) => (e) => {
     const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); e.target.value = v;
     ren[k] = v; ren.manual = false; ren.windPt = null; ren.eta1 = ren.eta2 = "";
+    const a = airport(v);
+    nameOf(k + "Name", v, a);
+    if (v && !a) { $("renReset").hidden = false; return; }
     store.set("crz.ren", ren); compute(); renderRen(); view = null; drawMap(); syncFromCrz(false);
   };
   $("ea1").addEventListener("input", onEa("ea1"));
@@ -2399,22 +2402,26 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     const path = (pts) => pts.map((p, i) => { const [x, y] = S(p); return (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1); }).join("");
     const out = [];
 
-    // land
+    // land (inline projection + array join to avoid per-vertex object/string churn)
     const lonW = proj.lon0 + (view.cx - W / 2 / view.z) / proj.k, lonE = proj.lon0 + (view.cx + W / 2 / view.z) / proj.k;
     const latN = proj.lat0 - (view.cy - H / 2 / view.z), latS = proj.lat0 - (view.cy + H / 2 / view.z);
-    let d = "";
+    const segs = [], pk = proj.k, lon0 = proj.lon0, lat0 = proj.lat0, hw = W / 2, hh = H / 2, vcx = view.cx, vcy = view.cy, vz = view.z;
     for (const r of land()) {
       if (r.x1 < lonW || r.x0 > lonE || r.y1 < latS || r.y0 > latN) continue;
-      if ((r.x1 - r.x0) * view.z < 1.5 && (r.y1 - r.y0) * view.z < 1.5) continue;
-      let lx = null, ly = null, first = true;
-      for (let i = 0; i < r.pts.length; i += 2) {
-        const [x, y] = S({ lon: r.pts[i], lat: r.pts[i + 1] });
-        if (lx != null && Math.abs(x - lx) < 0.8 && Math.abs(y - ly) < 0.8 && i < r.pts.length - 2) continue;
-        d += (first ? "M" : "L") + x.toFixed(1) + " " + y.toFixed(1); first = false; lx = x; ly = y;
+      if ((r.x1 - r.x0) * vz < 1.5 && (r.y1 - r.y0) * vz < 1.5) continue;
+      const pts = r.pts, n = pts.length;
+      let lx = 1e9, ly = 1e9, first = true;
+      for (let i = 0; i < n; i += 2) {
+        const px = ((((pts[i] - lon0 + 540) % 360) - 180) * pk);
+        const py = -(pts[i + 1] - lat0);
+        const x = hw + (px - vcx) * vz, y = hh + (py - vcy) * vz;
+        if (!first && Math.abs(x - lx) < 1.4 && Math.abs(y - ly) < 1.4 && i < n - 2) continue;
+        segs.push((first ? "M" : "L") + x.toFixed(1) + " " + y.toFixed(1));
+        first = false; lx = x; ly = y;
       }
-      d += "Z";
+      if (!first) segs.push("Z");
     }
-    out.push(`<path class="land" d="${d}"/>`);
+    out.push(`<path class="land" d="${segs.join("")}"/>`);
 
     // graticule
     const span = Math.max(lonE - lonW, latN - latS), step = span > 60 ? 20 : span > 25 ? 10 : span > 10 ? 5 : span > 4 ? 2 : 1;
@@ -2476,9 +2483,14 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     // yellow rings: for each pair, a ring round each airport as big as the EDP distance, so the edges meet on the route
     const qs = qList(), qe = qEdps(qs);
     if (edpq.pick) {
-      // every airport in view, so there is something to tap
-      const inView = allAirports().map((a) => [a, S(a)]).filter(([, [x, y]]) => x > -5 && y > -5 && x < W + 5 && y < H + 5);
-      if (inView.length <= 800) inView.forEach(([, [x, y]]) => out.push(`<circle class="dbapt" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2"/>`));
+      // every airport in view, pre-filtered by lat/lon bounds before projecting
+      const inView = [];
+      for (const a of allAirports()) {
+        if (a.lat < latS - 1 || a.lat > latN + 1) continue;
+        const [x, y] = S(a);
+        if (x > -5 && y > -5 && x < W + 5 && y < H + 5) { inView.push([x, y]); if (inView.length > 800) break; }
+      }
+      if (inView.length <= 800) inView.forEach(([x, y]) => out.push(`<circle class="dbapt" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2"/>`));
     }
     qe.forEach((e) => { out.push(`<path class="qring" d="${path(circle(e.A, e.r))}Z"/><path class="qring" d="${path(circle(e.B, e.r))}Z"/>`); });
     qe.forEach((e) => { const [x, y] = S(e.p); out.push(`<circle class="qx" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/>`); label(e.p, nm(e.r), "q", true); });
@@ -2500,8 +2512,8 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
         break;
       }
     }
-    svg.innerHTML = out.join("");
-    mapGeo = { S, W, H };
+    svg.innerHTML = `<g id="mapScene">${out.join("")}</g>`;
+    mapGeo = { S, W, H, rv: { cx: view.cx, cy: view.cy, z: view.z, W, H } };
     $("mapSub").textContent = `60 min ring = ${calc.R} NM (adequate)`;
     $("mapLegend").innerHTML = (segRingApts.length ? `<span><i style="background:var(--accent)"></i>${calc.R} NM adequate ring (${segRingApts.map((a) => esc(a.id)).join(", ")})</span>` : "") +
       (changedApts.length ? `<span><i style="background:var(--ren)"></i>Re-nominated (${changedApts.map((a) => esc(a.id)).join(", ")}) · new ring / EEP / ETP / EXP</span>` : "") +
@@ -2585,17 +2597,28 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   let aptList = null;
   const allAirports = () => { if (!aptList) { airport("XXXX"); aptList = aptIndex ? [...new Set(aptIndex.values())] : []; } return aptList; };
 
-  // pan and zoom
+  // pan and zoom (instant SVG transform during gesture; crisp redraw on settle)
   (function () {
     const svg = $("map"), ptr = new Map();
-    let last = null;
+    let last = null, settleTimer = 0;
     const at = (e) => { const b = svg.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
-    const zoomAt = (f, x, y) => {
+    const previewTransform = (immediate) => {
+      clearTimeout(settleTimer);
+      if (immediate || !mapGeo || !mapGeo.rv || !view) { drawMap(); return; }
+      const g = $("mapScene");
+      if (!g) { drawMap(); return; }
+      const rv = mapGeo.rv, sc = view.z / rv.z;
+      const tx = rv.W / 2 * (1 - sc) + (rv.cx - view.cx) * view.z;
+      const ty = rv.H / 2 * (1 - sc) + (rv.cy - view.cy) * view.z;
+      g.setAttribute("transform", `translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${sc.toFixed(4)})`);
+      settleTimer = setTimeout(() => { drawMap(); }, 90);
+    };
+    const zoomAt = (f, x, y, immediate) => {
       if (!view) return;
       const W = svg.clientWidth, H = svg.clientHeight, z = Math.max(2, Math.min(4000, view.z * f));
       // keep the map point under (x, y) fixed
       view.cx += (x - W / 2) * (1 / view.z - 1 / z); view.cy += (y - H / 2) * (1 / view.z - 1 / z); view.z = z; view.fit = false;
-      drawMap();
+      previewTransform(immediate);
     };
     let down = null;
     svg.addEventListener("pointerdown", (e) => { svg.setPointerCapture(e.pointerId); ptr.set(e.pointerId, at(e)); last = null; down = ptr.size === 1 ? { p: at(e), moved: 0 } : null; });
@@ -2603,19 +2626,26 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       if (!ptr.has(e.pointerId) || !view) return;
       const prev = ptr.get(e.pointerId), cur = at(e); ptr.set(e.pointerId, cur);
       if (down) down.moved = Math.max(down.moved, Math.hypot(cur[0] - down.p[0], cur[1] - down.p[1]));
-      if (ptr.size === 1) { view.cx -= (cur[0] - prev[0]) / view.z; view.cy -= (cur[1] - prev[1]) / view.z; view.fit = false; drawMap(); }
+      if (ptr.size === 1) { view.cx -= (cur[0] - prev[0]) / view.z; view.cy -= (cur[1] - prev[1]) / view.z; view.fit = false; previewTransform(false); }
       else if (ptr.size === 2) {
         const [a, b] = [...ptr.values()], dd = Math.hypot(a[0] - b[0], a[1] - b[1]);
-        if (last) zoomAt(dd / last, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+        if (last) zoomAt(dd / last, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, false);
         last = dd;
       }
     });
-    const up = (e) => { const tap = down && down.moved < 6 && ptr.size === 1 && e.type === "pointerup"; ptr.delete(e.pointerId); last = null; if (tap) pickAt(...down.p); down = null; };
+    const up = (e) => {
+      const tap = down && down.moved < 6 && ptr.size === 1 && e.type === "pointerup";
+      const moved = down && down.moved >= 6;
+      ptr.delete(e.pointerId); last = null;
+      if (tap) pickAt(...down.p);
+      else if (moved && ptr.size === 0) { clearTimeout(settleTimer); drawMap(); }
+      down = null;
+    };
     svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
-    svg.addEventListener("wheel", (e) => { e.preventDefault(); const [x, y] = at(e); zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, x, y); }, { passive: false });
-    $("zIn").addEventListener("click", () => zoomAt(1.5, svg.clientWidth / 2, svg.clientHeight / 2));
-    $("zOut").addEventListener("click", () => zoomAt(1 / 1.5, svg.clientWidth / 2, svg.clientHeight / 2));
-    $("zFit").addEventListener("click", () => { view = null; drawMap(); });
+    svg.addEventListener("wheel", (e) => { e.preventDefault(); const [x, y] = at(e); zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, x, y, false); }, { passive: false });
+    $("zIn").addEventListener("click", () => zoomAt(1.5, svg.clientWidth / 2, svg.clientHeight / 2, true));
+    $("zOut").addEventListener("click", () => zoomAt(1 / 1.5, svg.clientWidth / 2, svg.clientHeight / 2, true));
+    $("zFit").addEventListener("click", () => { clearTimeout(settleTimer); view = null; drawMap(); });
     window.addEventListener("resize", () => { if (view && view.fit) view = null; drawMap(); });
     window.addEventListener("tabshow", (e) => { if (e.detail === "crz") { if (view && view.fit) view = null; drawMap(); } });
   })();
