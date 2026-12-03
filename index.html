@@ -20,21 +20,21 @@
   --accent:#0f766e; --accent-ink:#fff; --soft:#e7f3f1; --warn:#b45309; --err:#b91c1c;
   --h-ink:#1e293b; --h-rule:#c4e2de; --h-bg:#e4f3f1; --caution:#b45309; --act-bg:rgba(16,185,129,.12); --act-bd:#059669; --act-ink:#047857;
   --limit-bg:#fef3c7; --limit-bd:#b45309; --limit-ink:#78350f;
-  --ocean:#cfe2ee; --land:#ece6d3; --coast:#a39a80; --grid:rgba(17,24,39,.12); --halo:#ffffff; --route:#334155; --wind:#1d4ed8;
+  --ocean:#cfe2ee; --land:#ece6d3; --coast:#a39a80; --grid:rgba(17,24,39,.12); --halo:#ffffff; --route:#334155; --wind:#1d4ed8; --ren:#9333ea;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --bg:#0b1016; --panel:#121a23; --ink:#e6e9ee; --muted:#8c97a7; --line:#243142; --field:#0e151d;
   --accent:#2dd4bf; --accent-ink:#06201d; --soft:#123330; --warn:#f59e0b; --err:#f87171;
   --h-ink:#e2e8f0; --h-rule:#224145; --h-bg:#142a2c; --caution:#fbbf24; --act-bg:rgba(16,185,129,.15); --act-bd:#10b981; --act-ink:#34d399;
   --limit-bg:rgba(251,191,36,.16); --limit-bd:#fbbf24; --limit-ink:#fef3c7;
-  --ocean:#12283a; --land:#2f3b2c; --coast:#5d6b56; --grid:rgba(230,233,238,.10); --halo:#0b1016; --route:#cbd5e1; --wind:#93c5fd;
+  --ocean:#12283a; --land:#2f3b2c; --coast:#5d6b56; --grid:rgba(230,233,238,.10); --halo:#0b1016; --route:#cbd5e1; --wind:#93c5fd; --ren:#c084fc;
 }}
 :root[data-theme="dark"]{
   --bg:#0b1016; --panel:#121a23; --ink:#e6e9ee; --muted:#8c97a7; --line:#243142; --field:#0e151d;
   --accent:#2dd4bf; --accent-ink:#06201d; --soft:#123330; --warn:#f59e0b; --err:#f87171;
   --h-ink:#e2e8f0; --h-rule:#224145; --h-bg:#142a2c; --caution:#fbbf24; --act-bg:rgba(16,185,129,.15); --act-bd:#10b981; --act-ink:#34d399;
   --limit-bg:rgba(251,191,36,.16); --limit-bd:#fbbf24; --limit-ink:#fef3c7;
-  --ocean:#12283a; --land:#2f3b2c; --coast:#5d6b56; --grid:rgba(230,233,238,.10); --halo:#0b1016; --route:#cbd5e1; --wind:#93c5fd;
+  --ocean:#12283a; --land:#2f3b2c; --coast:#5d6b56; --grid:rgba(230,233,238,.10); --halo:#0b1016; --route:#cbd5e1; --wind:#93c5fd; --ren:#c084fc;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -61,6 +61,8 @@ h2::before{content:"";position:absolute;left:0;top:1px;height:18px;width:4px;bor
 h2>.t{display:block;flex:1 1 11em;min-width:0;text-transform:inherit;letter-spacing:inherit}
 label{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px}
 input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:7px 8px;min-width:0}
+input:not([type=number]):not([type=checkbox]):not([type=file]):not([inputmode=numeric]):not([inputmode=decimal]),textarea:not(#ofpText){text-transform:uppercase}
+input::placeholder,textarea::placeholder{text-transform:none}
 input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
 .mono,input.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -152,15 +154,17 @@ details>summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:600
 #map .ring{fill:var(--accent);fill-opacity:.10;stroke:var(--accent);stroke-width:1.6;stroke-dasharray:6 4}
 #map .apt{fill:var(--accent);stroke:var(--halo);stroke-width:1.5}
 #map .ring.era{fill-opacity:.04;stroke-opacity:.28;stroke-width:1.1;stroke-dasharray:3 5}
+#map .ring.ren{fill:var(--ren);fill-opacity:.12;stroke:var(--ren);stroke-width:1.8;stroke-dasharray:6 4}
 #map .apt.era{fill-opacity:.4;stroke-opacity:.6}
+#map .apt.ren{fill:var(--ren)}
 #map text.e{fill:var(--accent);fill-opacity:.6;font-weight:500}
 #map .end{fill:var(--route);stroke:var(--halo);stroke-width:1.5}
 #map .trk{stroke:var(--muted);stroke-width:1.2;stroke-dasharray:2 4;fill:none}
 #map .bis{stroke:#16a34a;stroke-width:1.8;stroke-dasharray:7 5;fill:none}
 #map .pt{stroke:var(--halo);stroke-width:1.5}
-#map .pt.edp{fill:#16a34a} #map .pt.etp{fill:var(--err)} #map .pt.ee{fill:var(--warn)} #map .pt.ofp{fill:none;stroke:var(--muted);stroke-width:1.5}
+#map .pt.edp{fill:#16a34a} #map .pt.etp{fill:var(--err)} #map .pt.ee{fill:var(--warn)} #map .pt.ren{fill:var(--ren)} #map .pt.ofp{fill:none;stroke:var(--muted);stroke-width:1.5}
 #map text{font:600 11px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--halo);stroke-width:3px;stroke-linejoin:round}
-#map text.k{fill:var(--accent)} #map text.r{fill:var(--err)} #map text.g{fill:#16a34a} #map text.m{fill:var(--muted);font-weight:500}
+#map text.k{fill:var(--accent)} #map text.r{fill:var(--err)} #map text.g{fill:#16a34a} #map text.p{fill:var(--ren)} #map text.m{fill:var(--muted);font-weight:500}
 .legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:12px;color:var(--muted)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
 .steps{list-style:none;margin:10px 0 0;padding:0;counter-reset:st;display:grid;gap:10px}
@@ -190,8 +194,8 @@ details>summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:600
 h2>.phase{display:inline-grid;place-items:center;justify-content:center;align-content:center;flex:none;width:26px;height:26px;border-radius:7px;border:2px solid var(--accent);background:transparent;color:var(--accent);font-size:13px;font-weight:800;letter-spacing:0;margin-right:2px}
 h2:has(.phase){justify-content:flex-start}
 .pts{margin:10px 0 0;padding-left:18px;display:grid;gap:6px;font-size:14px;line-height:1.45}
-[data-sub=oma] td,[data-sub=oma] th{white-space:normal;vertical-align:top}
-[data-sub=oma] td.mono{white-space:nowrap}
+[data-sub=oma] td,[data-sub=oma] th,[data-sub=omb] td,[data-sub=omb] th{white-space:normal;vertical-align:top}
+[data-sub=oma] td.mono,[data-sub=omb] td.mono{white-space:nowrap}
 @media (max-width:360px){.tabbar button{font-size:10px;letter-spacing:.02em}}
 .qt td,.qt th{white-space:normal;vertical-align:top}
 .qt td.mono{white-space:nowrap}
@@ -235,14 +239,7 @@ td>.cond:first-child{margin-left:0}
 #estDet>summary{font-size:14px;font-weight:700;color:var(--accent);padding:2px 0}
 /* saved diversion routings */
 textarea{resize:vertical;line-height:1.4}
-.rtlist{display:grid;gap:8px;margin-top:8px}
-.rtitem{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--soft)}
-.rtitem .rt1{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;justify-content:space-between}
-.rtitem b{font-size:14px}
-.rtitem .rt2{font-size:12px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px;max-height:4.2em;overflow:hidden}
-.rtitem .rtbtn{display:flex;gap:10px;margin-top:6px}
-.rtitem .rtbtn button{padding:6px 12px;font-size:13px;font-weight:700}
-.rtitem .rtbtn .ld{color:var(--act-ink);background:var(--act-bg);border-color:var(--act-bd)}
+.rtbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
 /* EDP between any two airports */
 .edpq{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
 .edpq summary{font-size:13px;font-weight:700;color:var(--h-ink);padding:2px 0}
@@ -263,10 +260,10 @@ table.qt2 td,table.qt2 th{white-space:normal;vertical-align:top}
 /* REFS sub-tabs */
 .sub{display:grid;gap:14px}
 .sub[hidden]{display:none}
-.subbar{position:sticky;top:calc(44px + env(safe-area-inset-top));z-index:4;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 2px 8px rgba(0,0,0,.12)}
-.subbar button{border:0;border-radius:9px;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 4px 6px}
-.subbar button b{font-size:14px;letter-spacing:.06em}
-.subbar button small{font-size:11px;font-weight:500}
+.subbar{position:sticky;top:calc(44px + env(safe-area-inset-top));z-index:4;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.subbar button{border:0;border-radius:9px;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 2px 6px}
+.subbar button b{font-size:13.5px;letter-spacing:.05em}
+.subbar button small{font-size:10.5px;font-weight:500}
 .subbar button[aria-selected=true]{background:var(--accent);color:var(--accent-ink)}
 .subbar button[aria-selected=true] small{color:inherit;opacity:.85}
 /* PREP worksheet */
@@ -275,12 +272,13 @@ output.ro{display:block;font-size:16px;font-weight:700;padding:7px 8px;border:1p
 table.cht.pa td:first-child{white-space:normal;font-weight:600}
 table.cht.pa small{font-weight:500;color:var(--muted)}
 table.cht.pa td.mono{font-size:13px;font-weight:700}
-.msgbox{position:relative;margin-top:10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);padding:10px 64px 10px 10px}
-.msgbox pre{margin:0;font-size:14px;line-height:1.5;white-space:pre-wrap}
+.msgbox{position:relative;margin-top:10px;border:1.5px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);padding:12px 66px 12px 12px}
+.msgbox pre{margin:0;font-size:14px;line-height:1.5;white-space:pre-wrap;color:var(--ink)}
 .msgbox .copy{position:absolute;top:8px;right:8px;padding:5px 10px;font-size:12px;font-weight:700;color:var(--act-ink);background:var(--act-bg);border-color:var(--act-bd)}
-.brief p{margin:0 0 8px;font-size:14px;line-height:1.55}.brief p:last-child{margin:0}
-.brief b{color:var(--accent)}
-.brief .blank{color:var(--muted);letter-spacing:.05em}
+.brief p{margin:0 0 10px;font-size:14px;line-height:1.6;color:var(--ink)}.brief p:last-child{margin:0}
+.brief b{color:var(--h-ink);font-weight:700}
+.brief .bfill{display:inline-block;padding:0 4px;border-radius:4px;background:var(--soft);color:var(--h-ink);font-weight:700}
+.brief .blank{color:var(--muted);border-bottom:1.5px dashed var(--muted);padding:0 2px;letter-spacing:.05em}
 .vhead .btnrow{margin-top:4px}
 </style>
 </head>
@@ -372,34 +370,19 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       <div class="nodata" id="noData" hidden><b>No 737-8 charts loaded.</b> Weight at ETP still works; altitude capability and critical fuel need 737-8 data.</div>
     </section>
 
-    <!-- ---------- Altitude capability ---------- -->
-    <section data-calc="alt">
-      <h2><span class="t">Weight</span></h2>
+    <!-- ---------- Shared: Weight & fuel at ETP (feeds both Altitude capability & Critical fuel) ---------- -->
+    <section>
+      <h2><span class="t">Weight &amp; fuel at ETP</span></h2>
       <div class="r2">
         <div><label for="zfw">ZFW kg</label><input id="zfw" data-k="zfw" class="mono" type="number" inputmode="numeric" step="100" min="0" placeholder="62000"></div>
         <div><label for="fob">Fuel on board kg</label><input id="fob" data-k="fob" class="mono" type="number" inputmode="numeric" step="100" min="0" placeholder="14000"></div>
       </div>
-    </section>
-
-    <section data-calc="alt">
-      <h2><span class="t">Fuel to burn to ETP</span></h2>
       <div class="r3">
         <div><label for="nowUtc">Current UTC</label><div class="inbtn"><input id="nowUtc" data-k="nowUtc" class="mono" inputmode="numeric" placeholder="1200" maxlength="5" autocomplete="off"><button type="button" id="nowBtn">Now</button></div></div>
         <div><label for="etaUtc">ETA ETP UTC</label><input id="etaUtc" data-k="etaUtc" class="mono" inputmode="numeric" placeholder="1330" maxlength="5" autocomplete="off"></div>
         <div><label for="burn">Burn kg/h</label><input id="burn" data-k="burn" class="mono" type="number" inputmode="numeric" step="10" min="0" placeholder="2400"></div>
       </div>
-    </section>
-
-    <section data-calc="alt">
-      <h2><span class="t">Conditions</span></h2>
-      <div class="r2">
-        <div><label for="isa">ISA deviation °C</label><input id="isa" data-k="isa" class="mono" type="number" inputmode="decimal" step="1" placeholder="0"></div>
-      </div>
-    </section>
-
-    <section data-calc="alt" aria-live="polite">
-      <h2><span class="t">Result · weight at ETP</span></h2>
-      <div class="big"><dl class="res">
+      <div class="big" style="margin-top:10px"><dl class="res">
         <dt>Gross weight at ETP</dt><dd id="rGw">—</dd>
       </dl></div>
       <dl class="res">
@@ -408,6 +391,14 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
         <dt>Fuel remaining at ETP</dt><dd id="rRem">—</dd>
       </dl>
       <div class="msg" id="rMsg" hidden></div>
+    </section>
+
+    <!-- ---------- Altitude capability ---------- -->
+    <section data-calc="alt">
+      <h2><span class="t">Conditions</span></h2>
+      <div class="r2">
+        <div><label for="isa">ISA deviation °C</label><input id="isa" data-k="isa" class="mono" type="number" inputmode="decimal" step="1" placeholder="0"></div>
+      </div>
     </section>
 
     <section data-calc="alt" aria-live="polite">
@@ -430,31 +421,46 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       <div class="hint">At gross weight at ETP and ISA deviation. Max continuous thrust, 100 ft/min residual climb. Linear interpolation, no extrapolation. Rounded down to 100 ft.</div>
     </section>
 
-    <!-- ---------- Critical fuel ---------- -->
+    <!-- ---------- Critical fuel (OM-B 1.6.5 / QRH OI.4.7) ---------- -->
     <section data-calc="cf" hidden>
-      <h2><span class="t">Critical fuel · inputs</span></h2>
+      <h2><span class="t">Critical fuel · inputs</span> <span class="src">OM-B 1.6.5</span></h2>
       <div class="r2">
         <div><label for="dist">Distance ETP → alt NM</label><input id="dist" data-k="dist" class="mono" type="number" inputmode="numeric" step="10" min="0" placeholder="900"></div>
-        <div><label for="cpw">Weight at CP kg</label><div class="inbtn"><input id="cpw" data-k="cpw" class="mono" type="number" inputmode="numeric" step="100" min="0"><button type="button" id="gwBtn" disabled>ETP GW</button></div></div>
+        <div><label for="cpw">Weight at ETP (CP) kg</label><div class="inbtn"><input id="cpw" data-k="cpw" class="mono" type="number" inputmode="numeric" step="100" min="0" placeholder="auto from above"><button type="button" id="gwBtn" disabled>ETP GW</button></div></div>
       </div>
       <div class="r2">
         <div><label for="wind">Wind component kt</label><div class="inbtn"><input id="wind" data-k="wind" class="mono" type="number" inputmode="numeric" step="1" min="0" placeholder="0"><select id="windDir" data-k="windDir" aria-label="Wind direction" style="width:auto"><option value="HW">HW</option><option value="TW">TW</option></select></div></div>
         <div><label for="isa2">ISA deviation °C</label><input id="isa2" data-k="isa" class="mono" type="number" inputmode="decimal" step="1" placeholder="0"></div>
       </div>
-      <label class="chk"><input type="checkbox" id="icing" data-k="icing"> Icing conditions (+17 %)</label>
+      <label class="chk"><input type="checkbox" id="icing" data-k="icing"> Icing conditions (+17 % · 5 % EAI+WAI + 12 % ice)</label>
     </section>
 
     <section data-calc="cf" hidden aria-live="polite">
       <h2><span class="t">Result · critical fuel</span> <span class="src">OI.4.7</span></h2>
-      <div class="big"><dl class="res"><dt>Critical fuel · engine inop</dt><dd id="cTotal">—</dd></dl></div>
+      <div class="big"><dl class="res"><dt id="cTotalLbl">Critical fuel · engine inop</dt><dd id="cTotal">—</dd></dl><div class="s" id="cExact" style="text-align:right;margin-top:2px"></div></div>
       <dl class="res">
-        <dt>Nil-wind fuel</dt><dd id="cNil">—</dd>
+        <dt id="cNilLbl">Nil-wind fuel</dt><dd id="cNil">—</dd>
         <dt>Wind correction</dt><dd id="cWind">—</dd>
         <dt>ISA correction</dt><dd id="cIsa">—</dd>
         <dt>Icing correction</dt><dd id="cIce">—</dd>
       </dl>
       <div class="msg" id="cMsg" hidden></div>
-      <div class="hint">310 KIAS engine-inop critical fuel. Compare with all-engines critical fuel and use the higher (all-engines chart not loaded). Performance deterioration not included. Total rounded up to 100 kg.</div>
+      <div class="hint">QRH OI.4.7 (310 KIAS, 10,000 ft cruise, 15 min hold at 1,500 ft, missed approach + land, 5 % wind error, APU burn). Bilinear interpolation, no extrapolation.</div>
+    </section>
+
+    <section data-calc="cf" hidden aria-live="polite">
+      <h2><span class="t">ETP fuel &amp; MDF check</span> <span class="src">OM-B 1.6.5</span></h2>
+      <div class="r2">
+        <div><label for="etpFob">Fuel onboard at ETP kg</label><div class="inbtn"><input id="etpFob" data-k="etpFob" class="mono" type="number" inputmode="numeric" step="100" min="0" placeholder="auto from above"><button type="button" id="etpFobBtn" disabled>ETP Fuel</button></div></div>
+        <div><label for="arrFuel">Arrival fuel at DEST kg</label><input id="arrFuel" data-k="arrFuel" class="mono" type="number" inputmode="numeric" step="100" min="0" placeholder="if below CF"></div>
+      </div>
+      <div class="r2">
+        <div><label for="mdf">Minimum Diversion Fuel (MDF) kg</label><input id="mdf" data-k="mdf" class="mono" type="number" inputmode="numeric" step="100" min="0" placeholder="OFP MDF"></div>
+        <div></div>
+      </div>
+      <div id="cfStatus" class="note" hidden></div>
+      <div id="mdfStatus" class="note" hidden></div>
+      <div class="hint">OM-B 1.6.5: Ensure fuel onboard at new ETP (WPT03) ≥ Critical Fuel. If below, ensure forecasted arrival fuel at destination &gt; MDF to continue into EDTO; otherwise reroute to non-EDTO or divert and advise FDC. Then run the OI checklist (update EEP/ETP/EXP to FDC and re-brief).</div>
     </section>
   </div>
 
@@ -587,20 +593,21 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     </section>
 
     <section>
-      <h2><span class="phase">8</span><span class="t">Briefing</span></h2>
-      <label class="chk"><input type="checkbox" data-p="bAlt"> Diversion airport decided</label>
-      <label class="chk"><input type="checkbox" data-p="bRte"> Diversion routing decided (direct and via airways)</label>
-      <label class="chk"><input type="checkbox" data-p="bMora"> MORA and MEA checked on the routing</label>
-      <label class="chk"><input type="checkbox" data-p="bEo"> FMC ENG OUT CRZ page checked</label>
-      <label class="chk"><input type="checkbox" data-p="bMax"> Max altitude: LRC 280 KIAS / M.79 and fixed speed 310 KIAS / M.79</label>
-      <label class="chk"><input type="checkbox" data-p="bStr"> Strategy decided</label>
-      <label class="chk"><input type="checkbox" data-p="bMal"> Malfunctions discussed: engine failure or fire, rapid decompression, smoke, fumes or fire without loss of thrust</label>
+      <h2><span class="phase">8</span><span class="t">Briefing</span> <span class="src">QRH OI.4.4–4.5</span></h2>
+      <label class="chk"><input type="checkbox" data-p="bAlt"> Diversion airport decided — entered in FMC FIX INFO / ALTN page (ROUTE 2 recommended)</label>
+      <label class="chk"><input type="checkbox" data-p="bRte"> Diversion routing decided — direct track (ALTN page) and via airways (ROUTE 2 recommended)</label>
+      <label class="chk"><input type="checkbox" data-p="bMora"> MORA and MEA checked on selected routing</label>
+      <label class="chk"><input type="checkbox" data-p="bEo"> FMC EO CRZ page checked — max altitude for Obstacle (driftdown ceiling)</label>
+      <label class="chk"><input type="checkbox" data-p="bMax"> QRH OI / PI checked — max altitude for Standard (LRC 280 KIAS / M.79) and Fixed speed (310 KIAS / M.79)</label>
+      <label class="chk"><input type="checkbox" data-p="bStr"> Strategy decided — Obstacle / Standard (fuel critical) / Fixed speed (time critical)</label>
+      <label class="chk"><input type="checkbox" data-p="bMal"> Malfunctions briefed — Descent required (Eng fail/fire, Rapid dep) vs Descent not required (No thrust loss, Medical, Cargo fire)</label>
       <h4 class="qh">Diversion routing note</h4>
+      <label for="rtSel">Saved routings</label>
+      <div class="rtbar"><select id="rtSel" aria-label="Saved routings"></select><button type="button" id="rtDel" class="link danger" hidden>Delete</button></div>
       <label for="bNote">Routing for this flight (airways, direct-tos, MEA, altitude)</label>
       <textarea id="bNote" data-p="bNote" rows="4" class="mono" autocomplete="off" spellcheck="false" placeholder="Eng out after ETP: 90° right, offset, M635 to WSSS, direct to ..."></textarea>
       <div class="inbtn" style="margin-top:8px"><input id="rtName" class="mono" autocomplete="off" spellcheck="false" placeholder="Name, e.g. WMKK-YPPH night"><button type="button" id="rtSave">Save</button></div>
-      <div class="hint">Saves this note with the briefing script fields below (airports, turns, strategy, airways, MEA). It stays after you clear the sheet, so you can load it on a later flight. Same name = update.</div>
-      <div id="rtList" class="rtlist"></div>
+      <div class="hint">Saves this note with the briefing script fields below (airports, turns, strategy, airways, MEA). It stays after you clear the sheet, so you can select it from the menu on a later flight. Same name = update.</div>
       <h4 class="qh">Fill in the script</h4>
       <div class="r2">
         <div><label for="bFrom">From</label><input id="bFrom" data-p="bFrom" class="mono" autocomplete="off" placeholder="WMKK"></div>
@@ -640,10 +647,10 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     </section>
   </div>
 
-  <!-- ================= REFS: REF / OMA / QRH ================= -->
+  <!-- ================= REFS: REF / OMA / OMB / QRH ================= -->
   <div class="view" data-view="lib" hidden>
     <div class="subbar" role="tablist" aria-label="References">
-      <button type="button" role="tab" data-sub="ref"><b>REF</b><small>FMC &amp; terms</small></button><button type="button" role="tab" data-sub="oma"><b>OMA</b><small>Policy</small></button><button type="button" role="tab" data-sub="qrh"><b>QRH</b><small>OI.4</small></button>
+      <button type="button" role="tab" data-sub="ref"><b>REF</b><small>FMC &amp; terms</small></button><button type="button" role="tab" data-sub="oma"><b>OMA</b><small>Policy</small></button><button type="button" role="tab" data-sub="omb"><b>OMB</b><small>Sup. B737</small></button><button type="button" role="tab" data-sub="qrh"><b>QRH</b><small>OI.4</small></button>
     </div>
   <!-- ================= APP ================= -->
   <div class="sub" data-sub="ref" role="tabpanel" hidden>
@@ -716,12 +723,13 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       <p class="refp">A quick cross-check of fuel on arrival at the alternate from the ETP, depressurised. <span class="caution">PROGRESS is next to EXEC: go slowly.</span></p>
       <ol class="steps">
         <li><div><b>RTE</b> page 1: enter the alternate as DEST. <span class="caution">Do not execute.</span></div></li>
-        <li><div><b>CRZ</b> page: set the strategy speed. Fuel critical = standard strategy, <span class="key">280</span> kt.</div></li>
-        <li><div><b>DES</b> page: speed <span class="key">280</span>, delete the 10,000 ft speed restriction.</div></li>
-        <li><div><b>LEGS:</b> at the ETP enter <span class="key">280/10000</span>.</div></li>
+        <li><div><b>CRZ</b> page: set the strategy speed. Fuel critical = standard strategy, <span class="key">0.79/280</span>.</div></li>
+        <li><div><b>DES</b> page: speed <span class="key">0.79/280</span>, delete the 10,000 ft speed restriction (<span class="key">250/10000</span>).</div></li>
+        <li><div><b>LEGS:</b> at the ETP enter <span class="key">280/10000</span> (or <span class="key">/10000</span>).</div></li>
         <li><div>Put the alternate right under the ETP as the last waypoint, with <span class="key">/1500</span>.</div></li>
         <li><div>Optional, for a better descent path: <span class="key">ETP/50</span> placed after the ETP.</div></li>
         <li><div><b>PROGRESS:</b> fuel at the alternate must be above <span class="limit">2,400 kg</span>.</div></li>
+        <li><div><b>ERASE</b> and repeat steps 1–7 for the <b>other alternate</b>. <span class="omref">OM-B 1.6.4</span></div></li>
       </ol>
     </section>
 
@@ -868,6 +876,125 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     </section>
 
     <div class="hint" style="text-align:center">Summary of MAB OM-A Revision 10.3.0 (10 Mar 2026): 8.1.7.7, 8.5 and 8.10.14.2. Paragraph numbers are shown so you can check the source. A memory aid only: the controlled OM-A governs.</div>
+  </div>
+
+  <div class="sub" data-sub="omb" role="tabpanel" hidden>
+    <header class="vhead"><div class="vt" role="heading" aria-level="2">OM-B supplementary<span class="src">OM-B Rev 05.3.0</span></div><p class="vs">B737 EDTO procedures (Chapter 1) from dispatch to diversion, with section numbers.</p></header>
+    <section>
+      <h2><span class="t">At a glance &amp; strategies</span> <span class="src">1.1</span></h2>
+      <p class="refp">MAB FO OM-B Supplementary Operations Manual B737 (<span class="mono">MH/FO/OMB/SUPB738</span>, Rev 05.3.0, 10 Mar 2026, effective 6 May 2026), Chapter 1 EDTO.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Aircraft</th><th>Speed</th><th>Ref. weight</th><th>60 min</th><th>120 min</th><th>180 min</th></tr></thead>
+        <tbody><tr><td class="mono"><b>B737-800</b></td><td class="mono">M0.79 / 310 kt</td><td class="mono">75,000 kg</td><td class="mono">420 NM</td><td class="mono"><b>820 NM</b></td><td class="mono">1,230 NM</td></tr></tbody>
+      </table></div>
+      <div class="hint">Still air, ISA, one engine out including driftdown. <span class="omref">Table 1.1.1(1)</span></div>
+      <ul class="pts">
+        <li><b>Emergency pavement exceedance:</b> in an emergency, aircraft ACN may exceed runway PCN per ICAO Annex 14 / Doc 9157. <span class="omref">1.1.1.3</span></li>
+        <li><b>RFFS minimum:</b> ICAO Cat 4 or CFR Part 139 Index A; remote Australian alternates (e.g. Learmonth, Alice Springs) with off-airport municipal fire cover are CAAM-approved per CASA CAO 20.7.1B. <span class="omref">1.1.1.6</span></li>
+        <li><b>Maximum diversion time:</b> sizes the area of operations only — it is <b>not</b> an operational time limit during an actual diversion. <span class="omref">1.1.1.7</span></li>
+      </ul>
+      <h4 class="qh">Diversion strategies · Table 1.1.2(1)</h4>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Phase</th><th>Obstacle</th><th>Standard (fuel critical)</th><th>Fixed speed (fuel not critical)</th></tr></thead>
+        <tbody>
+          <tr><td><b>Descent to ceiling</b><br><small>MCT</small></td><td>Min manoeuvring / EO driftdown speed</td><td class="mono">M0.79 / 280 kt</td><td class="mono">M0.79 / 310 kt</td></tr>
+          <tr><td><b>Cruise</b></td><td>MCT, max manoeuvring speed (ascending climb as fuel burns)</td><td>Thrust as req., LRC ceiling &amp; LRC speed</td><td>Thrust as req., <span class="mono">310 kt</span> at max alt capability</td></tr>
+          <tr><td><b>Descent to alt</b></td><td colspan="3">Normal thrust and normal speed</td></tr>
+        </tbody>
+      </table></div>
+      <div class="note"><b>Obstacle strategy:</b> once the obstacle or height restriction is cleared, you <b>must transition</b> to either Standard or Fixed Speed strategy. <span class="omref">1.1.2.2</span></div>
+    </section>
+
+    <section>
+      <h2><span class="phase">1</span> <span class="t">Considerations · MEL, fuel &amp; Hybrid EDTO</span> <span class="src">1.2</span></h2>
+      <dl class="terms">
+        <dt>MEL &amp; critical systems <span class="omref">1.2.1</span></dt><dd>Determines the EDTO dispatch limit (120 / 180 / 207 min). Fundamental systems: electrical (incl. battery), hydraulic, pneumatic, flight instruments, fuel, flight controls, ice protection, engine start &amp; ignition, propulsion instruments, nav &amp; comms, APU, air con &amp; pressurisation, cargo fire suppression, emergency equipment.</dd>
+        <dt>Comms &amp; navaids <span class="omref">1.2.2</span></dt><dd>Reliable two-way voice comms at one-engine-inop cruise altitudes on route and to alternates; ground navaids and visual/non-visual airport aids available for authorised approach minima.</dd>
+        <dt>Period of validity <span class="omref">1.2.5</span></dt><dd><b>1 hr before earliest ETA</b> to <b>1 hr after latest ETA</b> at each alternate (diversion timed at single-engine LRC at 10,000 ft; EEP used for first alternate, EXP for last).</dd>
+        <dt>Fuel planning &amp; scenarios <span class="omref">1.2.6–1.2.8</span></dt><dd>Load the higher of standard and EDTO fuel plans. <b>Depressurisation:</b> emergency descent at VMO/MMO (speedbrakes) to FL100 or MORA, LRC cruise (up to FL150 if supplemental O<sub>2</sub> equipped). <b>Engine failure + depressurisation:</b> VMO/MMO/structural descent to FL100/MORA, cruise at area-of-operation speed schedule. Fuel factors from CP to diversion add WAI+NAI, ice accretion, and weather avoidance on top of performance factor, contingency, MEL and CDL. <span class="omref">Table 1.2.6(1)</span></dd>
+      </dl>
+      <div class="note"><b>Hybrid EDTO (CAAM-approved):</b> if alternate A is below EDTO dispatch minima (still adequate) and alternate B is suitable with its max diversion distance covering the whole segment, only <b>one suitable alternate (B)</b> is required from EEP to EXP. Validity at B runs from <span class="mono">Dep + EET(EEP A) + Div EET − 1 h</span> to <span class="mono">Dep + EET(EXP B) + Div EET + 1 h</span>, with Critical Diversion Fuel adjusted accordingly. <span class="omref">1.2.9</span></div>
+    </section>
+
+    <section>
+      <h2><span class="phase">2</span> <span class="t">Pre-flight, cockpit prep &amp; taxi</span> <span class="src">1.3 · 1.4.1–1.4.3</span></h2>
+      <ol class="steps">
+        <li><div><b>ODC dispatch review:</b> check OFP, alternates, weather, MEL and critical fuel scenario. Confirm each alternate is adequate via NOTAMs (open, emergency services, at least one letdown navaid — min NDB). Verify forecast is above EDTO minima across window times (<b>MAB considers TEMPO</b>) to upgrade adequate → suitable. Cross-check burn to ETP + diversion critical fuel vs MSF. <span class="omref">1.4.1</span></div></li>
+        <li><div><b>Technical log &amp; MEL:</b> confirm no EDTO-affecting defect; check <b>NTC and MR2 status</b> for APU-on-demand aircraft; review MEL limits. <span class="omref">1.4.2.1</span></div></li>
+        <li><div><b>Crossfeed valve &amp; FMC:</b> check fuel crossfeed valve operates normally. Insert EEP, ETP and EXP on LEGS using <b>Along Track Displacement</b> only if outside CPDLC areas (schedule departure time takes priority on ground; both pilots cross-check). Enter winds into LEGS at TOC. <span class="omref">1.4.2.2</span></div></li>
+        <li><div><b>Taxi &amp; post-flight:</b> consult MEL before takeoff for any non-normal and cross-check FOB before takeoff <span class="omref">1.4.3</span>. Submit the <b>EDTO Statistic Form</b> with the Voyage Report to ODC after every EDTO planned flight. <span class="omref">1.3.3.5</span></div></li>
+      </ol>
+      <div class="note"><b>APU MAINT blue light after pushback:</b> with no other amber APU light, attempt another APU start before returning to gate. A normal start indicates low oil quantity and the APU is fit for another <span class="limit">30 hours</span> into an ETOPS sector. PIC has final decision; advise MCC KUL if proceeding. <span class="omref">15.1.1</span></div>
+    </section>
+
+    <section>
+      <h2><span class="phase">3</span> <span class="t">In-flight &amp; 30 mins before EEP</span> <span class="src">1.4.4–1.4.7</span></h2>
+      <ul class="acts">
+        <li><b>Airborne EDTO message</b> to dispatch via VHF or ACARS: <span class="key wide">ATD · TOW · FOB · EEP ETA · ETP · EXP · ETA dest</span> (name ETPs by pair &amp; sequence, e.g. <span class="mono">KUL1MAA</span>, <span class="mono">MES2CMB</span>). Request WX and NOTAM updates for <b>all</b> potential alternates, not just nominated ones. <span class="omref">1.4.4</span></li>
+        <li><b>ND display:</b> do <b>not</b> create Lat/Long waypoints in LEGS (causes track shift). Put alternates on <b>FIX pages 1 &amp; 2</b> with <span class="key">420</span> rings to display EEP/EXP intersections. <span class="omref">1.4.4.6–7</span></li>
+        <li><b>Weather update before EEP:</b> forecast at ETA must beat <b>published LIDO landing minima</b> (EDTO dispatch minima do <b>not</b> apply airborne). If below, renominate another suitable alternate, reroute, or turn back. After EEP, continue updating WX; no requirement to modify course if an alternate drops below minima. <span class="omref">1.4.6</span></li>
+      </ul>
+      <h4 class="qh">30 mins to EEP · 6-point check <span class="omref">1.4.7</span></h4>
+      <dl class="terms">
+        <dt>Aircraft systems</dt><dd>2 engine generators + 1 APU generator available (APU-on-demand aircraft: both engine generators normal). Confirm no failed system affects EDTO status.</dd>
+        <dt>Position</dt><dd>FMC <span class="key">POS SHIFT 3/3</span> — ensure ANP is better than RNP.</dd>
+        <dt>Fuel</dt><dd>Check ETP fuel trend vs required critical fuel. If forecasted below, confirm FMC arrival fuel at destination is above <b>MDF</b> to continue.</dd>
+        <dt>Weather &amp; NOTAMs</dt><dd>Confirm adequate criteria and WX above Jeppesen/LIDO published approach minima (via ACARS, ODC or HF VOLMET; if no update, last available suffices).</dd>
+        <dt>APU configuration <span class="omref">1.4.7.6</span></dt><dd><b>APU In-flight start</b> (<span class="mono">9M-FFF</span>, <span class="mono">9M-MLK</span>–<span class="mono">9M-MLV</span>): start and run without load from prior to EEP until EXP; blue <span class="mono">APU GEN OFF BUS</span> illuminated; <b>max 3 attempts</b> prior to EEP (if all 3 fail, divert or reroute non-EDTO). Altitude start = stable for ≥ 5 min; may be attempted after ≥ 2 h at/above FL350 <span class="omref">1.7.2.3</span>.<br><b>APU On Demand</b> (<span class="mono">9M-MXA</span>–<span class="mono">9M-MXY</span> and all B737-8): not required to be started prior to EEP.</dd>
+        <dt>Communications</dt><dd>Flight tracking &amp; FDC comms via ACARS, HF, SATCOM or Stockholm Radio. <span class="omref">1.3.4 · 1.4.7.7</span></dd>
+      </dl>
+    </section>
+
+    <section>
+      <h2><span class="phase">4</span> <span class="t">Inside the EDTO segment</span> <span class="src">1.4.8–1.4.10</span></h2>
+      <ol class="steps">
+        <li><div><b>Confirm diversion airport &amp; terrain:</b> airport A before ETP, airport B after ETP; check direct or airway routing and highest <b>MOCA / MGA / MEA</b>. <span class="omref">1.4.8.1</span></div></li>
+        <li><div><b>Check &amp; write down altitude capabilities:</b> <b>Obstacle</b> (FMC CRZ <span class="key">ENG OUT</span> advisory MAX ALT &amp; TGT SPD), <b>Standard</b> (FCOM 1 PI Engine Inop LRC ceiling), <b>Fixed Speed</b> (QRH Ops Info 310 KIAS), plus the <b>silent 4th strategy</b> — Decompression descent to 10,000 ft. <span class="omref">1.4.8.2–5</span></div></li>
+        <li><div><b>EDTO briefing:</b> brief <b>90° Left or Right turn</b> off current track, fly <b>15 NM parallel offset</b> once clear of airway, descend to nominated EO altitude, first waypoint selection, and confirmed strategy. <span class="omref">1.4.8.6</span></div></li>
+        <li><div><b>Fuel monitoring:</b> CP is <b>not</b> a reclearance point — no EDTO rule requires FOB ≥ critical fuel at CP. No diversion is required for that alone provided estimated destination fuel stays above minimum to divert to destination alternate. <span class="omref">1.4.9</span></div></li>
+        <li><div><b>Fuel crossfeed check:</b> perform a physical crossfeed valve check during preflight <b>and in the last hour of cruise</b>. If it fails, enter an <b>MR1</b> after landing before the next sector. <span class="omref">1.4.10</span></div></li>
+      </ol>
+      <div class="btnrow"><button type="button" data-goto="prep">Open PREP worksheet</button><button type="button" data-goto="edto" data-open="alt">Altitude capability</button></div>
+    </section>
+
+    <section>
+      <h2><span class="phase">5</span> <span class="t">Non-normal &amp; diversion procedures</span> <span class="src">1.5</span></h2>
+      <p class="refp"><b>Diversion criteria:</b> (a) loss of nav capability (complete NNC, SP, MEL; divert/reroute if airspace MNPS/RVSM/BRNAV/RNP10 not met <span class="omref">1.5.3</span>), (b) alternate below landing minima or closed <b>before EEP</b> <span class="omref">1.5.4</span>, (c) system failure calling for <b>LAND AT NEAREST SUITABLE AIRPORT</b> or only a single system of a primary system remaining <span class="omref">1.5.5</span>, (d) fuel problems. <span class="omref">1.5.2</span></p>
+      <div class="note bad"><b>Cargo fire:</b> diversion to the nearest suitable airport is <b>mandatory</b> regardless of fire suppression protection time (crew retains final choice of a more distant airport for operational/safety-equipment reasons). For any time-dependent emergency, divert at <b>maximum speed</b>. <span class="omref">1.5.2.2–4</span></div>
+      <p class="refp" style="margin-top:10px"><b>Fuel problems:</b> recalculate with charts (if visual approach weather exists, Alternate Instrument Approach Fuel may be disregarded; consider a closer alternate). If prior to Critical ETP fuel will fall below absolute minimum for safe landing after EO + depressurisation, <b>must divert</b> (to a refuelling airport, not necessarily nearest). <span class="omref">1.5.6</span></p>
+      <h4 class="qh">Engine failure procedure <span class="omref">1.5.7</span></h4>
+      <ol class="steps">
+        <li><div>Select <span class="key">N1 LIMIT</span> page → select <span class="key">CON</span>.</div></li>
+        <li><div>Disconnect A/T and set <b>MCT</b>.</div></li>
+        <li><div>Select VNAV <span class="key">ENG-OUT CRZ</span> → <span class="key">LEFT</span> or <span class="key">RIGHT ENG OUT</span>; observe <span class="mono">MAX ALT</span> and target speed (Obstacle strategy).</div></li>
+        <li><div>Select <span class="key">ALT HOLD</span>.</div></li>
+        <li><div>Set MCP speed &amp; altitude for chosen strategy: <b>Obstacle</b> (ENG OUT TGT SPD / MAX ALT), <b>Standard</b> (ENG INOP LRC / max alt), or <b>Fixed Speed</b> (<span class="mono">M0.79 / 310 kt</span> / 310 kt max alt — strongly recommended whenever possible <span class="omref">1.5.8.4</span>).</div></li>
+        <li><div>Select <span class="key">LVL CHG</span> for descent.</div></li>
+      </ol>
+      <h4 class="qh">Executing the diversion <span class="omref">1.5.8–1.5.9</span></h4>
+      <ul class="acts">
+        <li><b>Clear airway first:</b> turn <b>90° L/R</b> off track (min 30°–90° off centreline before descending through next FL; follow RVSM procedure) and establish <b>15 NM parallel offset</b>.</li>
+        <li><b>Descend</b> per chosen strategy; double-check <b>MEA / MGA / MORA</b>.</li>
+        <li><b>FMS &amp; comms:</b> change DEST on RTE page, rebuild route per ATC, advise <b>ATC</b> and <b>ODC</b>, monitor TCAS, broadcast position/altitude/intentions on <span class="mono">121.5 MHz</span>, turn <b>all external lights ON</b>.</li>
+      </ul>
+      <div class="hint">Crew may adopt any strategy/speed appropriate to actual conditions. Note: if EO + depressurisation occurs right at the ETP with only minimum critical fuel, max speed is capped at the OFP critical fuel schedule. <span class="omref">1.5.8</span></div>
+    </section>
+
+    <section>
+      <h2><span class="phase">6</span> <span class="t">FMC programming &amp; training</span> <span class="src">1.6 · 1.7</span></h2>
+      <p class="refp">OM-B Section <span class="omref">1.6</span> defines the FMC re-nomination workflow (EDP via place/distance e.g. <span class="key">VCBI/-525</span> + 90° FIX radial; ETP shift = <span class="mono">dt ÷ 2 × 8 NM</span>; FMC depressurised critical fuel check at <span class="mono">0.79/280</span>, <span class="key">/10000</span> at ETP, <span class="key">/1500</span> at alternate → PROG fuel > <span class="limit">2,400 kg</span>; and chart critical fuel check).</p>
+      <div class="btnrow"><button type="button" data-goto="crz">Re-nominate (CRZ)</button><button type="button" data-goto="ref">FMC steps (REF)</button><button type="button" data-goto="edto" data-open="cf">Critical fuel</button></div>
+      <details class="qd"><summary>Flight crew training &amp; currency (1.7)</summary>
+        <ul class="pts">
+          <li><b>Initial ground:</b> 1-day EDTO briefing during conversion training. <span class="omref">1.7.3.2</span></li>
+          <li><b>Simulator:</b> minimum 2 × 4-hour sessions (at least 1 exposure + 1 EDTO check; extendable to 2 training sessions before check). <span class="omref">1.7.3.3</span></li>
+          <li><b>Line sector:</b> 1 EDTO or simulated EDTO sector with a check airman. <span class="omref">1.7.3.4</span></li>
+          <li><b>Recurrent:</b> annually, concurrent with Operator Proficiency Check (OPC). <span class="omref">1.7.3.5</span></li>
+        </ul>
+      </details>
+    </section>
+
+    <div class="hint" style="text-align:center">Summary of MAB FO OM-B Supplementary Operations Manual B737 (MH/FO/OMB/SUPB738, Rev 05.3.0, 10 Mar 2026): Chapter 1 (EDTO) and 15.1.1 (APU MAINT). A memory aid only: the controlled OM-B governs.</div>
   </div>
 
   <div class="sub" data-sub="qrh" role="tabpanel" hidden>
@@ -1038,7 +1165,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     <section>
       <h2><span class="t">Data and credits</span></h2>
       <dl class="setlist">
-        <dt>Data</dt><dd class="s">B737-800 · D6-27370-8H6-MAS OI.4.6 and OI.4.7 (1 Oct 2024)<br>60 / 120 min = 420 / 820 NM · OM-A Table 8.5.6.6(1), Rev 10.3.0</dd>
+        <dt>Data</dt><dd class="s">B737-800 · D6-27370-8H6-MAS OI.4.6 and OI.4.7 (1 Oct 2024)<br>60 / 120 min = 420 / 820 NM · OM-A Table 8.5.6.6(1), Rev 10.3.0<br>OM-B Supplementary B737 (MH/FO/OMB/SUPB738), Rev 05.3.0 (10 Mar 2026)</dd>
         <dt>Credits</dt><dd class="s">PDF.js (Apache 2.0) · airportsdata (MIT) · Natural Earth land outlines · World Magnetic Model 2025</dd>
       </dl>
     </section>
@@ -1065,6 +1192,40 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
   };
 
+  // ---------- auto-uppercase for all text inputs/textareas (except raw OFP paste) ----------
+  const isTextCap = (el) => {
+    if (!el || el.id === "ofpText") return false;
+    if (el.tagName === "TEXTAREA") return true;
+    if (el.tagName !== "INPUT") return false;
+    const t = (el.type || "text").toLowerCase();
+    if (t === "number" || t === "checkbox" || t === "radio" || t === "file" || t === "hidden" || t === "range") return false;
+    const im = (el.getAttribute("inputmode") || "").toLowerCase();
+    if (im === "numeric" || im === "decimal") return false;
+    return true;
+  };
+  document.querySelectorAll("input, textarea").forEach((el) => { if (isTextCap(el)) el.setAttribute("autocapitalize", "characters"); });
+  document.addEventListener("input", (e) => {
+    const el = e.target;
+    if (!isTextCap(el)) return;
+    const up = el.value.toUpperCase();
+    if (el.value === up) return;
+    let s = null, end = null;
+    try { s = el.selectionStart; end = el.selectionEnd; } catch (_) {}
+    el.value = up;
+    if (s != null) { try { el.setSelectionRange(s, end); } catch (_) {} }
+  }, true);
+
+  // ---------- cross-tab event bus (CRZ <-> EDTO <-> PREP) ----------
+  const bus = new Map();
+  let syncDepth = 0;
+  function on(ev, fn) { if (!bus.has(ev)) bus.set(ev, []); bus.get(ev).push(fn); }
+  function emit(ev, detail) { const list = bus.get(ev); if (list) list.forEach((fn) => fn(detail)); }
+  function publish(patch, source) {
+    if (!patch || !Object.keys(patch).length) return;
+    syncDepth++;
+    try { emit("sync", { patch, source }); } finally { syncDepth--; }
+  }
+
   // ---------- EDTO state (times are never restored: they go stale) ----------
   const NOT_SAVED = ["nowUtc", "etaUtc"];
   const state = Object.assign({ variant: "737-800", calc: "alt", windDir: "HW", icing: false }, store.get("edto.inputs") || {});
@@ -1081,18 +1242,57 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     document.querySelectorAll("#calcSeg button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.c === state.calc)));
     document.querySelectorAll("[data-calc]").forEach((s) => s.hidden = s.dataset.calc !== state.calc);
   }
+  const EDTO_TO_SHARED = { zfw: "zfw", fob: "fob", nowUtc: "nowUtc", etaUtc: "etpUtc", burn: "burn", isa: "isa" };
+  const ETP_WT_KEYS = new Set(["zfw", "fob", "nowUtc", "etaUtc", "burn"]);
+  let cpwManual = false, etpFobManual = false;
   fields.forEach((el) => el.addEventListener("input", () => {
-    state[el.dataset.k] = el.type === "checkbox" ? el.checked : el.value;
+    const k = el.dataset.k;
+    const v = el.type === "checkbox" ? el.checked : el.value;
+    if (k === "cpw") cpwManual = v !== "";
+    if (k === "etpFob") etpFobManual = v !== "";
+    if (ETP_WT_KEYS.has(k)) { cpwManual = false; etpFobManual = false; }
+    state[k] = v;
     syncFields(el); save(); calc();
+    if (!syncDepth && EDTO_TO_SHARED[k]) publish({ [EDTO_TO_SHARED[k]]: v }, "edto");
   }));
   document.querySelectorAll("#variantSeg button").forEach((b) => b.addEventListener("click", () => { state.variant = b.dataset.v; syncFields(); save(); calc(); }));
   document.querySelectorAll("#calcSeg button").forEach((b) => b.addEventListener("click", () => { state.calc = b.dataset.c; syncFields(); save(); }));
 
   const utcNow = () => { const d = new Date(); return String(d.getUTCHours()).padStart(2, "0") + String(d.getUTCMinutes()).padStart(2, "0"); };
-  $("nowBtn").addEventListener("click", () => { state.nowUtc = utcNow(); syncFields(); calc(); });
+  $("nowBtn").addEventListener("click", () => {
+    cpwManual = false; etpFobManual = false;
+    state.nowUtc = utcNow(); syncFields(); calc();
+    publish({ nowUtc: state.nowUtc }, "edto");
+  });
 
-  let etpGw = null;
-  $("gwBtn").addEventListener("click", () => { if (etpGw == null) return; state.cpw = String(Math.round(etpGw)); syncFields(); save(); calc(); });
+  let etpGw = null, etpRem = null;
+  $("gwBtn").addEventListener("click", () => { if (etpGw == null) return; cpwManual = false; state.cpw = String(Math.round(etpGw)); syncFields(); save(); calc(); });
+  $("etpFobBtn").addEventListener("click", () => { if (etpRem == null) return; etpFobManual = false; state.etpFob = String(Math.round(etpRem)); syncFields(); save(); calc(); });
+
+  // Receive shared updates from PREP or CRZ
+  on("sync", ({ patch, source }) => {
+    if (source === "edto" || !patch) return;
+    let changed = false, wtChanged = false;
+    const apply = (k, v, fillOnly) => {
+      if (v === undefined) return;
+      const sv = v == null ? "" : String(v);
+      if (fillOnly && state[k] != null && state[k] !== "") return;
+      if (state[k] !== sv) { state[k] = sv; changed = true; if (ETP_WT_KEYS.has(k)) wtChanged = true; }
+    };
+    const fill = !!patch._fillOnly;
+    apply("zfw", patch.zfw, fill);
+    apply("fob", patch.fob, fill);
+    apply("nowUtc", patch.nowUtc, fill);
+    apply("etaUtc", patch.etpUtc, fill);
+    apply("burn", patch.burn, fill);
+    apply("isa", patch.isa, fill);
+    apply("dist", patch.dist, fill);
+    apply("wind", patch.wind, fill);
+    if (patch.windDir === "HW" || patch.windDir === "TW") apply("windDir", patch.windDir, fill);
+    apply("cpw", patch.cpw, fill);
+    if (wtChanged) { cpwManual = false; etpFobManual = false; }
+    if (changed) { syncFields(); save(); calc(); }
+  });
 
   // ---------- formatting (conservative rounding) ----------
   const num = (v) => (v === "" || v == null ? NaN : Number(v));
@@ -1100,7 +1300,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   const kgT = (t) => kg(t * 1000);
   const kgUp = (t) => kg(Math.ceil((t * 1000) / 100) * 100);          // fuel: up to 100 kg
   const ft = (v) => (Math.floor(v / 100) * 100).toLocaleString("en-US") + " ft"; // altitude: down to 100 ft
-  const pct = (v) => "+" + v.toFixed(2) + " %";
+  const pct = (v) => (v < 0 ? "−" : "+") + Math.abs(v).toFixed(2) + " %";
   const msg = (el, t) => { el.hidden = !t; el.textContent = t || ""; };
   const set = (id, t) => { $(id).textContent = t; };
 
@@ -1112,13 +1312,24 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     const w = PERF.etpWeight({ zfw: num(state.zfw), fob: num(state.fob), nowUtc: state.nowUtc, etaUtc: state.etaUtc, burnKgH: num(state.burn) });
     const ok = !w.error;
     etpGw = ok ? w.grossWeight : null;
+    etpRem = ok ? w.fuelRemaining : null;
+    if (etpGw != null && !cpwManual) {
+      const gwStr = String(Math.round(etpGw));
+      if (state.cpw !== gwStr) { state.cpw = gwStr; $("cpw").value = gwStr; save(); }
+    }
+    if (etpRem != null && !etpFobManual) {
+      const remStr = String(Math.round(etpRem));
+      if (state.etpFob !== remStr) { state.etpFob = remStr; $("etpFob").value = remStr; save(); }
+    }
     set("rTime", ok ? PERF.formatHHMM(w.minutes) : "—");
     set("rBurn", ok ? kg(w.fuelToBurn) : "—");
     set("rRem", ok ? kg(w.fuelRemaining) : "—");
     $("rRem").classList.toggle("bad", ok && w.fuelRemaining < 0);
     set("rGw", ok ? kg(w.grossWeight) : "—");
     $("gwBtn").disabled = etpGw == null;
-    $("gwBtn").title = etpGw == null ? "Fill in Altitude capability first" : kg(etpGw);
+    $("gwBtn").title = etpGw == null ? "Fill in Weight & fuel at ETP above" : kg(etpGw);
+    $("etpFobBtn").disabled = etpRem == null;
+    $("etpFobBtn").title = etpRem == null ? "Fill in Weight & fuel at ETP above" : kg(etpRem);
 
     msg($("rMsg"), ok ? w.warning : null);
 
@@ -1136,11 +1347,15 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     else if (ok && data && !any) aMsg = "Outside chart: gross weight 40,000–85,000 kg and ISA up to +20 °C.";
     msg($("aMsg"), aMsg);
 
-    // critical fuel
-    const blank = () => ["cNil", "cWind", "cIsa", "cIce", "cTotal"].forEach((id) => set(id, "—"));
+    // critical fuel (OM-B 1.6.5 / QRH OI.4.7)
+    const blank = () => {
+      ["cNil", "cWind", "cIsa", "cIce", "cTotal"].forEach((id) => set(id, "—"));
+      set("cExact", ""); set("cNilLbl", "Nil-wind fuel"); set("cTotalLbl", "Critical fuel · engine inop");
+      $("cfStatus").hidden = true; $("mdfStatus").hidden = true;
+    };
     if (!data) { blank(); msg($("cMsg"), null); return; }
     const touched = ["dist", "cpw", "wind"].some((k) => state[k] != null && state[k] !== "");
-    const windMag = state.wind === "" || state.wind == null ? 0 : num(state.wind);
+    const windMag = state.wind === "" || state.wind == null ? 0 : Math.abs(num(state.wind));
     const cf = PERF.criticalFuel(data.criticalFuel, {
       distNm: num(state.dist), weightT: num(state.cpw) / 1000,
       windKt: state.windDir === "TW" ? -windMag : windMag,
@@ -1148,12 +1363,52 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       icing: !!state.icing,
     });
     if (cf.error) { blank(); msg($("cMsg"), touched ? cf.error : null); return; }
+    const br = cf.bracket || {};
+    const dBr = br.d0 === br.d1 ? `${br.d0} NM` : `${br.d0}–${br.d1} NM`;
+    const wBr = br.w0 === br.w1 ? `${br.w0} t` : `${br.w0}–${br.w1} t`;
+    set("cNilLbl", `Nil-wind fuel (${dBr} · ${wBr})`);
     set("cNil", kgT(cf.nilWind));
     set("cWind", (cf.windCorr >= 0 ? "+" : "−") + kgT(Math.abs(cf.windCorr)));
-    set("cIsa", pct(cf.isaPct));
-    set("cIce", pct(cf.icingPct));
-    set("cTotal", kgUp(cf.total));
+    set("cIsa", `${cf.isaCorr >= 0 ? "+" : "−"}${kgT(Math.abs(cf.isaCorr))} (${pct(cf.isaPct)})`);
+    set("cIce", `${cf.icingCorr >= 0 ? "+" : "−"}${kgT(Math.abs(cf.icingCorr))} (${pct(cf.icingPct)})`);
+
+    const reqKg = cf.total * 1000;
+    set("cTotalLbl", "Critical fuel · engine inop");
+    set("cTotal", kg(reqKg));
+    set("cExact", `Rounded up to 100 kg: ${kgUp(cf.total)}`);
     msg($("cMsg"), null);
+
+    // OM-B 1.6.5.1.d & 1.6.5.1.e: ETP fuel sufficiency & MDF fallback check
+    const etpFob = num(state.etpFob);
+    const cfSt = $("cfStatus"), mdfSt = $("mdfStatus");
+    if (Number.isFinite(etpFob)) {
+      const diff = etpFob - reqKg;
+      cfSt.hidden = false;
+      if (diff >= 0) {
+        cfSt.className = "note";
+        cfSt.innerHTML = `<b>ETP fuel sufficient (OM-B 1.6.5.1.d).</b> Fuel onboard at ETP (${kg(etpFob)}) is <b>+${kg(diff)}</b> above Critical Fuel (${kg(reqKg)}). May continue into EDTO.`;
+      } else {
+        cfSt.className = "note bad";
+        cfSt.innerHTML = `<b>Below Critical Fuel (OM-B 1.6.5.1.d).</b> Fuel onboard at ETP (${kg(etpFob)}) is <b>−${kg(Math.abs(diff))}</b> below Critical Fuel (${kg(reqKg)}). Check forecasted arrival fuel at destination vs MDF below (OM-B 1.6.5.1.e).`;
+      }
+    } else {
+      cfSt.hidden = true;
+    }
+
+    const arrFuel = num(state.arrFuel), mdf = num(state.mdf);
+    if (Number.isFinite(arrFuel) && Number.isFinite(mdf) && mdf > 0) {
+      const mDiff = arrFuel - mdf;
+      mdfSt.hidden = false;
+      if (mDiff > 0) {
+        mdfSt.className = "note";
+        mdfSt.innerHTML = `<b>Arrival fuel above MDF (OM-B 1.6.5.1.e).</b> Destination arrival fuel (${kg(arrFuel)}) is <b>+${kg(mDiff)}</b> above MDF (${kg(mdf)}). May continue into EDTO.`;
+      } else {
+        mdfSt.className = "note bad";
+        mdfSt.innerHTML = `<b>Arrival fuel at/below MDF (OM-B 1.6.5.1.e).</b> Destination arrival fuel (${kg(arrFuel)}) is <b>−${kg(Math.abs(mDiff))}</b> vs MDF (${kg(mdf)}). <b>Do not enter EDTO</b> — reroute to non-EDTO or divert and advise FDC (OI.4.3).`;
+      }
+    } else {
+      mdfSt.hidden = true;
+    }
   }
 
   if (!state.nowUtc) state.nowUtc = utcNow();
@@ -1161,7 +1416,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   // ---------- tabs (bottom bar) ----------
   const TABS = { crz: "CRZ", edto: "EDTO", prep: "PREP", lib: "REFS", set: "SET" };
-  const SUBS = { ref: "REF", oma: "OMA", qrh: "QRH" };   // sub-tabs of REFS; also valid as #ref, #oma, #qrh
+  const SUBS = { ref: "REF", oma: "OMA", omb: "OMB", qrh: "QRH" };   // sub-tabs of REFS; also valid as #ref, #oma, #omb, #qrh
   const tabScroll = {};
   let curTab = null, curSub = store.get("edto.sub") || "ref";
   if (!SUBS[curSub]) curSub = "ref";
@@ -1188,8 +1443,12 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   }));
   window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if ((TABS[h] || SUBS[h]) && h !== key()) showTab(h); });
   showTab(location.hash.slice(1) || store.get("edto.tab") || "edto");
-  // used by the CRZ tab script below
-  window.APP = { $, store, showTab, setEdto(o){ Object.assign(state, o); syncFields(); save(); calc(); } };
+  // shared bridge used by PREP and CRZ tab scripts below
+  window.APP = {
+    $, store, showTab, on, emit, publish,
+    getEdto(){ return Object.assign({}, state); },
+    setEdto(o){ Object.assign(state, o); syncFields(); save(); calc(); },
+  };
 
   // ---------- settings: appearance ----------
   function setTheme(t){
@@ -1204,7 +1463,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-39";
+  const APP_VERSION = "1-11-50";
   $("verTxt").textContent = APP_VERSION;
   // Updates: version.json (never cached) says what is live. A newer version is applied automatically
   // when the app opens or comes back to the front; mid-use it shows "Update available" and applies on tap.
@@ -1313,7 +1572,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 // ---------- PREP: EDTO worksheet ----------
 (function(){
   "use strict";
-  const { $, store } = window.APP;
+  const { $, store, on, publish, getEdto } = window.APP;
   const KEY = "edto.prep";
   let P = Object.assign({}, store.get(KEY) || {});
   const els = document.querySelectorAll("[data-p]");
@@ -1325,13 +1584,68 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   const ftDown = (v) => (Math.floor(v / 100) * 100).toLocaleString("en-US");
   const show = (el, t) => { el.hidden = !t; el.textContent = t || ""; };
 
+  const PREP_TO_SHARED = { zfw: "zfw", rem: "fob", now: "nowUtc", etp: "etpUtc", ff: "burn", etpIsa: "isa", bEra1: "ea1", bEra2: "ea2", bFrom: "dep", bTo: "dest" };
   function load(){ els.forEach((el) => { const v = P[el.dataset.p]; if (el.type === "checkbox") el.checked = !!v; else el.value = v ?? ""; }); }
   els.forEach((el) => el.addEventListener(el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input", () => {
-    P[el.dataset.p] = el.type === "checkbox" ? el.checked : el.value;
+    const k = el.dataset.p;
+    const v = el.type === "checkbox" ? el.checked : el.value;
+    P[k] = v;
     store.set(KEY, P); render();
+    if (PREP_TO_SHARED[k]) publish({ [PREP_TO_SHARED[k]]: v }, "prep");
+    else if (k === "eepIsa" && (P.etpIsa == null || P.etpIsa === "")) publish({ isa: v }, "prep");
   }));
-  $("pNowBtn").addEventListener("click", () => { const d = new Date(); P.now = hhmm(d.getUTCHours() * 60 + d.getUTCMinutes()); store.set(KEY, P); load(); render(); });
-  $("pClear").addEventListener("click", () => { if (!confirm("Clear the whole EDTO worksheet?")) return; P = {}; store.set(KEY, P); load(); render(); });
+  $("pNowBtn").addEventListener("click", () => {
+    const d = new Date(); P.now = hhmm(d.getUTCHours() * 60 + d.getUTCMinutes());
+    store.set(KEY, P); load(); render();
+    publish({ nowUtc: P.now }, "prep");
+  });
+  $("pClear").addEventListener("click", () => { if (!confirm("Clear the whole EDTO worksheet?")) return; P = {}; store.set(KEY, P); load(); render(); $("rtName").value = ""; renderRts(""); });
+
+  // Receive shared updates from EDTO or CRZ
+  on("sync", ({ patch, source }) => {
+    if (source === "prep" || !patch) return;
+    let changed = false;
+    const apply = (k, v, fillOnly) => {
+      if (v === undefined) return;
+      const sv = v == null ? "" : String(v);
+      if (fillOnly && P[k] != null && P[k] !== "") return;
+      if (P[k] !== sv) { P[k] = sv; changed = true; }
+    };
+    const fill = !!patch._fillOnly;
+    apply("zfw", patch.zfw, fill);
+    apply("rem", patch.fob, fill);
+    apply("now", patch.nowUtc, fill);
+    apply("etp", patch.etpUtc, fill);
+    apply("ff", patch.burn, fill);
+    apply("etpIsa", patch.isa, fill);
+    if (patch.eepIsa !== undefined) apply("eepIsa", patch.eepIsa, fill);
+    else if (patch.isa !== undefined && (P.eepIsa == null || P.eepIsa === "")) apply("eepIsa", patch.isa, true);
+    apply("bFrom", patch.dep, fill);
+    apply("bTo", patch.dest, fill);
+    apply("bEra1", patch.ea1, fill);
+    apply("bEra2", patch.ea2, fill);
+    apply("tow", patch.tow, fill);
+    apply("toFuel", patch.toFuel, fill);
+    apply("atd", patch.atd, fill);
+    apply("eep", patch.eepUtc, fill);
+    apply("exp", patch.expUtc, fill);
+    apply("eta", patch.eta, fill);
+    if (changed) { store.set(KEY, P); load(); render(); }
+  });
+
+  // Initial startup hydration: fill missing shared fields between EDTO and PREP without overwriting existing values
+  {
+    const e = getEdto();
+    const toPrep = { _fillOnly: true }, toEdto = { _fillOnly: true };
+    if (e.zfw && !P.zfw) toPrep.zfw = e.zfw; else if (P.zfw && !e.zfw) toEdto.zfw = P.zfw;
+    if (e.fob && !P.rem) toPrep.fob = e.fob; else if (P.rem && !e.fob) toEdto.fob = P.rem;
+    if (e.nowUtc && !P.now) toPrep.nowUtc = e.nowUtc; else if (P.now && !e.nowUtc) toEdto.nowUtc = P.now;
+    if (e.etaUtc && !P.etp) toPrep.etpUtc = e.etaUtc; else if (P.etp && !e.etaUtc) toEdto.etpUtc = P.etp;
+    if (e.burn && !P.ff) toPrep.burn = e.burn; else if (P.ff && !e.burn) toEdto.burn = P.ff;
+    if (e.isa && !P.etpIsa) toPrep.isa = e.isa; else if (P.etpIsa && !e.isa) toEdto.isa = P.etpIsa;
+    if (Object.keys(toPrep).length > 1) publish(toPrep, "edto");
+    if (Object.keys(toEdto).length > 1) publish(toEdto, "prep");
+  }
   document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", async () => {
     const t = $(b.dataset.copy).innerText.trim();
     try { await navigator.clipboard.writeText(t); b.textContent = "Copied"; }
@@ -1391,14 +1705,20 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       (fe && fe.fuel < 0) || (ft && ft.fuel < 0) ? "Burn exceeds fuel remaining." : null);
     point("eep", fe); point("etp", ft);
 
-    // briefing script (the sheet's wording)
-    const B = (k, d) => (P[k] ? `<b>${esc(P[k])}</b>` : `<span class="blank">${d || "____"}</span>`);
-    const ang = B("bAng", "___°"), off = P.bOff ? `<b>${esc(P.bOff)} NM</b>` : `<span class="blank">__ NM</span>`;
+    // briefing script (embedded with QRH OI.4.4 / OI.4.5 EDTO briefing steps)
+    const B = (k, d) => (P[k] ? `<span class="bfill">${esc(P[k])}</span>` : `<span class="blank">${d || "____"}</span>`);
+    const ang = B("bAng", "___°"), off = P.bOff ? `<span class="bfill">${esc(P.bOff)} NM</span>` : `<span class="blank">__ NM</span>`;
+    const eoFl = P.etpFl || P.eepFl;
+    const eoTxt = eoFl ? ` (FMC EO CRZ ceiling <span class="bfill">${esc(eoFl)}</span>)` : "";
     $("pBrief").innerHTML =
-      `<p>Our flight today is from ${B("bFrom")} to ${B("bTo")}. Any emergency between EEP and ETP, our ERA will be ${B("bEra1")}. After ETP, the enroute alternate will be ${B("bEra2")}. According to the latest NOTAMs and METARs, both airports are adequate and suitable.</p>` +
-      `<p>In case of engine failure or fire, we will carry out any recall items and I will make a ${ang} turn to the ${B("bTurnEf")} and deviate ${off} off the airway. Initially I will use the obstacle strategy to minimise height loss. Once ${off} off track I will use the ${B("bSpd")} strategy and continue the descent to ${B("bDesc")}, flying parallel to ${B("bAwy")}. Passing below MEA ${B("bMea")}, I will track direct ${B("bDct")} to our ERA.</p>` +
-      `<p>In case of emergency descent, I will make a ${ang} turn to the ${B("bTurnEd")}, deviate ${off} off the airway and descend to 10,000 ft / ${B("bEdAlt")}, and maintain VMO/MMO if no structural damage is suspected. Routing as briefed.</p>` +
-      `<p>In case of cargo fire or smoke in the cabin, I will make a ${ang} turn to the ${B("bTurnCf")}, deviate ${off} off the airway and descend or climb 500 ft from our present FL. We will then track to our ERA via ${B("bCfAwy")} and use the ${B("bCfStr")} strategy.</p>`;
+      `<p><b>1. Diversion Airport, Routing &amp; Terrain (OI.4.4):</b> Our flight today is from ${B("bFrom")} to ${B("bTo")}. Between EEP and ETP our ERA is ${B("bEra1")}; after ETP our ERA is ${B("bEra2")}. Latest NOTAMs and METARs confirm both are adequate and suitable. Alternates are entered in FMC <b>FIX INFO / ALTN</b> (<b>ROUTE 2</b> recommended), with both direct track and airway routing checked against <b>MORA / MEA</b> (${B("bMea")}).</p>` +
+      `<p><b>2. Max Altitudes &amp; Strategy (OI.4.4):</b> Checked FMC <b>EO CRZ</b> driftdown/obstacle ceiling${eoTxt}, plus QRH <b>OI.4.6 / PI</b> max altitudes for <b>Standard (LRC 280 kt / M.79 — fuel critical)</b> and <b>Fixed Speed (310 kt / M.79 — time critical)</b>.</p>` +
+      `<p><b>3. Descent Required / Unable to Maintain Altitude (OI.4.5):</b><br>` +
+      `• <b>Engine failure / fire:</b> Carry out recall items, turn ${ang} ${B("bTurnEf")} and deviate ${off} off airway. Use <b>Obstacle</b> strategy initially to minimise height loss; once ${off} off track, use ${B("bSpd")} strategy descending to ${B("bDesc")} parallel to ${B("bAwy")}. Passing below MEA ${B("bMea")}, track direct ${B("bDct")} to our ERA.<br>` +
+      `• <b>Rapid depressurisation / emergency descent:</b> Turn ${ang} ${B("bTurnEd")}, deviate ${off} off airway, descend to 10,000 ft / ${B("bEdAlt")}, and maintain VMO/MMO if no structural damage is suspected. Routing as briefed.</p>` +
+      `<p><b>4. Descent Not Required / Able to Maintain Altitude (OI.4.5):</b><br>` +
+      `• <b>No thrust loss / medical / cargo fire or smoke:</b> Turn ${ang} ${B("bTurnCf")}, deviate ${off} off airway, and descend or climb 500 ft from present FL. Track to our ERA via ${B("bCfAwy")} using ${B("bCfStr")} strategy.</p>` +
+      `<p><b>5. Monitoring &amp; ETP Review (OI.4.5):</b> Monitor en-route diversion airport status throughout EDTO. Approaching ETP, review this EDTO briefing again for ${B("bEra2")}.</p>`;
   }
   load(); render();
 
@@ -1406,24 +1726,50 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   const RKEY = "edto.routes";
   const BF = [...els].map((e) => e.dataset.p).filter((k, i) => /^b[A-Z]/.test(k) && [...els][i].type !== "checkbox");   // briefing text fields, incl. bNote
   const rts = () => { const v = store.get(RKEY); return Array.isArray(v) ? v : []; };
-  function renderRts(){
-    const L = rts();
-    $("rtList").innerHTML = L.length ? L.map((r, i) => `<div class="rtitem"><div class="rt1"><b>${esc(r.name)}</b><span class="s">${esc(r.date || "")}</span></div>` +
-      `<div class="rt2">${esc(r.note || (r.f && [r.f.bFrom, r.f.bTo].filter(Boolean).join(" → ")) || "")}</div>` +
-      `<div class="rtbtn"><button type="button" class="ld" data-ld="${i}">Load</button><button type="button" class="link danger" data-del="${i}">Delete</button></div></div>`).join("")
-      : `<div class="hint">No saved routings yet.</div>`;
-    $("rtList").querySelectorAll("[data-ld]").forEach((b) => b.addEventListener("click", () => {
-      const r = rts()[+b.dataset.ld]; if (!r) return;
-      const has = BF.some((k) => P[k]);
-      if (has && !confirm("Replace the routing note and briefing script fields with \"" + r.name + "\"?")) return;
-      BF.forEach((k) => { P[k] = (r.f && r.f[k]) ?? ""; });
-      store.set(KEY, P); load(); render(); $("rtName").value = r.name;
-    }));
-    $("rtList").querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => {
-      const L2 = rts(), r = L2[+b.dataset.del]; if (!r || !confirm("Delete saved routing \"" + r.name + "\"?")) return;
-      L2.splice(+b.dataset.del, 1); store.set(RKEY, L2); renderRts();
-    }));
+  let curRt = "";
+  function renderRts(selName){
+    if (selName !== undefined) curRt = selName;
+    const L = rts(), sel = $("rtSel");
+    if (!L.length) {
+      curRt = "";
+      sel.innerHTML = `<option value="">No saved routings yet</option>`;
+      sel.disabled = true;
+      $("rtDel").hidden = true;
+      return;
+    }
+    const idx = curRt ? L.findIndex((r) => r.name.toLowerCase() === curRt.toLowerCase()) : -1;
+    if (idx < 0) curRt = "";
+    sel.disabled = false;
+    sel.innerHTML = `<option value="">Select a saved routing (${L.length})…</option>` +
+      L.map((r, i) => {
+        const sub = [r.f && [r.f.bFrom, r.f.bTo].filter(Boolean).join("→"), r.date].filter(Boolean).join(" · ");
+        return `<option value="${i}"${i === idx ? " selected" : ""}>${esc(r.name)}${sub ? " — " + esc(sub) : ""}</option>`;
+      }).join("");
+    $("rtDel").hidden = idx < 0;
   }
+  $("rtSel").addEventListener("change", () => {
+    const v = $("rtSel").value;
+    if (v === "") { curRt = ""; $("rtDel").hidden = true; return; }
+    const r = rts()[+v];
+    if (!r) { renderRts(""); return; }
+    const changed = BF.some((k) => P[k] && P[k] !== ((r.f && r.f[k]) ?? ""));
+    if (changed && !confirm("Replace the routing note and briefing script fields with \"" + r.name + "\"?")) {
+      renderRts();
+      return;
+    }
+    BF.forEach((k) => { P[k] = (r.f && r.f[k]) ?? ""; });
+    store.set(KEY, P); load(); render();
+    $("rtName").value = r.name;
+    renderRts(r.name);
+    $("bNote").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
+  $("rtDel").addEventListener("click", () => {
+    const v = $("rtSel").value, L = rts(), r = v !== "" ? L[+v] : null;
+    if (!r || !confirm("Delete saved routing \"" + r.name + "\"?")) return;
+    L.splice(+v, 1); store.set(RKEY, L);
+    if ($("rtName").value.toLowerCase() === r.name.toLowerCase()) $("rtName").value = "";
+    renderRts("");
+  });
   $("rtSave").addEventListener("click", () => {
     const f = {}; BF.forEach((k) => { if (P[k]) f[k] = P[k]; });
     if (!P.bNote && !Object.keys(f).length) { alert("Write the routing note first."); $("bNote").focus(); return; }
@@ -1431,7 +1777,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     const d = new Date(), date = d.getUTCDate() + " " + ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getUTCMonth()] + " " + d.getUTCFullYear();
     const L = rts(), i = L.findIndex((r) => r.name.toLowerCase() === name.toLowerCase()), item = { name, date, note: P.bNote || "", f };
     if (i >= 0) L[i] = item; else L.unshift(item);
-    store.set(RKEY, L.slice(0, 50)); $("rtName").value = name; renderRts();
+    store.set(RKEY, L.slice(0, 50)); $("rtName").value = name; renderRts(name);
   });
   renderRts();
 })();
@@ -1444,7 +1790,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 // ================= CRZ tab: OFP import, map, EDTO alternate renomination =================
 (function(){
   "use strict";
-  const { $, store, showTab, setEdto } = window.APP;
+  const { $, store, showTab, setEdto, on, publish } = window.APP;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const pad = (n, w = 2) => String(n).padStart(w, "0");
   const hdg = (d) => (Math.round(CRZ.norm360(d)) % 360) || 360;
@@ -1536,6 +1882,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     ofpMsg(o.warnings.length ? "Read with warnings: " + o.warnings.join(" ") : "");
     view = null;
     renderAll();
+    syncFromCrz(true);
     return true;
   }
   $("ofpPick").addEventListener("click", () => $("ofpFile").click());
@@ -1556,7 +1903,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   $("ofpRead").addEventListener("click", () => { if (loadText($("ofpText").value)) { $("ofpPaste").hidden = true; $("ofpText").value = ""; } });
   const nameOf = (id, code, a) => { const el = $(id); el.className = "aptname" + (code && !a ? " bad" : ""); el.innerHTML = a ? aptLabel(a) : code ? (code.length < 3 ? "" : "Not in the airport list") : ""; };
   function onPair(e) {
-    const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); e.target.value = v;
+    if (e && e.target) { const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); e.target.value = v; }
     const c1 = $("pairDep").value, c2 = $("pairDst").value;
     const a1 = airport(c1), a2 = airport(c2);
     nameOf("pairDepName", c1, a1); nameOf("pairDstName", c2, a2);
@@ -1590,6 +1937,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     store.set("crz.ofp", ofp); store.set("crz.ren", ren);
     view = null;
     renderAll();
+    if (e) syncFromCrz(true);
   }
   $("pairDep").addEventListener("input", onPair);
   $("pairDst").addEventListener("input", onPair);
@@ -1637,7 +1985,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     row("Waypoints", `${o.points.filter((p) => !p.pseudo).length} fixes, ${o.points.filter((p) => p.pseudo).length} plan points`);
     const eas = (e.alternates || []).map((c) => `<b class="mono">${esc(c)}</b> ${aptLabel(airport(c))}`).join("<br>");
     row("EDTO alternates", eas ? eas : (e.planned === false ? "Not an EDTO flight" : `<span class="pill warn">none found</span>`));
-    row("EDTO rule", e.ruleMin ? `<span class="mono">${e.ruleMin}</span> min${e.oneHourNm ? ` · 60 min = <span class="mono">${e.oneHourNm}</span> NM` : ""}` : "");
+    row("EDTO rule", e.ruleMin ? `<span class="mono">${e.ruleMin}</span> min · 60 min = <span class="mono">${oneHourNm()}</span> NM` : "");
     row("En-route adequate", e.adequate && e.adequate.length ? `<span class="mono" style="font-size:13px">${e.adequate.map(esc).join(" ")}</span>` : "");
     $("fpBody").innerHTML =
       `<p class="fphead">${esc(o.flight || "Flight")} · ${esc(o.depIcao)} → ${esc(o.destIcao)}<small>${o.date ? `${pad(o.date.d)} ${mo[o.date.mo]} ${o.date.y}` : ""}${o.acType ? " · " + esc(o.acType) : ""}</small></p><dl class="kv">${rows.join("")}</dl>`;
@@ -1649,7 +1997,8 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       $("edtoPtTbl").innerHTML = "<thead><tr><th>Point</th><th>Cond</th><th>Airports</th><th>ELTM</th><th>Dist NM</th><th>Crit fuel</th><th>FOB</th><th>Margin</th></tr></thead><tbody>" +
         pts.map((p) => {
           const mg = Math.round((p.fob - p.critFuel) * 10) / 10;
-          return `<tr><td><b>${esc(p.name)}</b></td><td>${condChip(p.cond)}</td><td class="mono">${p.airports.map(esc).join("/")}</td><td class="mono">${hmm(p.eltm)}</td><td class="mono">${p.dist.join("/")}</td><td class="mono">${p.critFuel.toFixed(1)}</td><td class="mono">${p.fob.toFixed(1)}</td><td class="mono" style="color:${mg < 0 ? "var(--err)" : "inherit"}">${mg >= 0 ? "+" : "−"}${Math.abs(mg).toFixed(1)}</td></tr>`;
+          const aap = p.aap && p.aap !== p.airports[0] ? ` <span class="s">(${esc(p.aap)})</span>` : "";
+          return `<tr><td><b>${esc(p.name)}</b></td><td>${condChip(p.cond)}</td><td class="mono">${p.airports.map(esc).join("/")}${aap}</td><td class="mono">${hmm(p.eltm)}</td><td class="mono">${p.dist.join("/")}</td><td class="mono">${p.critFuel.toFixed(1)}</td><td class="mono">${p.fob.toFixed(1)}</td><td class="mono" style="color:${mg < 0 ? "var(--err)" : "inherit"}">${mg >= 0 ? "+" : "−"}${Math.abs(mg).toFixed(1)}</td></tr>`;
         }).join("") + "</tbody>";
       const codes = [...new Set(pts.map((p) => p.cond).filter(Boolean))];
       $("edtoPtHint").innerHTML = "As planned by dispatch, fuel in 1000 kg. These points are only valid for the OFP's alternates." +
@@ -1673,7 +2022,10 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   }
 
   // ---------- renomination ----------
-  const oneHourNm = () => (ofp && ofp.edto && ofp.edto.oneHourNm) || DIV_NM[60];
+  const oneHourNm = () => {
+    const n = ofp && ofp.edto && ofp.edto.oneHourNm;
+    return n && n >= 300 && n <= 500 ? n : DIV_NM[60];
+  };
   const maxDivNm = () => DIV_NM[(ofp && ofp.edto && ofp.edto.ruleMin) || 120] || null;
   const ofpAlts = () => ((ofp && ofp.edto && ofp.edto.alternates) || []);
   function renDefaults() {
@@ -1710,9 +2062,9 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   const condTxt = (c) => { const sp = ofp && ofp.edto && ofp.edto.speeds && ofp.edto.speeds.find((x) => x.code === c); return sp ? `${sp.what} · ${sp.speed}`.replace(/\s+/g, " ") : SPEEDS[c] || ""; };
   const condChip = (c) => (c ? `<span class="cond" title="${esc(condTxt(c))}">${esc(c)}</span>` : "");
   const wcTxt = (v) => (v >= 0 ? "P" : "M") + pad(Math.abs(v), 3);
-  /** The OFP's own EDTO point of a kind (EEP, ETP, EXP) for these alternates. */
+  /** The OFP's own EDTO point of a kind (EEP, ETP, EXP) for these alternates / adequate airports. */
   const ofpPoint = (kind, ids) => ((ofp && ofp.edto && ofp.edto.points) || []).find((p) => p.name.startsWith(kind) && Number.isFinite(p.lat) &&
-    (kind === "ETP" ? ids.every((id) => p.airports.includes(id)) : p.airports.length === 1 && ids.includes(p.airports[0])));
+    (kind === "ETP" ? ids.every((id) => p.airports.includes(id)) : p.airports.length === 1 && (ids.includes(p.airports[0]) || (p.aap && ids.includes(p.aap)))));
   function compute() {
     calc = null; route = null;
     if (!ofp) return;
@@ -1749,19 +2101,38 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     // the OFP case uses its own wind component to each airport; a typed wind replaces it
     calc.useBasis = !!calc.basis && ren.level === "ofp" && !ren.manual;
     const wc = calc.useBasis ? { wc1: calc.basis.wc1, wc2: calc.basis.wc2 } : {};
-    r = CRZ.renominate(route, a1, a2, Object.assign({ tas: num(ren.tas), windDir: num(ren.windDir), windKt: num(ren.windKt) }, wc, opt));
+    r = CRZ.renominate(route, a1, a2, Object.assign({ tas: num(ren.tas), windDir: num(ren.windDir), windKt: num(ren.windKt), base: r }, wc, opt));
     calc.r = r;
-    // which alternate is behind us at the EDP, and the entry / exit points of the 60 min rings
+    // which alternate is behind us at the EDP
     const s = r.edp.s, back = route.at(Math.max(0, s - 5)), fwd = route.at(Math.min(route.total, s + 5));
     const firstIsBehind = CRZ.dist(back, a1) <= CRZ.dist(fwd, a1);
     calc.behind = firstIsBehind ? a1 : a2; calc.ahead = firstIsBehind ? a2 : a1;
-    if (r.edpDist1 > calc.R) {
-      // ring radius less the airport's correction, so that the crossing is calc.R from the OFP's reference point
-      const out = CRZ.ringCrossings(route, calc.behind, calc.R - bias(calc.behind)).filter((x) => x.exit && x.s < s);
-      const inn = CRZ.ringCrossings(route, calc.ahead, calc.R - bias(calc.ahead)).filter((x) => !x.exit && x.s > s);
-      calc.eep = out.length ? out[out.length - 1] : null;
-      calc.exp = inn.length ? inn[0] : null;
-    } else calc.noSegment = true;
+    // EDTO segment (EEP -> EXP):
+    // - For the OFP's own alternates (unchanged), use 420 NM rings of ALL adequate airports (ERA / AAP), matching UAD charts.
+    // - When re-nominating (!same), take EEP/EXP directly from the re-nominated pair [a1, a2] so the crossing always sits on the purple ring.
+    const orig = ofpAlts(), same = unchanged();
+    const idOf = (a) => a && (a.icao || a.id);
+    calc.changedApts = !same ? [a1, a2].filter((a) => !orig.includes(idOf(a))) : [];
+    const seen = new Set(), adeqApts = [];
+    const addApt = (a) => { if (!a) return; const k = idOf(a); if (!seen.has(k)) { seen.add(k); adeqApts.push(a); } };
+    if (same) {
+      ((ofp.edto && ofp.edto.adequate) || []).forEach((id) => addApt(airport(id)));
+      ((ofp.edto && ofp.edto.points) || []).forEach((p) => { if (p.aap) addApt(airport(p.aap)); });
+    }
+    addApt(a1); addApt(a2);
+    calc.adeqApts = adeqApts;
+    const segs = CRZ.edtoSegments(route, adeqApts, calc.R, bias);
+    const contains = (seg, x) => x != null && (seg.eep ? seg.eep.s : 0) <= x + 1e-6 && x <= (seg.exp ? seg.exp.s : route.total) + 1e-6;
+    const seg = segs.find((g) => contains(g, s)) || (r.etp && segs.find((g) => contains(g, r.etp.s))) || null;
+    if (seg) {
+      calc.eep = seg.eep; calc.eepApt = seg.eepApt;
+      calc.exp = seg.exp; calc.expApt = seg.expApt;
+    } else {
+      calc.noSegment = true;
+      let best = null, bestD = Infinity;
+      for (const a of adeqApts) { const d = CRZ.dist(r.edp, a) + bias(a); if (d < bestD) { bestD = d; best = a; } }
+      calc.coverApt = best; calc.coverDist = bestD;
+    }
   }
 
   let estOpen = false;                                // step 8 dropdown stays as the user left it
@@ -1804,14 +2175,19 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
     let h = "";
     // headline
-    if (calc.noSegment) h += `<div class="note"><b>No EDTO segment between these two.</b> The route stays within 60 min (${calc.R} NM) of ${esc(a1.id)} or ${esc(a2.id)}: at the equal-distance point each is ${nm(r.edpDist1)} away.</div>`;
+    if (calc.noSegment) {
+      const cov = calc.coverApt && calc.coverApt.id !== a1.id && calc.coverApt.id !== a2.id
+        ? `${esc(calc.coverApt.id)} (${nm(calc.coverDist)} away at the EDP)`
+        : `${esc(a1.id)} or ${esc(a2.id)} (${nm(r.edpDist1)} away at the EDP)`;
+      h += `<div class="note"><b>No EDTO segment here.</b> The route stays within 60 min (${calc.R} NM) of an adequate airport: ${cov}.</div>`;
+    }
     if (max && r.edpDist1 > max) h += `<div class="note bad"><b>Outside the ${rule} min area.</b> The equal-distance point is ${nm(r.edpDist1)} from both airports; the maximum diversion distance is ${nm(max)} (still air, ISA). These two cannot cover this route.</div>`;
-    else if (max && r.edpDist1 > calc.R) h += `<div class="hint">Farthest point from both airports: ${nm(r.edpDist1)}, inside the ${rule} min limit of ${nm(max)} (still air, ISA).</div>`;
+    else if (max && !calc.noSegment) h += `<div class="hint">Farthest point from both alternates: ${nm(r.edpDist1)}, inside the ${rule} min limit of ${nm(max)} (still air, ISA).</div>`;
 
     h += `<div class="ptsbox" id="ptsOut"></div>`;
     h += `<ol class="steps">`;
     h += `<li class="h"><h4>Step 1 · Suitability</h4></li>`;
-    h += `<li><div>Check the latest weather and NOTAMs for ${K(a1.id)} and ${K(a2.id)} before using them. The app cannot check this.</div></li>`;
+    h += `<li><div>Check the latest weather and NOTAMs for ${K(a1.id)} and ${K(a2.id)} before using them. The app cannot check this. <b>Inflight, published landing minima apply</b> — EDTO dispatch planning minima no longer apply airborne. <span class="omref">OM-B 1.6.1</span></div></li>`;
 
     h += `<li class="h"><h4>Step 2 · Equal distance point (EDP)</h4></li>`;
     h += `<li><div><b>LEGS</b>, last page: enter ${K(a1.id)} then ${K(a2.id)} below it. <span class="caution">Do not execute.</span> Note the track and distance from ${esc(a1.id)} to ${esc(a2.id)}: expect about ${V(deg(r.trackM))} / ${V(nm(r.trackDist))}. <span class="s">(${deg(r.trackT)} true)</span></div></li>`;
@@ -1838,9 +2214,31 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       ${calc.useBasis ? `<div class="s" style="margin-top:4px">Default: the OFP's own ${esc(b.name)} case (${esc(b.cond)}: ${esc(condTxt(b.cond))}), TAS ${b.tas} kt with the planned wind component to each airport (${esc(a1.id)} ${wcTxt(b.wc1)}, ${esc(a2.id)} ${wcTxt(b.wc2)}). This is how dispatch placed the ETP. Pick a level to see the cruise case instead.</div>` : ""}
       ${calc.near ? `<div class="s" style="margin-top:4px">Every level the OFP forecasts at ${esc(calc.near.name)} is listed. Pick the one nearest the level you are actually flying; the wind, the TAS (M${ofp.mach ? ofp.mach.toFixed(2).slice(1) : ".79"} at that level's forecast temperature) and the ETP follow. For a level in between, type the wind and TAS yourself.</div>` : ""}
       <div id="estOut"></div></div></details></li>`;
+    h += `<li class="h"><h4>Step 4 · Critical fuel check</h4></li>`;
+    h += `<li><div><b>Critical fuel check using FMC</b> <span class="omref">OM-B 1.6.4</span>
+      <ul class="acts">
+        <li>On <b>RTE</b> page, change destination to ${K(a1.id)} — <span class="caution">do not execute</span>.</li>
+        <li>Delete descent speed constraint (e.g. ${K("250/10000")}).</li>
+        <li>Modify cruise and descent speed to ${K("0.79/280")}.</li>
+        <li>Set hard altitude constraint ${K("/10000")} at the ETP (${K(f3)}) to simulate a decompression scenario.</li>
+        <li>On <b>LEGS</b> (last page), insert ${K(a1.id)} after ${K(f3)} with hard altitude constraint ${K("/1500")}.</li>
+        <li>Check <b>PROG</b> page: ensure fuel at ${esc(a1.id)} is <b>above 2,400 kg</b>.</li>
+        <li>Repeat the above steps for ${K(a2.id)}.</li>
+      </ul></div></li>`;
+    h += `<li><div><b>Critical fuel determination using chart</b> <span class="omref">OM-B 1.6.5</span> <span class="omref">QRH OI.4.7</span>
+      <ul class="acts">
+        <li>Estimate weight over the new ETP (${K(f3)}) from OFP or <span class="mono">(FOB − anticipated burn + ZFW)</span>.</li>
+        <li>Enter <b>QRH OI.4.7</b> (310 KIAS Engine-Inop Critical Fuel) with distance from ETP to alternate and anticipated wind.</li>
+        <li>Apply chart adjustments (+0.5 % per 10 °C above ISA, +17 % if icing [5 % EAI+WAI + 12 % ice]).</li>
+        <li>Ensure fuel onboard at the new ETP (${K(f3)}) is <b>≥ Critical Fuel required</b>.</li>
+        <li>If below Critical Fuel, ensure forecasted arrival fuel at destination is <b>&gt; MDF</b> to continue into EDTO; otherwise reroute to non-EDTO / divert and advise FDC.</li>
+      </ul>
+      <div class="btnrow"><button type="button" id="toCf">Open Critical Fuel calculator (OM-B 1.6.5)</button> <button type="button" id="toQrhCf" class="link">View QRH OI.4.7 chart</button></div>
+      <div class="hint" id="toCfHint"></div></div></li>`;
+    h += `<li class="h"><h4>Step 5 · Wrap-up</h4></li>`;
+    h += `<li><div><b>CPDLC / datalink:</b> move the ETP to the <b>FIX</b> page so only published waypoints stay in LEGS <span class="omref">OM-B 1.4.4.6</span>. After checking critical fuel, run the <b>OI checklist</b>: downlink the updated <b>EEP / ETP / EXP</b> to FDC and re-brief the new alternates. <span class="omref">OM-B 1.6.5.2</span></div></li>`;
     h += `</ol>`;
     h += `<div class="note"><b>Check which wind you use.</b> The FMC ETAs are at the level and speed you are flying. The OFP's own ETP is for the critical case: one engine out and depressurised, about ${ofp.edto && ofp.edto.divTas ? ofp.edto.divTas + " kt TAS" : "310 KIAS"} near FL100, where the wind can be the opposite of the cruise wind. ${b ? "The app uses that case by default for these alternates." : "For new alternates, pick the FL100 wind above to see that case."} Cruise-wind ETAs can put the ETP tens of miles from the OFP's.</div>`;
-    h += `<div class="btnrow"><button type="button" id="toCf">Check critical fuel for the ETP</button></div><div class="hint" id="toCfHint"></div>`;
     el.innerHTML = h;
     $("estDet").addEventListener("toggle", () => { estOpen = $("estDet").open; });
 
@@ -1849,19 +2247,21 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     const points = () => {
       const rr = calc.r, rows = [];
       const leg = (p) => { const l = CRZ.legAt(route, p.s); return l.before && l.after ? esc(l.before.name) + " – " + esc(l.after.name) : ""; };
-      const ids = [a1.icao || a1.id, a2.icao || a2.id];
+      const etpIds = [a1.icao || a1.id, a2.icao || a2.id];
+      const endIds = [...new Set([...etpIds, calc.eepApt && (calc.eepApt.icao || calc.eepApt.id), calc.expApt && (calc.expApt.icao || calc.expApt.id)].filter(Boolean))];
       const add = (name, p, what) => {
-        const o = ofpPoint(name === "EDP" ? "-" : name, ids);
+        const o = ofpPoint(name === "EDP" ? "-" : name, name === "ETP" ? etpIds : endIds);
         const cmp = o && p ? `<div class="ofpcmp">OFP ${esc(o.name)} ${CRZ.fmtLatLon(o)} · <span class="${CRZ.dist(o, p) > 2 ? "far" : ""}">Δ ${CRZ.dist(o, p).toFixed(1)} NM</span></div>` : "";
         rows.push({ s: p ? p.s : Infinity, h: `<tr><td><b>${name}</b>${o ? condChip(o.cond) : ""}</td><td class="mono pos">${p ? CRZ.fmtLatLon(p) : "—"}${cmp}</td><td class="mono">${p ? leg(p) : ""}</td><td>${what}</td></tr>` });
       };
-      if (!calc.noSegment) add("EEP", calc.eep, calc.eep ? `${calc.R} NM from ${esc(calc.behind.id)}` : "route starts outside the ring");
+      const aptTag = (a) => a ? `${esc(a.id)}${a.id !== a1.id && a.id !== a2.id ? " (adequate)" : ""}` : "";
+      if (!calc.noSegment) add("EEP", calc.eep, calc.eep ? `${calc.R} NM from ${aptTag(calc.eepApt || calc.behind)}` : "route starts outside the ring");
       add("EDP", rr.edp, `${nm(rr.edpDist1)} to each`);
       if (rr.etp) add("ETP", rr.etp, `${esc(a1.id)} ${nm(rr.etpDist1)} · ${esc(a2.id)} ${nm(rr.etpDist2)}`);
-      if (!calc.noSegment) add("EXP", calc.exp, calc.exp ? `${calc.R} NM from ${esc(calc.ahead.id)}` : "route ends outside the ring");
+      if (!calc.noSegment) add("EXP", calc.exp, calc.exp ? `${calc.R} NM from ${aptTag(calc.expApt || calc.ahead)}` : "route ends outside the ring");
       rows.sort((x, y) => x.s - y.s);
       $("ptsOut").innerHTML = `<h4>${unchanged() ? "EDTO points" : "New EDTO points"} · ${esc(a1.id)} / ${esc(a2.id)}</h4><div class="tablewrap"><table><thead><tr><th>Point</th><th>Position</th><th>Between</th><th>Distance</th></tr></thead><tbody>${rows.map((x) => x.h).join("")}</tbody></table></div>` +
-        `<div class="s" style="margin-top:6px">${calc.noSegment ? "No EEP or EXP: the route stays inside the 60 min rings." : `EEP and EXP are still-air ${calc.R} NM ring crossings (WGS84)${Object.keys(calc.cal || {}).length ? ", with airport distances matched to the OFP" : ""}.`}${rr.etp ? (calc.useBasis ? ` The ETP uses the OFP's ${esc(calc.basis.cond)} case, as dispatch planned it.` : " The ETP is the app's estimate with the wind and TAS set in step 3; the FMC ETAs decide the real one.") : ""} Δ = distance from the OFP's own point.</div>`;
+        `<div class="s" style="margin-top:6px">${calc.noSegment ? "No EEP or EXP: the route stays inside the 60 min adequate rings." : `EEP and EXP are still-air ${calc.R} NM ring crossings from the furthest adequate airports (WGS84)${Object.keys(calc.cal || {}).length ? ", matched to the OFP" : ""}.`}${rr.etp ? (calc.useBasis ? ` The ETP uses the OFP's ${esc(calc.basis.cond)} case, as dispatch planned it.` : " The ETP is the app's estimate with the wind and TAS set in step 3; the FMC ETAs decide the real one.") : ""} Δ = distance from the OFP's own point.</div>`;
     };
     const estimate = () => {
       const o = $("estOut"), rr = calc.r;
@@ -1875,7 +2275,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
           `<br>Move <b>into the wind</b>: toward ${esc(longer.id)}, which takes longer, so ${dir} along the route. Type ${K(f2 + "/" + (rr.shiftDir < 0 ? "-" : "") + fsh)} ${rr.shiftDir < 0 ? "before" : "after"} ${esc(f2)} to make ${K(f3)}, then delete ${esc(f2)}.`) +
         `<br>Equal time works out at ${V(CRZ.fmtLatLon(rr.etp))}${still ? "" : `, ${V(sh + " NM")} ${dir} of the EDP`}<br>${esc(a1.id)} ${V(nm(rr.etpDist1))} · ${esc(a2.id)} ${V(nm(rr.etpDist2))} · ${V(minTxt(rr.etpTime))} to either` +
         `</div><div class="s" style="margin-top:6px">Then repeat the ETA check from ${esc(f3)}: both ETAs should match. If not, move it 1 or 2 NM more.</div>`;
-      $("toCfHint").textContent = `Opens EDTO › Critical fuel with the longer distance from the ETP (${nm(Math.max(rr.etpDist1, rr.etpDist2))}). Set the weight, wind and ISA there.`;
+      $("toCfHint").textContent = `Opens EDTO › Critical fuel with the longer distance from the ETP (${nm(Math.max(rr.etpDist1, rr.etpDist2))}). Weight, wind, ISA and ETP fuel sync automatically.`;
     };
     const etaCalc = () => {
       // FMC ETAs are at the level being flown: use that level's TAS, or the planned cruise TAS when a low diversion level is selected below
@@ -1889,28 +2289,82 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
         `Difference ${V(Math.abs(s.dtMin) + " min")} ÷ 2 × ${(t / 60).toFixed(1)} NM/min <span class="s">(TAS ${t} kt)</span> = ${V(Math.round(s.shift) + " NM")}<br>${esc(longer.id)} takes longer, so move ${back ? "back" : "ahead"} along the route: type ${K(f2 + "/" + (back ? "-" : "") + Math.round(s.shift))} to make ${K(f3)}, then delete ${esc(f2)}.`) + `</div>`;
     };
     estimate(); etaCalc();
-    const live = () => { store.set("crz.ren", ren); compute(); estimate(); etaCalc(); drawMap(); $("renReset").hidden = false; };
+    const live = () => { store.set("crz.ren", ren); compute(); estimate(); etaCalc(); drawMap(); $("renReset").hidden = false; syncFromCrz(false); };
     $("eta1").addEventListener("input", (e) => { ren.eta1 = e.target.value; store.set("crz.ren", ren); etaCalc(); $("renReset").hidden = false; });
     $("eta2").addEventListener("input", (e) => { ren.eta2 = e.target.value; store.set("crz.ren", ren); etaCalc(); $("renReset").hidden = false; });
     $("rWd").addEventListener("input", (e) => { ren.windDir = e.target.value; ren.manual = true; live(); });
     $("rWs").addEventListener("input", (e) => { ren.windKt = e.target.value; ren.manual = true; live(); });
     $("rTas").addEventListener("input", (e) => { ren.tas = e.target.value; ren.manual = true; live(); });
-    $("rPt").addEventListener("change", (e) => { ren.windPt = e.target.value; ren.manual = false; store.set("crz.ren", ren); compute(); renderRen(); drawMap(); });
-    $("rLvl").addEventListener("change", (e) => { ren.level = e.target.value === "ofp" ? "ofp" : +e.target.value; ren.manual = false; store.set("crz.ren", ren); compute(); renderRen(); drawMap(); });
+    $("rPt").addEventListener("change", (e) => { ren.windPt = e.target.value; ren.manual = false; store.set("crz.ren", ren); compute(); renderRen(); drawMap(); syncFromCrz(false); });
+    $("rLvl").addEventListener("change", (e) => { ren.level = e.target.value === "ofp" ? "ofp" : +e.target.value; ren.manual = false; store.set("crz.ren", ren); compute(); renderRen(); drawMap(); syncFromCrz(false); });
     $("toCf").addEventListener("click", () => {
       const rr = calc.r; if (!rr.etp) return;
       setEdto({ calc: "cf", dist: String(Math.round(Math.max(rr.etpDist1, rr.etpDist2))) });
       showTab("edto");
     });
+    $("toQrhCf").addEventListener("click", () => { showTab("qrh"); });
+  }
+  function syncFromCrz(isNewOfp, fillOnly) {
+    if (!ofp) return;
+    const patch = fillOnly ? { _fillOnly: true } : {};
+    const rr = calc && calc.r && !calc.r.error ? calc.r : null;
+    if (isNewOfp) {
+      if (ofp.depIcao) patch.dep = ofp.depIcao;
+      if (ofp.destIcao) patch.dest = ofp.destIcao;
+      if (Number.isFinite(ofp.zfw)) patch.zfw = String(Math.round(ofp.zfw));
+      if (Number.isFinite(ofp.tow)) patch.tow = String(Math.round(ofp.tow));
+      if (Number.isFinite(ofp.takeoffFuel)) { patch.toFuel = String(Math.round(ofp.takeoffFuel)); patch.fob = String(Math.round(ofp.takeoffFuel)); }
+      if (ofp.std) patch.atd = ofp.std;
+      if (ofp.sta) patch.eta = ofp.sta;
+      const pts = (ofp.edto && ofp.edto.points) || [];
+      const eepRow = pts.find((x) => /^EEP/.test(x.name));
+      const etpRow = pts.find((x) => /^ETP/.test(x.name));
+      if (eepRow && eepRow.isa && eepRow.isa.length) patch.eepIsa = String(Math.max(...eepRow.isa));
+      const etpIsaVal = (etpRow && etpRow.isa && etpRow.isa.length) ? Math.max(...etpRow.isa) : (Number.isFinite(ofp.avgIsa) ? ofp.avgIsa : null);
+      if (etpIsaVal != null) patch.isa = String(etpIsaVal);
+      // Compute planned EEP/ETP/EXP UTC times from STD + ELTM when available
+      const stdMin = ofp.std ? PERF.parseHHMM(ofp.std) : null;
+      if (stdMin != null && pts.length) {
+        const hhmm = (m) => pad(Math.floor(m / 60) % 24) + pad(m % 60);
+        const addUtc = (re, k) => {
+          const p = pts.find((x) => re.test(x.name) && Number.isFinite(x.eltm));
+          if (p) patch[k] = hhmm((stdMin + p.eltm) % 1440);
+        };
+        addUtc(/^EEP/, "eepUtc"); addUtc(/^ETP/, "etpUtc"); addUtc(/^EXP/, "expUtc");
+      }
+    }
+    if (calc && calc.behind && calc.ahead) { patch.ea1 = calc.behind.id; patch.ea2 = calc.ahead.id; }
+    else if (calc && calc.a1 && calc.a2) { patch.ea1 = calc.a1.id; patch.ea2 = calc.a2.id; }
+    if (rr && rr.etp && Number.isFinite(rr.etpDist1) && Number.isFinite(rr.etpDist2)) {
+      patch.dist = String(Math.round(Math.max(rr.etpDist1, rr.etpDist2)));
+    }
+    publish(patch, "crz");
   }
   const onEa = (k) => (e) => {
     const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); e.target.value = v;
     ren[k] = v; ren.manual = false; ren.windPt = null; ren.eta1 = ren.eta2 = "";
-    store.set("crz.ren", ren); compute(); renderRen(); view = null; drawMap();
+    const a = airport(v);
+    nameOf(k + "Name", v, a);
+    if (v && !a) { $("renReset").hidden = false; return; }
+    store.set("crz.ren", ren); compute(); renderRen(); view = null; drawMap(); syncFromCrz(false);
   };
   $("ea1").addEventListener("input", onEa("ea1"));
   $("ea2").addEventListener("input", onEa("ea2"));
-  $("renReset").addEventListener("click", () => { ren = {}; store.set("crz.ren", ren); compute(); renderRen(); view = null; drawMap(); });
+  $("renReset").addEventListener("click", () => { ren = {}; store.set("crz.ren", ren); compute(); renderRen(); view = null; drawMap(); syncFromCrz(false); });
+  on("sync", ({ patch, source }) => {
+    if (source === "crz" || !patch) return;
+    if (ofp && !ofp.manual && (patch.ea1 !== undefined || patch.ea2 !== undefined)) {
+      let changed = false;
+      if (patch.ea1 && airport(patch.ea1)) { const id = airport(patch.ea1).id; if (ren.ea1 !== id) { ren.ea1 = id; changed = true; } }
+      if (patch.ea2 && airport(patch.ea2)) { const id = airport(patch.ea2).id; if (ren.ea2 !== id) { ren.ea2 = id; changed = true; } }
+      if (changed) { ren.manual = false; ren.windPt = null; ren.eta1 = ren.eta2 = ""; store.set("crz.ren", ren); compute(); renderRen(); view = null; drawMap(); }
+    } else if ((!ofp || ofp.manual) && (patch.dep !== undefined || patch.dest !== undefined)) {
+      let changed = false;
+      if (patch.dep !== undefined && $("pairDep").value !== patch.dep) { $("pairDep").value = patch.dep; changed = true; }
+      if (patch.dest !== undefined && $("pairDst").value !== patch.dest) { $("pairDst").value = patch.dest; changed = true; }
+      if (changed) onPair();
+    }
+  });
 
   // ---------- map ----------
   let LAND = null, view = null, proj = null, raf = 0;
@@ -1937,13 +2391,31 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     const H = Math.round(Math.max(300, Math.min(560, W * 0.8)));
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H);
 
-    const rings = [];
+    const rings = [], renRings = [];
     const same = unchanged();
-    const ringApts = same ? ofpAlts().map(airport).filter(Boolean) : [calc && calc.a1, calc && calc.a2].filter(Boolean);
-    ringApts.forEach((a) => rings.push({ a, pts: circle(a, calc.R) }));
-    // the other en-route adequate airports (ERA) from the OFP, drawn faintly
-    const eraApts = ((ofp.edto && ofp.edto.adequate) || []).map(airport).filter((a) => a && !ringApts.some((x) => x.id === a.id));
-    const eraRings = eraApts.map((a) => ({ a, pts: circle(a, calc.R) }));
+    const bias = (a) => (calc && calc.cal && calc.cal[a.icao || a.id]) || 0;
+    const eaApts = (same ? ofpAlts().map(airport) : [calc && calc.a1, calc && calc.a2]).filter(Boolean);
+    const changedApts = (calc && calc.changedApts) || [];
+    const changedIds = new Set(changedApts.map((a) => a.id));
+    // Purple 420 NM ring for every airport changed during re-nomination
+    changedApts.forEach((a) => renRings.push({ a, pts: circle(a, calc.R - bias(a)) }));
+    // Prominent teal 420 NM rings: the unchanged adequate airports bounding the EDTO segment (EEP/EXP), per UAD chart.
+    // Falls back to the nominated alternates when there is no EDTO segment.
+    const segRingApts = [];
+    const addRing = (a) => { if (a && !changedIds.has(a.id) && !segRingApts.some((x) => x.id === a.id)) segRingApts.push(a); };
+    if (calc && !calc.noSegment && (calc.eepApt || calc.expApt)) { addRing(calc.eepApt); addRing(calc.expApt); }
+    else eaApts.forEach(addRing);
+    segRingApts.forEach((a) => rings.push({ a, pts: circle(a, calc.R - bias(a)) }));
+    // Other adequate airports (ERA) and nominated alternates not already drawn as a prominent ring, drawn faintly at 420 NM
+    const eraApts = [];
+    const addEra = (a) => { if (a && !changedIds.has(a.id) && !segRingApts.some((x) => x.id === a.id) && !eraApts.some((x) => x.id === a.id)) eraApts.push(a); };
+    ((ofp.edto && ofp.edto.adequate) || []).map(airport).forEach(addEra);
+    eaApts.forEach(addEra);
+    const eraRings = eraApts.map((a) => ({ a, pts: circle(a, calc.R - bias(a)) }));
+    const markApts = [];
+    const addMark = (a) => { if (a && !changedIds.has(a.id) && !markApts.some((x) => x.id === a.id)) markApts.push(a); };
+    eaApts.forEach(addMark);
+    segRingApts.forEach(addMark);
     const r = calc && calc.r && !calc.r.error ? calc.r : null;
     const midOnly = !r && calc && calc.r && calc.r.mid ? calc.r : null;
 
@@ -1956,7 +2428,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     if (!view) {
       let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
       const grow = (p) => { const [x, y] = P(p); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
-      ofp.points.forEach(grow); rings.forEach((r) => r.pts.forEach(grow)); eraRings.forEach((r) => r.pts.forEach(grow));
+      ofp.points.forEach(grow); rings.forEach((r) => r.pts.forEach(grow)); renRings.forEach((r) => r.pts.forEach(grow)); eraRings.forEach((r) => r.pts.forEach(grow));
       { const L = qList(); L.forEach(grow); qEdps(L).forEach((e) => { circle(e.A, e.r).forEach(grow); circle(e.B, e.r).forEach(grow); }); }
       view = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, z: Math.min(W / ((x1 - x0) * 1.06 || 1), H / ((y1 - y0) * 1.06 || 1)), fit: true };
     }
@@ -1964,31 +2436,36 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     const path = (pts) => pts.map((p, i) => { const [x, y] = S(p); return (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1); }).join("");
     const out = [];
 
-    // land
+    // land (inline projection + array join to avoid per-vertex object/string churn)
     const lonW = proj.lon0 + (view.cx - W / 2 / view.z) / proj.k, lonE = proj.lon0 + (view.cx + W / 2 / view.z) / proj.k;
     const latN = proj.lat0 - (view.cy - H / 2 / view.z), latS = proj.lat0 - (view.cy + H / 2 / view.z);
-    let d = "";
+    const segs = [], pk = proj.k, lon0 = proj.lon0, lat0 = proj.lat0, hw = W / 2, hh = H / 2, vcx = view.cx, vcy = view.cy, vz = view.z;
     for (const r of land()) {
       if (r.x1 < lonW || r.x0 > lonE || r.y1 < latS || r.y0 > latN) continue;
-      if ((r.x1 - r.x0) * view.z < 1.5 && (r.y1 - r.y0) * view.z < 1.5) continue;
-      let lx = null, ly = null, first = true;
-      for (let i = 0; i < r.pts.length; i += 2) {
-        const [x, y] = S({ lon: r.pts[i], lat: r.pts[i + 1] });
-        if (lx != null && Math.abs(x - lx) < 0.8 && Math.abs(y - ly) < 0.8 && i < r.pts.length - 2) continue;
-        d += (first ? "M" : "L") + x.toFixed(1) + " " + y.toFixed(1); first = false; lx = x; ly = y;
+      if ((r.x1 - r.x0) * vz < 1.5 && (r.y1 - r.y0) * vz < 1.5) continue;
+      const pts = r.pts, n = pts.length;
+      let lx = 1e9, ly = 1e9, first = true;
+      for (let i = 0; i < n; i += 2) {
+        const px = ((((pts[i] - lon0 + 540) % 360) - 180) * pk);
+        const py = -(pts[i + 1] - lat0);
+        const x = hw + (px - vcx) * vz, y = hh + (py - vcy) * vz;
+        if (!first && Math.abs(x - lx) < 1.4 && Math.abs(y - ly) < 1.4 && i < n - 2) continue;
+        segs.push((first ? "M" : "L") + x.toFixed(1) + " " + y.toFixed(1));
+        first = false; lx = x; ly = y;
       }
-      d += "Z";
+      if (!first) segs.push("Z");
     }
-    out.push(`<path class="land" d="${d}"/>`);
+    out.push(`<path class="land" d="${segs.join("")}"/>`);
 
     // graticule
     const span = Math.max(lonE - lonW, latN - latS), step = span > 60 ? 20 : span > 25 ? 10 : span > 10 ? 5 : span > 4 ? 2 : 1;
     for (let lo = Math.ceil(lonW / step) * step; lo <= lonE; lo += step) { const [x] = S({ lon: lo, lat: 0 }); out.push(`<path class="grat" d="M${x.toFixed(1)} 0V${H}"/><text class="gl" x="${(x + 3).toFixed(1)}" y="${H - 4}">${Math.abs(lo)}${lo < 0 ? "W" : "E"}</text>`); }
     for (let la = Math.ceil(latS / step) * step; la <= latN; la += step) { const [, y] = S({ lon: proj.lon0, lat: la }); out.push(`<path class="grat" d="M0 ${y.toFixed(1)}H${W}"/><text class="gl" x="3" y="${(y - 3).toFixed(1)}">${Math.abs(la)}${la < 0 ? "S" : "N"}</text>`); }
 
-    // 60 min rings
+    // 60 min rings (faint ERA, unchanged teal, re-nominated purple on top)
     eraRings.forEach((r) => out.push(`<path class="ring era" d="${path(r.pts)}Z"/>`));
     rings.forEach((r) => out.push(`<path class="ring" d="${path(r.pts)}Z"/>`));
+    renRings.forEach((r) => out.push(`<path class="ring ren" d="${path(r.pts)}Z"/>`));
 
     // labels are placed after all shapes, skipping any that would overlap
     const labels = [], boxes = [];
@@ -2001,13 +2478,16 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     } else if (midOnly) {
       out.push(`<path class="trk" d="${path([calc.a1, midOnly.mid, calc.a2])}"/>`);
     }
-    // route, with the part outside both rings highlighted
+    // route, with the part outside all adequate 420 NM rings highlighted
     out.push(`<path class="rte" d="${path(ofp.points)}"/>`);
-    if (r && calc.eep && calc.exp && calc.exp.s > calc.eep.s) {
-      const seg = [calc.eep];
-      route.pts.forEach((p, i) => { if (route.cum[i] > calc.eep.s && route.cum[i] < calc.exp.s) seg.push(p); });
-      seg.push(calc.exp);
-      out.push(`<path class="seg" d="${path(seg)}"/>`);
+    if (r && !calc.noSegment && (calc.eep || calc.exp)) {
+      const s0 = calc.eep ? calc.eep.s : 0, s1 = calc.exp ? calc.exp.s : route.total;
+      if (s1 > s0) {
+        const seg = [calc.eep || route.at(0)];
+        route.pts.forEach((p, i) => { if (route.cum[i] > s0 && route.cum[i] < s1) seg.push(p); });
+        seg.push(calc.exp || route.at(route.total));
+        out.push(`<path class="seg" d="${path(seg)}"/>`);
+      }
     }
     // waypoints
     ofp.points.forEach((p, i) => {
@@ -2015,27 +2495,36 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       if (end) { out.push(`<circle class="end" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/>`); label(p, p.name, "", true); }
       else if (!p.pseudo) { out.push(`<circle class="wp" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6"/>`); label(p, p.name, "m"); }
     });
-    // alternates
-    eraApts.forEach((a) => { const [x, y] = S(a); out.push(`<rect class="apt era" x="${(x - 4).toFixed(1)}" y="${(y - 4).toFixed(1)}" width="8" height="8" rx="2"/>`); if (a.id !== ofp.depIcao && a.id !== ofp.destIcao) label(a, a.id, "e"); });
-    ringApts.forEach((a) => { const [x, y] = S(a); out.push(`<rect class="apt" x="${(x - 5).toFixed(1)}" y="${(y - 5).toFixed(1)}" width="10" height="10" rx="2"/>`); label(a, a.id, "k", true); });
-    // EDTO points
+    // alternates and bounding adequate airports
+    eraApts.filter((a) => !markApts.some((x) => x.id === a.id)).forEach((a) => { const [x, y] = S(a); out.push(`<rect class="apt era" x="${(x - 4).toFixed(1)}" y="${(y - 4).toFixed(1)}" width="8" height="8" rx="2"/>`); if (a.id !== ofp.depIcao && a.id !== ofp.destIcao) label(a, a.id, "e"); });
+    markApts.forEach((a) => { const [x, y] = S(a); out.push(`<rect class="apt" x="${(x - 5).toFixed(1)}" y="${(y - 5).toFixed(1)}" width="10" height="10" rx="2"/>`); label(a, a.id, "k", true); });
+    changedApts.forEach((a) => { const [x, y] = S(a); out.push(`<rect class="apt ren" x="${(x - 5).toFixed(1)}" y="${(y - 5).toFixed(1)}" width="10" height="10" rx="2"/>`); label(a, a.id, "p", true); });
+    // EDTO points (new EEP / ETP / EXP drawn in purple on re-nomination)
     const dot = (p, cls, text, tcls) => { const [x, y] = S(p); out.push(`<circle class="pt ${cls}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/>`); label(p, text, tcls, true); };
+    const newEep = !same && !!calc.eep && !!(calc.eepApt && changedIds.has(calc.eepApt.id));
+    const newExp = !same && !!calc.exp && !!(calc.expApt && changedIds.has(calc.expApt.id));
+    const newEtp = !same && !!(r && r.etp);
     if (r) {
       const [mx, my] = S(r.mid); out.push(`<path class="pt edp" d="M${mx - 5} ${my}L${mx} ${my - 5}L${mx + 5} ${my}L${mx} ${my + 5}Z"/>`); label(r.mid, "halfway", "g", true);
-      if (calc.eep) dot(calc.eep, "ee", "EEP", "");
-      if (calc.exp) dot(calc.exp, "ee", "EXP", "");
+      if (calc.eep) dot(calc.eep, newEep ? "ren" : "ee", "EEP", newEep ? "p" : "");
+      if (calc.exp) dot(calc.exp, newExp ? "ren" : "ee", "EXP", newExp ? "p" : "");
       const apart = r.etp ? Math.hypot(S(r.etp)[0] - S(r.edp)[0], S(r.etp)[1] - S(r.edp)[1]) : 0;
-      dot(r.edp, "edp", r.etp && apart < 4 ? (Math.abs(r.etpShift) < 1 ? "EDP = ETP" : "EDP / ETP") : "EDP", "g");
-      if (r.etp && apart >= 4) dot(r.etp, "etp", "ETP", "r");
+      dot(r.edp, r.etp && apart < 4 && newEtp ? "ren" : "edp", r.etp && apart < 4 ? (Math.abs(r.etpShift) < 1 ? "EDP = ETP" : "EDP / ETP") : "EDP", r.etp && apart < 4 && newEtp ? "p" : "g");
+      if (r.etp && apart >= 4) dot(r.etp, newEtp ? "ren" : "etp", "ETP", newEtp ? "p" : "r");
     } else if (midOnly) {
       const [mx, my] = S(midOnly.mid); out.push(`<path class="pt edp" d="M${mx - 5} ${my}L${mx} ${my - 5}L${mx + 5} ${my}L${mx} ${my + 5}Z"/>`); label(midOnly.mid, "direct EDP", "g", true);
     }
     // yellow rings: for each pair, a ring round each airport as big as the EDP distance, so the edges meet on the route
     const qs = qList(), qe = qEdps(qs);
     if (edpq.pick) {
-      // every airport in view, so there is something to tap
-      const inView = allAirports().map((a) => [a, S(a)]).filter(([, [x, y]]) => x > -5 && y > -5 && x < W + 5 && y < H + 5);
-      if (inView.length <= 800) inView.forEach(([, [x, y]]) => out.push(`<circle class="dbapt" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2"/>`));
+      // every airport in view, pre-filtered by lat/lon bounds before projecting
+      const inView = [];
+      for (const a of allAirports()) {
+        if (a.lat < latS - 1 || a.lat > latN + 1) continue;
+        const [x, y] = S(a);
+        if (x > -5 && y > -5 && x < W + 5 && y < H + 5) { inView.push([x, y]); if (inView.length > 800) break; }
+      }
+      if (inView.length <= 800) inView.forEach(([x, y]) => out.push(`<circle class="dbapt" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2"/>`));
     }
     qe.forEach((e) => { out.push(`<path class="qring" d="${path(circle(e.A, e.r))}Z"/><path class="qring" d="${path(circle(e.B, e.r))}Z"/>`); });
     qe.forEach((e) => { const [x, y] = S(e.p); out.push(`<circle class="qx" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/>`); label(e.p, nm(e.r), "q", true); });
@@ -2057,12 +2546,13 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
         break;
       }
     }
-    svg.innerHTML = out.join("");
-    mapGeo = { S, W, H };
-    $("mapSub").textContent = `60 min ring = ${calc.R} NM`;
-    $("mapLegend").innerHTML = `<span><i style="background:var(--accent)"></i>EDTO alternate, 60 min ring</span>` +
+    svg.innerHTML = `<g id="mapScene">${out.join("")}</g>`;
+    mapGeo = { S, W, H, rv: { cx: view.cx, cy: view.cy, z: view.z, W, H } };
+    $("mapSub").textContent = `60 min ring = ${calc.R} NM (adequate)`;
+    $("mapLegend").innerHTML = (segRingApts.length ? `<span><i style="background:var(--accent)"></i>${calc.R} NM adequate ring (${segRingApts.map((a) => esc(a.id)).join(", ")})</span>` : "") +
+      (changedApts.length ? `<span><i style="background:var(--ren)"></i>Re-nominated (${changedApts.map((a) => esc(a.id)).join(", ")}) · new ring / EEP / ETP / EXP</span>` : "") +
       (eraApts.length ? `<span><i style="background:var(--accent);opacity:.35"></i>Other ERA (${eraApts.map((a) => esc(a.id)).join(" ")})</span>` : "") +
-      (r ? `<span><i style="background:var(--warn)"></i>EEP / EXP</span><span><i style="background:#16a34a"></i>halfway fix, 90° line, EDP</span><span><i style="background:var(--err)"></i>ETP, EDTO segment</span>` :
+      (r ? `<span><i style="background:var(--warn)"></i>EEP / EXP</span><span><i style="background:#16a34a"></i>halfway fix, 90° line, EDP</span><span><i style="background:var(--err)"></i>${newEtp ? "EDTO segment" : "ETP, EDTO segment"}</span>` :
         (midOnly ? `<span><i style="background:#16a34a"></i>direct EDP</span>` : "")) +
       (qe.length ? `<span><i style="background:#facc15"></i>Equi Distance</span>` : "") +
       (edpq.pick ? `<span><i style="background:var(--muted)"></i>Tap an airport to add it; tap a yellow one to remove it</span>` : "");
@@ -2141,17 +2631,28 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   let aptList = null;
   const allAirports = () => { if (!aptList) { airport("XXXX"); aptList = aptIndex ? [...new Set(aptIndex.values())] : []; } return aptList; };
 
-  // pan and zoom
+  // pan and zoom (instant SVG transform during gesture; crisp redraw on settle)
   (function () {
     const svg = $("map"), ptr = new Map();
-    let last = null;
+    let last = null, settleTimer = 0;
     const at = (e) => { const b = svg.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
-    const zoomAt = (f, x, y) => {
+    const previewTransform = (immediate) => {
+      clearTimeout(settleTimer);
+      if (immediate || !mapGeo || !mapGeo.rv || !view) { drawMap(); return; }
+      const g = $("mapScene");
+      if (!g) { drawMap(); return; }
+      const rv = mapGeo.rv, sc = view.z / rv.z;
+      const tx = rv.W / 2 * (1 - sc) + (rv.cx - view.cx) * view.z;
+      const ty = rv.H / 2 * (1 - sc) + (rv.cy - view.cy) * view.z;
+      g.setAttribute("transform", `translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${sc.toFixed(4)})`);
+      settleTimer = setTimeout(() => { drawMap(); }, 90);
+    };
+    const zoomAt = (f, x, y, immediate) => {
       if (!view) return;
       const W = svg.clientWidth, H = svg.clientHeight, z = Math.max(2, Math.min(4000, view.z * f));
       // keep the map point under (x, y) fixed
       view.cx += (x - W / 2) * (1 / view.z - 1 / z); view.cy += (y - H / 2) * (1 / view.z - 1 / z); view.z = z; view.fit = false;
-      drawMap();
+      previewTransform(immediate);
     };
     let down = null;
     svg.addEventListener("pointerdown", (e) => { svg.setPointerCapture(e.pointerId); ptr.set(e.pointerId, at(e)); last = null; down = ptr.size === 1 ? { p: at(e), moved: 0 } : null; });
@@ -2159,19 +2660,26 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       if (!ptr.has(e.pointerId) || !view) return;
       const prev = ptr.get(e.pointerId), cur = at(e); ptr.set(e.pointerId, cur);
       if (down) down.moved = Math.max(down.moved, Math.hypot(cur[0] - down.p[0], cur[1] - down.p[1]));
-      if (ptr.size === 1) { view.cx -= (cur[0] - prev[0]) / view.z; view.cy -= (cur[1] - prev[1]) / view.z; view.fit = false; drawMap(); }
+      if (ptr.size === 1) { view.cx -= (cur[0] - prev[0]) / view.z; view.cy -= (cur[1] - prev[1]) / view.z; view.fit = false; previewTransform(false); }
       else if (ptr.size === 2) {
         const [a, b] = [...ptr.values()], dd = Math.hypot(a[0] - b[0], a[1] - b[1]);
-        if (last) zoomAt(dd / last, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+        if (last) zoomAt(dd / last, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, false);
         last = dd;
       }
     });
-    const up = (e) => { const tap = down && down.moved < 6 && ptr.size === 1 && e.type === "pointerup"; ptr.delete(e.pointerId); last = null; if (tap) pickAt(...down.p); down = null; };
+    const up = (e) => {
+      const tap = down && down.moved < 6 && ptr.size === 1 && e.type === "pointerup";
+      const moved = down && down.moved >= 6;
+      ptr.delete(e.pointerId); last = null;
+      if (tap) pickAt(...down.p);
+      else if (moved && ptr.size === 0) { clearTimeout(settleTimer); drawMap(); }
+      down = null;
+    };
     svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
-    svg.addEventListener("wheel", (e) => { e.preventDefault(); const [x, y] = at(e); zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, x, y); }, { passive: false });
-    $("zIn").addEventListener("click", () => zoomAt(1.5, svg.clientWidth / 2, svg.clientHeight / 2));
-    $("zOut").addEventListener("click", () => zoomAt(1 / 1.5, svg.clientWidth / 2, svg.clientHeight / 2));
-    $("zFit").addEventListener("click", () => { view = null; drawMap(); });
+    svg.addEventListener("wheel", (e) => { e.preventDefault(); const [x, y] = at(e); zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, x, y, false); }, { passive: false });
+    $("zIn").addEventListener("click", () => zoomAt(1.5, svg.clientWidth / 2, svg.clientHeight / 2, true));
+    $("zOut").addEventListener("click", () => zoomAt(1 / 1.5, svg.clientWidth / 2, svg.clientHeight / 2, true));
+    $("zFit").addEventListener("click", () => { clearTimeout(settleTimer); view = null; drawMap(); });
     window.addEventListener("resize", () => { if (view && view.fit) view = null; drawMap(); });
     window.addEventListener("tabshow", (e) => { if (e.detail === "crz") { if (view && view.fit) view = null; drawMap(); } });
   })();
@@ -2182,6 +2690,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   }));
   function renderAll() { proj = null; compute(); renderSummary(); renderRen(); drawMap(); if (ofp) renderEdpq(); }
   renderAll();
+  if (ofp) syncFromCrz(true, true);
 })();
 </script>
 <script>

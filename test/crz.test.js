@@ -222,3 +222,45 @@ test("EDP rings: a ring round each airport as big as the EDP distance meets the 
   assert.ok(x.distA > q.half - 1e-6);                                     // r is at least half the gap, so the rings meet or cross
   near(x.distA, 558.8, 0.5);
 });
+
+test("EEP with SAP != AAP (MH199 VOHS/VOMM): 60 min ring stays 420 NM and EDTO segment comes from furthest adequate airport", () => {
+  const sample = [
+    "ENROUTE ALTN : ERA: VOHS-VOMM-VTSP-WMKP-WIMM-WMKK EA: VOHS-VTSP",
+    "SPEED SCHEDULES",
+    "(DX) - 1 ENG DEPR - 310 IAS",
+    "EDTO INFORMATION",
+    "EDTO SAP ELTME TIME DIST MORA ICE CFUEL FOB COND",
+    "EEP VOHS 0139 0146 626 036 0.0 5.4 9.4 DX",
+    "N1058.4 E08700.1 (VOMM) P15 P003",
+    "ETP1 VOHS/VTSP 0145 0154 677/643 036/027 0.0 5.9 9.1 DX",
+    "N1035.2 E08746.4 P15/P15 P003/M015",
+    "EXP VTSP 0216 0116 420 027 0.0 3.9 7.8 DX",
+    "N0855.3 E09118.0 (VTSP) P15 M015",
+    "COORDINATES INFORMATION",
+    "WPT VOHS MMV IDASO",
+    "N1714.4 E07825.7 N1259.3 E08009.3 N1239.6 E08333.4",
+    "ENTRY ETP1 EXIT",
+    "N1058.4 E08700.1 N1035.2 E08746.4 N0855.3 E09118.0",
+    "LAGOG WMKK",
+    "N0835.7 E09159.8 N0244.6 E10141.9",
+  ].join("\n");
+  const p = C.parseOFP(sample);
+  assert.equal(p.edto.oneHourNm, 420);                                    // NOT 626 (SAP distance to VOHS)
+  const eepRow = p.edto.points.find((x) => x.name === "EEP");
+  assert.equal(eepRow.airports[0], "VOHS");
+  assert.equal(eepRow.aap, "VOMM");
+  const VOHS = { id: "VOHS", lat: 17.2403, lon: 78.4294 };
+  const VOMM = { id: "VOMM", lat: 12.9900, lon: 80.1693 };
+  const WMKK = { id: "WMKK", lat: 2.7456, lon: 101.7099 };
+  const route = C.makeRoute(p.points);
+  const segs = C.edtoSegments(route, [VOHS, VOMM, VTSP, WMKK], 420);
+  assert.equal(segs.length, 1);
+  assert.equal(segs[0].eepApt.id, "VOMM");                                // furthest adequate airport, NOT VOHS
+  assert.equal(segs[0].expApt.id, "VTSP");
+  assert.ok(C.dist(segs[0].eep, eepRow) < 1.5);
+  assert.ok(C.dist(segs[0].exp, p.edto.points.find((x) => x.name === "EXP")) < 1.5);
+  // Renominating to VOMM / VTSP still has an EDP beyond 420 NM inside the EDTO segment
+  const ren = C.renominate(route, VOMM, VTSP, { tas: 353, windKt: 0 });
+  assert.ok(ren.edpDist1 > 420);
+  assert.ok(ren.edp.s > segs[0].eep.s && ren.edp.s < segs[0].exp.s);
+});

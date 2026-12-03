@@ -155,6 +155,41 @@
     return crossings(route, (p) => dist(p, c) - radius).map((x) => Object.assign(route.at(x.s), { exit: x.rising }));
   }
 
+  /**
+   * EDTO segments along route where every adequate airport is farther than radius NM (normally 420 NM).
+   * Returns [{ eep, eepApt, exp, expApt }]: eep is where the route leaves the furthest adequate airport's
+   * ring, exp is where it enters the next adequate airport's ring.
+   */
+  function edtoSegments(route, apts, radius, biasOf) {
+    const list = (apts || []).filter(Boolean);
+    if (!list.length || !route || route.total <= 0) return [];
+    const bias = biasOf || (() => 0);
+    const nearest = (p) => {
+      let best = null, bestD = Infinity;
+      for (const a of list) {
+        const d = dist(p, a) + bias(a);
+        if (d < bestD) { bestD = d; best = a; }
+      }
+      return { a: best, d: bestD };
+    };
+    const xs = crossings(route, (p) => nearest(p).d - radius);
+    const segs = [];
+    let cur = nearest(route.at(0)).d > radius ? { eep: null, eepApt: null, exp: null, expApt: null } : null;
+    for (const x of xs) {
+      const p = route.at(x.s), apt = nearest(p).a;
+      if (x.rising) {
+        cur = { eep: p, eepApt: apt, exp: null, expApt: null };
+      } else {
+        if (!cur) cur = { eep: null, eepApt: null, exp: null, expApt: null };
+        cur.exp = p; cur.expApt = apt;
+        segs.push(cur);
+        cur = null;
+      }
+    }
+    if (cur) segs.push(cur);
+    return segs;
+  }
+
   /** The real fixes either side of along-route distance s (pseudo points such as ETP1 or T-O-C are skipped). */
   function legAt(route, s) {
     let before = null, after = null;
@@ -187,20 +222,28 @@
     const D = (p, k) => dist(p, k ? ea2 : ea1) + bias[k];
 
     // Step 2: direct track EA1 -> EA2, halfway point, 90 degree line to the route
-    const trackDist = dist(ea1, ea2);
-    if (trackDist < 1) return { error: "Choose two different airports." };
-    const trackT = bearing(ea1, ea2);
-    const half = trackDist / 2;
-    const mid = dest(ea1, trackT, half);
+    // Reuse precomputed still-air EDP geometry when opts.base is provided.
+    let trackDist, trackT, trackM, half, mid, edp, radialT, radialM, radialDist, side, edpDist1, edpDist2, edpLeg;
+    if (opts.base && opts.base.edp) {
+      ({ trackDist, trackT, trackM, half, mid, edp, radialT, radialM, radialDist, side, edpDist1, edpDist2, edpLeg } = opts.base);
+    } else {
+      trackDist = dist(ea1, ea2);
+      if (trackDist < 1) return { error: "Choose two different airports." };
+      trackT = bearing(ea1, ea2);
+      trackM = toMag(trackT, ea1);
+      half = trackDist / 2;
+      mid = dest(ea1, trackT, half);
 
-    // The line at 90 degrees through the halfway point is where both airports are equally far, so the EDP is where the route's distance to EA1 equals its distance to EA2.
-    const xs = crossings(route, (p) => D(p, 0) - D(p, 1));
-    if (!xs.length) return { error: "The route never passes a point equally distant from " + ea1.id + " and " + ea2.id + ". Check the airport order and the route.", trackT, trackM: toMag(trackT, ea1), trackDist, half, mid };
-    const edp = xs.map((x) => route.at(x.s)).sort((a, b) => dist(a, mid) - dist(b, mid))[0];
-    const radialT = bearing(mid, edp), radialDist = dist(mid, edp);
-    // Is the route to the right or left of the EA1 -> EA2 track? (handout: right = add 90, left = subtract 90)
-    const side = norm360(radialT - trackT) < 180 ? "right" : "left";
-    const edpDist1 = D(edp, 0), edpDist2 = D(edp, 1);
+      // The line at 90 degrees through the halfway point is where both airports are equally far, so the EDP is where the route's distance to EA1 equals its distance to EA2.
+      const xs = crossings(route, (p) => D(p, 0) - D(p, 1));
+      if (!xs.length) return { error: "The route never passes a point equally distant from " + ea1.id + " and " + ea2.id + ". Check the airport order and the route.", trackT, trackM, trackDist, half, mid };
+      edp = xs.map((x) => route.at(x.s)).sort((a, b) => dist(a, mid) - dist(b, mid))[0];
+      radialT = bearing(mid, edp); radialM = toMag(radialT, mid); radialDist = dist(mid, edp);
+      // Is the route to the right or left of the EA1 -> EA2 track? (handout: right = add 90, left = subtract 90)
+      side = norm360(radialT - trackT) < 180 ? "right" : "left";
+      edpDist1 = D(edp, 0); edpDist2 = D(edp, 1);
+      edpLeg = legAt(route, edp.s);
+    }
 
     // Step 3: time to each airport from a point, with the wind
     const timeTo = (p, ea) => {
@@ -210,9 +253,9 @@
     };
     const t1 = timeTo(edp, ea1), t2 = timeTo(edp, ea2);
     const out = {
-      ea1, ea2, trackT, trackM: toMag(trackT, ea1), trackDist, half, mid,
-      radialT, radialM: toMag(radialT, mid), radialOffset: side === "right" ? "+90" : "-90", side, radialDist,
-      edp, edpLeg: legAt(route, edp.s), edpDist1, edpDist2,
+      ea1, ea2, trackT, trackM, trackDist, half, mid,
+      radialT, radialM, radialOffset: side === "right" ? "+90" : "-90", side, radialDist,
+      edp, edpLeg, edpDist1, edpDist2,
       tas, windDir, windKt, wc: wcs, bias, nmPerMin: tas / 60, t1, t2,
     };
     if (t1 == null || t2 == null) { out.etpError = "Wind too strong for the entered TAS."; return out; }
@@ -360,8 +403,10 @@
     m = /AVG\s*ISA:?\s*([PM])\s?(\d{1,2})/.exec(all); if (m) out.avgIsa = (m[1] === "P" ? 1 : -1) * +m[2];
     m = /DIST\/EET\s+(\d{2,5})\/(\d{1,2}):(\d{2})/.exec(all);
     if (m) { if (out.grdDist == null) out.grdDist = +m[1]; out.eetMin = +m[2] * 60 + +m[3]; }
-    m = /\bZFW\s+(\d{4,6})/.exec(all); if (m) out.zfw = +m[1];
-    m = /EST\s+T\/OFF\s+FUEL\s+(\d{3,6})/.exec(all); if (m) out.takeoffFuel = +m[1];
+    m = /\bZFW\s+(\d{4,6})\b/.exec(all); if (m) out.zfw = +m[1];
+    m = /\bTOW\s+(\d{4,6})\b/.exec(all); if (m) out.tow = +m[1];
+    m = /(?:EST\s+)?T\/OFF\s+FUEL\s+(\d{3,6})\b/.exec(all) || /\bBLOCK\s+FUEL\s+[A-Z]{3}\s+(\d{3,6})\b/.exec(all); if (m) out.takeoffFuel = +m[1];
+    m = /PER\s+FACTOR\s+([PM])(\d+(?:\.\d+)?)/.exec(all); if (m) out.perfFactor = (m[1] === "P" ? 1 : -1) * +m[2];
 
     // ---- route, level, speed ----
     m = /FMS\s+COST\s+INDEX:?\s*(\S+)/.exec(all) || /\b(M\d{2}\/CI\d+(?:\/M\d{2}\/CI\d+)?)\b/.exec(all);
@@ -393,26 +438,34 @@
     if (m) out.edto.alternates = m[1].split("-").map((s) => s.trim());
     m = /\bERA:\s*([A-Z]{4}(?:\s*-\s*[A-Z]{4})+)/.exec(all);
     if (m) out.edto.adequate = m[1].split("-").map((s) => s.trim());
-    const speeds = [...all.matchAll(/\((DX|1X|DC)\)\s*-\s*([^\n]*?)\s*-\s*([^\n]+)/g)];
+    const speeds = [...all.matchAll(/\((DX|1X|DC)\)\s*-\s*([^\n(]*?)\s*-\s*([^\n(]+?)(?=\s*\((?:DX|1X|DC)\)|\n|$)/g)];
     if (speeds.length) out.edto.speeds = speeds.map((s) => ({ code: s[1], what: s[2].trim(), speed: s[3].trim() }));
     {
-      // "ETP1  VCBI/VTSP  0145 0138  520/594  103/031  0.0  5.3  9.4  DX" then a coordinates line
+      // "ETP1  VCBI/VTSP  0145 0138  520/594  103/031  0.0  5.3  9.4  DX" then a coordinates/(AAP)/ISA/WC line (or all on one line)
       const ROW = /^\s*(SETP\d*|ETP\d*|EEP\d*|EXP\d*|CP\d*)\s+([A-Z]{4}(?:\/[A-Z]{4})?)\s+(\d{4})\s+(\d{4})\s+(\d{1,4})(?:\/(\d{1,4}))?\s+\S+\s+(\d+\.\d)\s+(\d+\.\d)\s+(\d+\.\d)\s+([A-Z0-9]{2})\b/;
       const start = lines.findIndex((l) => /^\s*EDTO\s+INFORMATION/.test(l));
       for (let i = start; start >= 0 && i < lines.length; i++) {
-        if (/ENRTE\s+ALTNS|^\s*PAGE\s+\d/.test(lines[i]) && i > start + 2) break;
+        if (/^\s*ENRTE\s+ALTNS|^\s*PAGE\s+\d/.test(lines[i]) && i > start + 2) break;
         const r = ROW.exec(lines[i]);
         if (!r) continue;
-        const c = [...(lines[i + 1] || "").matchAll(COORD)][0];
+        const tail = lines[i].slice(r.index + r[0].length);
+        const line2 = [...tail.matchAll(COORD)].length ? tail : (lines[i + 1] || "");
+        const c = [...line2.matchAll(COORD)][0];
         const pt = {
           name: r[1], airports: r[2].split("/"), eltm: hm(r[3]), divTimeMin: hm(r[4]),
           dist: r[6] != null ? [+r[5], +r[6]] : [+r[5]], ice: +r[7], critFuel: +r[8], fob: +r[9], cond: r[10],
         };
         if (c) { pt.lat = dm(c[1], c[2], c[3]); pt.lon = dm(c[4], c[5], c[6]); }
+        // adequate airport in parentheses on EEP/EXP rows, e.g. "(VOMM)" when SAP != AAP
+        const aap = /\(([A-Z]{4})\)/.exec(line2);
+        if (aap) pt.aap = aap[1];
         // second line: ISA deviations then wind components, e.g. "P14/P15 M030/P015" (P = tailwind)
-        const wc = /\s([PM]\d{3}(?:\/[PM]\d{3})?)\s*$/.exec(lines[i + 1] || "");
+        const isaM = /\s([PM]\d{2}(?:\/[PM]\d{2})?)\s+[PM]\d{3}/.exec(line2);
+        if (isaM) pt.isa = isaM[1].split("/").map((v) => (v[0] === "P" ? 1 : -1) * +v.slice(1));
+        const wc = /\s([PM]\d{3}(?:\/[PM]\d{3})?)(?:\s+-{4,}|\s*ENRTE\s+ALTNS|\s*$)/.exec(line2);
         if (wc) pt.wc = wc[1].split("/").map((w) => (w[0] === "P" ? 1 : -1) * +w.slice(1));
         out.edto.points.push(pt);
+        if (/ENRTE\s+ALTNS/.test(lines[i])) break;
       }
       // alternates named by the EEP/ETP/EXP rows, if the "EA:" line was not found
       if (!out.edto.alternates.length) {
@@ -423,13 +476,16 @@
       // "VTSP 03:20 06:13   WX MIN: 1086-3900   FCST WX: 9999-9999" (ceiling ft - visibility m; 9999 = none / 10 km+)
       out.edto.wx = [];
       const wi = lines.findIndex((l) => /ENRTE\s+ALTNS\s*\(WEATHER\s+SUITABILITY/.test(l));
-      for (let i = wi + 1; wi >= 0 && i < lines.length && i < wi + 20; i++) {
-        const w = /^\s*([A-Z]{4})\s+(\d{2}):?(\d{2})\s+(\d{2}):?(\d{2})\s+WX\s+MIN:\s*(\d+)\s*-\s*(\d+)\s+FCST\s+WX:\s*(\d+)\s*-\s*(\d+)/.exec(lines[i]);
-        if (w) out.edto.wx.push({ icao: w[1], from: +w[2] * 60 + +w[3], to: +w[4] * 60 + +w[5], minCeil: +w[6], minVis: +w[7], fcCeil: +w[8], fcVis: +w[9] });
-        else if (out.edto.wx.length && !/^\s*$/.test(lines[i])) break;
+      const WX = /\b([A-Z]{4})\s+(\d{2}):?(\d{2})\s+(\d{2}):?(\d{2})\s+WX\s+MIN:\s*(\d+)\s*-\s*(\d+)\s+FCST\s+WX:\s*(\d+)\s*-\s*(\d+)/g;
+      for (let i = wi; wi >= 0 && i < lines.length && i < wi + 20; i++) {
+        const ms = [...lines[i].matchAll(WX)];
+        if (ms.length) ms.forEach((w) => out.edto.wx.push({ icao: w[1], from: +w[2] * 60 + +w[3], to: +w[4] * 60 + +w[5], minCeil: +w[6], minVis: +w[7], fcCeil: +w[8], fcVis: +w[9] }));
+        else if (i > wi && out.edto.wx.length && !/^\s*$/.test(lines[i])) break;
       }
-      const eep = out.edto.points.find((p) => /^EEP/.test(p.name));
-      if (eep && eep.dist[0]) out.edto.oneHourNm = eep.dist[0];
+      // 60 min (one-hour) still-air distance: only read from an EEP/EXP row where SAP === AAP
+      // (when SAP !== AAP, DIST is to the farther suitable airport, e.g. 626 NM to VOHS while AAP VOMM is 420 NM).
+      const thr = out.edto.points.find((p) => /^(EEP|EXP)/.test(p.name) && (!p.aap || p.aap === p.airports[0]) && p.dist[0] >= 300 && p.dist[0] <= 500);
+      if (thr) out.edto.oneHourNm = thr.dist[0];
       // still-air speed the OFP used for the ETP diversion: distance / time, less the wind component
       const etp = out.edto.points.find((p) => /^ETP/.test(p.name) && p.wc && p.wc.length === p.dist.length && p.divTimeMin > 0);
       if (etp) {
@@ -437,20 +493,30 @@
         // the OFP's ETP case: which airports, the speed schedule, TAS and each diversion's wind component
         out.edto.etpBasis = { name: etp.name, airports: etp.airports.slice(), cond: etp.cond, tas: out.edto.divTas, wc: etp.wc.slice() };
       }
+      if (out.avgIsa == null) {
+        const isaPt = out.edto.points.find((p) => /^ETP/.test(p.name) && p.isa && p.isa.length) || out.edto.points.find((p) => p.isa && p.isa.length);
+        if (isaPt) out.avgIsa = Math.max(...isaPt.isa);
+      }
     }
 
     // ---- coordinates section ----
     const coords = {};
     const ci = lines.findIndex((l) => /COORDINATES\s+INFORMATION/i.test(l));
     if (ci >= 0) {
-      let prevNames = null;
+      let prevNames = null, coordCount = 0;
       for (let i = ci + 1; i < lines.length; i++) {
         const l = lines[i];
+        if (coordCount > 0 && (/^\s*(?:WIND\s+INFORMATION|COMPANY\s+NOTAM|NOTAM|WEATHER\s+INFORMATION|METAR|TAF|ATC\s+FLIGHT\s+PLAN|LIDO\s+TAKE-OFF|SIGNATURES?)\b/i.test(l) || /^={10,}|^-{20,}/.test(l.trim()))) break;
         const pairs = [...l.matchAll(COORD)];
         if (pairs.length) {
-          if (prevNames && prevNames.length === pairs.length) {
+          let rowNames = prevNames;
+          if (!rowNames) {
+            const pre = l.slice(0, pairs[0].index).trim().split(/\s+/).filter((t) => t && t !== "WPT" && t !== "LAT/LONG");
+            if (pre.length === pairs.length && pre.every((t) => /^[A-Z0-9][A-Z0-9-]{0,11}$/.test(t))) rowNames = pre;
+          }
+          if (rowNames && rowNames.length === pairs.length) {
             pairs.forEach((p, k) => {
-              if (!(prevNames[k] in coords)) coords[prevNames[k]] = { lat: dm(p[1], p[2], p[3]), lon: dm(p[4], p[5], p[6]), order: Object.keys(coords).length };
+              if (!(rowNames[k] in coords)) coords[rowNames[k]] = { lat: dm(p[1], p[2], p[3]), lon: dm(p[4], p[5], p[6]), order: coordCount++ };
             });
           } else out.warnings.push(`Could not match names to coordinates near: "${l.trim().slice(0, 60)}"`);
           prevNames = null;
@@ -560,7 +626,7 @@
     return out;
   }
 
-  const CRZ = { R_NM, norm360, dist, bearing, dest, groundSpeed, fmtLatLon, makeRoute, directRoute, crossings, ringCrossings, legAt, renominate, edpBetween, ringPair, calibrate, shiftFromEtas, parseOFP };
+  const CRZ = { R_NM, norm360, dist, bearing, dest, groundSpeed, fmtLatLon, makeRoute, directRoute, crossings, ringCrossings, edtoSegments, legAt, renominate, edpBetween, ringPair, calibrate, shiftFromEtas, parseOFP };
   if (typeof module === "object" && module.exports) module.exports = CRZ;
   else root.CRZ = CRZ;
 })(typeof self !== "undefined" ? self : this);

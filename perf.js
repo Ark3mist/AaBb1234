@@ -155,11 +155,13 @@
   }
 
   /**
-   * Engine-inop critical fuel (1000 kg). windKt: headwind positive.
-   * Wind first, then ISA and icing percentages compounded (the higher reading).
+   * Engine-inop critical fuel (1000 kg) per QRH OI.4.7. windKt: headwind positive.
+   * Wind first, then ISA (+0.5%/10°C above ISA), icing (+17%: 5% EAI+WAI + 12% ice),
+   * and optional performance deterioration (perfPct, default 0) compounded.
    */
-  function criticalFuel(data, { distNm, weightT, windKt, isaDev, icing }) {
+  function criticalFuel(data, { distNm, weightT, windKt, isaDev, icing, perfPct = 0 }) {
     if (![distNm, weightT, windKt, isaDev].every(Number.isFinite)) return { error: "Fill in every field." };
+    const perf = Number.isFinite(perfPct) ? perfPct : 0;
     const rows = data.fuel.map((r) => interp(data.weights, r, weightT));
     const nilWind = interp(data.distances, rows, distNm);
     if (nilWind == null) return { error: "Outside chart: distance 400–1400 NM, weight 45–85 t (55–85 t beyond 600 NM)." };
@@ -171,9 +173,22 @@
 
     const base = nilWind + windCorr;
     const isaPct = (Math.max(0, isaDev) / 10) * data.isaPctPer10C;
+    const afterIsa = base * (1 + isaPct / 100);
+    const isaCorr = afterIsa - base;
     const icingPct = icing ? data.icingPct : 0;
-    const total = base * (1 + isaPct / 100) * (1 + icingPct / 100);
-    return { nilWind, windCorr, isaPct, icingPct, total };
+    const afterIce = afterIsa * (1 + icingPct / 100);
+    const icingCorr = afterIce - afterIsa;
+    const total = afterIce * (1 + perf / 100);
+    const perfCorr = total - afterIce;
+
+    const findBracket = (arr, x) => {
+      for (let i = 0; i < arr.length; i++) if (Math.abs(x - arr[i]) < EPS) return [arr[i], arr[i]];
+      for (let i = 0; i < arr.length - 1; i++) if (x > arr[i] && x < arr[i + 1]) return [arr[i], arr[i + 1]];
+      return [null, null];
+    };
+    const [d0, d1] = findBracket(data.distances, distNm);
+    const [w0, w1] = findBracket(data.weights, weightT);
+    return { nilWind, windCorr, base, isaPct, isaCorr, icingPct, icingCorr, perfPct: perf, perfCorr, total, bracket: { d0, d1, w0, w1 } };
   }
 
   const PERF = { VARIANTS, B738, B738_PI_B24, interp, parseHHMM, formatHHMM, etpWeight, altitudeCapability, criticalFuel };
