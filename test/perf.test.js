@@ -37,6 +37,16 @@ test("etpWeight: basic and midnight rollover", () => {
   assert.equal(r.warning, null);
   assert.equal(etpWeight({ zfw: 60000, fob: 15000, nowUtc: "2330", etaUtc: "0030", burnKgH: 2400 }).minutes, 60);
   assert.ok(etpWeight({ zfw: 60000, fob: 1000, nowUtc: "1200", etaUtc: "1300", burnKgH: 2400 }).warning);
+  // Already passed (same day and just after midnight): never wrap +24h to negative fuel
+  const p1 = etpWeight({ zfw: 60000, fob: 10300, nowUtc: "2003", etaUtc: "2000", burnKgH: 2400 });
+  assert.equal(p1.minutes, 0);
+  assert.equal(p1.passedMin, 3);
+  assert.equal(p1.fuelRemaining, 10300);
+  assert.ok(p1.warning && p1.warning.includes("00:03"));
+  const p2 = etpWeight({ zfw: 60000, fob: 10300, nowUtc: "0005", etaUtc: "2358", burnKgH: 2400 });
+  assert.equal(p2.minutes, 0);
+  assert.equal(p2.passedMin, 7);
+  assert.equal(p2.fuelRemaining, 10300);
 });
 
 test("altitude capability: chart points, interpolation, anti-ice, limits", () => {
