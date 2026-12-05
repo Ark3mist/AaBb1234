@@ -142,7 +142,9 @@ tr.ps td{color:var(--muted)}
 details>summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:600}
 .mapwrap{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--ocean)}
 .mapwrap.fs{position:fixed;inset:0;z-index:50;border:0;border-radius:0;display:flex;flex-direction:column}
-#map{display:block;width:100%;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+/* while a finger moves the map, labels are hidden: browsers re-lay-out SVG text on every scale change */
+.mapwrap.gest #map text{display:none}
+#map{display:block;width:100%;transform-origin:0 0;will-change:transform;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
 .mapwrap.fs #map{flex:1;height:100%;touch-action:none}
 #map:active{cursor:grabbing}
 .mapexit{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:3;min-height:44px;padding:0 14px;border-radius:10px;font-weight:700;font-size:14px;background:var(--panel);border:1.5px solid var(--accent);color:var(--h-ink);box-shadow:0 2px 10px rgba(0,0,0,.38)}
@@ -260,7 +262,7 @@ textarea{resize:vertical;line-height:1.4}
 .qchip button{border:0;background:rgba(0,0,0,.15);color:#1a1400;width:20px;height:20px;border-radius:50%;padding:0;line-height:1;font-size:12px}
 table.qt2 td,table.qt2 th{white-space:normal;vertical-align:top}
 .qbig{font-size:22px;font-weight:800;color:var(--accent);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-#map .dbapt{fill:var(--muted);opacity:.55}
+#map .dbapt{fill:none;stroke:var(--muted);stroke-width:4.4;stroke-linecap:round;opacity:.55}
 .mapwrap.picking #map{cursor:crosshair}
 /* REFS sub-tabs */
 .sub{display:grid;gap:14px}
@@ -1665,7 +1667,7 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-54";
+  const APP_VERSION = "1-11-56";
   $("verTxt").textContent = APP_VERSION;
   // Updates: version.json (never cached) says what is live. A newer version is applied automatically
   // when the app opens or comes back to the front; mid-use it shows "Update available" and applies on tap.
@@ -1777,6 +1779,9 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
   const { $, store, on, publish, getEdto, showTab } = window.APP;
   const KEY = "edto.prep";
   let P = Object.assign({}, store.get(KEY) || {});
+  // declared up front: renderSanity() runs during start-up, before the rest of this script
+  const KG_FIELDS = ["toFuel", "tow", "fob", "rem", "zfw", "critFuel", "arrFuel", "mdf"];
+  const UTC_FIELDS = ["toTime", "atd", "eep", "etp", "exp", "eta", "now"];
   const els = document.querySelectorAll("[data-p]");
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const num = (k) => (P[k] === "" || P[k] == null ? NaN : Number(P[k]));
@@ -2174,8 +2179,6 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     });
   }
 
-  const KG_FIELDS = ["toFuel", "tow", "fob", "rem", "zfw", "critFuel", "arrFuel", "mdf"];
-  const UTC_FIELDS = ["toTime", "atd", "eep", "etp", "exp", "eta", "now"];
   function renderSanity(){
     document.querySelectorAll("[data-sane]").forEach((box) => {
       const k = box.dataset.sane;
@@ -3092,7 +3095,18 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     });
     return LAND;
   }
-  function circle(c, radius) { const out = []; for (let b = 0; b <= 360; b += 4) out.push(CRZ.dest(c, b, radius)); return out; }
+  // ring outlines (91 geodesic points each) are cached: a redraw only re-projects them
+  const circleCache = new Map();
+  function circle(c, radius) {
+    const key = c.lat.toFixed(5) + "," + c.lon.toFixed(5) + "," + radius.toFixed(2);
+    let out = circleCache.get(key);
+    if (!out) {
+      out = []; for (let b = 0; b <= 360; b += 4) out.push(CRZ.dest(c, b, radius));
+      if (circleCache.size > 300) circleCache.clear();
+      circleCache.set(key, out);
+    }
+    return out;
+  }
   function drawMap() { cancelAnimationFrame(raf); raf = requestAnimationFrame(drawNow); }
   function drawNow() {
     const svg = $("map");
@@ -3152,21 +3166,27 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     // land (inline projection + array join to avoid per-vertex object/string churn)
     const lonW = proj.lon0 + (view.cx - W / 2 / view.z) / proj.k, lonE = proj.lon0 + (view.cx + W / 2 / view.z) / proj.k;
     const latN = proj.lat0 - (view.cy - H / 2 / view.z), latS = proj.lat0 - (view.cy + H / 2 / view.z);
-    const segs = [], pk = proj.k, lon0 = proj.lon0, lat0 = proj.lat0, hw = W / 2, hh = H / 2, vcx = view.cx, vcy = view.cy, vz = view.z;
-    for (const r of land()) {
-      if (r.x1 < lonW || r.x0 > lonE || r.y1 < latS || r.y0 > latN) continue;
+    // drawn with a margin round the screen so a pan or zoom-out gesture does not show bare edges
+    const mLon = (lonE - lonW) * 0.35, mLat = (latN - latS) * 0.35;
+    const cW = lonW - mLon, cE = lonE + mLon, cN = latN + mLat, cS = latS - mLat;
+    const segs = [], hw = W / 2, hh = H / 2, vcx = view.cx, vcy = view.cy, vz = view.z;
+    if (!proj.land && window.WORLD_LAND_50) proj.land = land().map((r) => {      // projected once per map projection
+      const n = r.pts.length, xy = new Float64Array(n);
+      for (let i = 0; i < n; i += 2) { xy[i] = (((r.pts[i] - proj.lon0 + 540) % 360) - 180) * proj.k; xy[i + 1] = -(r.pts[i + 1] - proj.lat0); }
+      return { xy, x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1 };
+    });
+    for (const r of proj.land || []) {
+      if (r.x1 < cW || r.x0 > cE || r.y1 < cS || r.y0 > cN) continue;
       if ((r.x1 - r.x0) * vz < 1.5 && (r.y1 - r.y0) * vz < 1.5) continue;
-      const pts = r.pts, n = pts.length;
-      let lx = 1e9, ly = 1e9, first = true;
+      const xy = r.xy, n = xy.length;
+      let lx = 1e9, ly = 1e9, d = "";
       for (let i = 0; i < n; i += 2) {
-        const px = ((((pts[i] - lon0 + 540) % 360) - 180) * pk);
-        const py = -(pts[i + 1] - lat0);
-        const x = hw + (px - vcx) * vz, y = hh + (py - vcy) * vz;
-        if (!first && Math.abs(x - lx) < 1.4 && Math.abs(y - ly) < 1.4 && i < n - 2) continue;
-        segs.push((first ? "M" : "L") + x.toFixed(1) + " " + y.toFixed(1));
-        first = false; lx = x; ly = y;
+        const x = Math.round(hw + (xy[i] - vcx) * vz), y = Math.round(hh + (xy[i + 1] - vcy) * vz);
+        if (d && Math.abs(x - lx) < 2 && Math.abs(y - ly) < 2 && i < n - 2) continue;
+        d += (d ? "L" : "M") + x + " " + y;
+        lx = x; ly = y;
       }
-      if (!first) segs.push("Z");
+      if (d) segs.push(d + "Z");
     }
     out.push(`<path class="land" d="${segs.join("")}"/>`);
 
@@ -3237,7 +3257,8 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
         const [x, y] = S(a);
         if (x > -5 && y > -5 && x < W + 5 && y < H + 5) { inView.push([x, y]); if (inView.length > 800) break; }
       }
-      if (inView.length <= 800) inView.forEach(([x, y]) => out.push(`<circle class="dbapt" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2"/>`));
+      // one path of round dots (zero-length strokes) instead of hundreds of elements
+      if (inView.length && inView.length <= 800) out.push(`<path class="dbapt" d="${inView.map(([x, y]) => "M" + Math.round(x) + " " + Math.round(y) + "h0").join("")}"/>`);
     }
     qe.forEach((e) => { out.push(`<path class="qring" d="${path(circle(e.A, e.r))}Z"/><path class="qring" d="${path(circle(e.B, e.r))}Z"/>`); });
     qe.forEach((e) => { const [x, y] = S(e.p); out.push(`<circle class="qx" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/>`); label(e.p, nm(e.r), "q", true); });
@@ -3260,6 +3281,9 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
       }
     }
     svg.innerHTML = `<g id="mapScene">${out.join("")}</g>`;
+    svg.style.transform = "";
+    svg.parentElement.classList.remove("gest");
+    if (mapPendClear) mapPendClear();
     mapGeo = { S, W, H, rv: { cx: view.cx, cy: view.cy, z: view.z, W, H } };
     $("mapSub").textContent = `60 min ring = ${calc.R} NM (adequate)`;
     $("mapLegend").innerHTML = (segRingApts.length ? `<span><i style="background:var(--accent)"></i>${calc.R} NM adequate ring (${segRingApts.map((a) => esc(a.id)).join(", ")})</span>` : "") +
@@ -3275,11 +3299,19 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
   if (!Array.isArray(edpq.apts)) edpq.apts = [];
   if (edpq.a || edpq.b) { edpq.apts = [edpq.a, edpq.b].filter(Boolean); delete edpq.a; delete edpq.b; }   // earlier two-box version
   let mapGeo = null;                                  // set by drawMap, for turning a tap into a position
+  let mapPendClear = null;                            // set by the gesture code: drops a queued gesture transform
   const qList = () => edpq.apts.map(airport).filter(Boolean);
   // pairs in the order the airports were added: 1-2, 2-3, 3-4 ...
   const qAll = (L) => { const o = []; for (let i = 0; i + 1 < L.length; i++) o.push([L[i], L[i + 1]]); return o; };
   /** For each neighbouring pair (1-2, 2-3 ...), every point where the route is equally far from both: ring radius = that distance. */
-  const qEdps = (L) => { const o = []; qAll(L).forEach(([A, B]) => { const q = CRZ.edpBetween(route, A, B); if (!q.error) q.onRoute.forEach((x) => o.push({ A, B, r: x.distA, p: x.p, s: x.s, leg: x.leg, d: q.d })); }); return o; };
+  let qMemo = { route: null, key: "", val: [] };
+  const qEdps = (L) => {
+    const key = L.map((a) => a.id).join(",");
+    if (qMemo.route === route && qMemo.key === key) return qMemo.val;
+    qMemo = { route, key, val: qEdpsRaw(L) };
+    return qMemo.val;
+  };
+  const qEdpsRaw = (L) => { const o = []; qAll(L).forEach(([A, B]) => { const q = CRZ.edpBetween(route, A, B); if (!q.error) q.onRoute.forEach((x) => o.push({ A, B, r: x.distA, p: x.p, s: x.s, leg: x.leg, d: q.d })); }); return o; };
   function renderEdpq() {
     const L = qList();
     $("qChips").innerHTML = edpq.apts.map((c, i) => `<span class="qchip">${esc(c)}<button type="button" data-rm="${i}" aria-label="Remove ${esc(c)}">✕</button></span>`).join("");
@@ -3347,22 +3379,35 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
   // pan, zoom and fullscreen (instant SVG transform during gesture; never traps page scroll)
   (function () {
     const svg = $("map"), wrap = $("mapWrap"), exitBtn = $("mapExit"), fsBtn = $("zFs"), ptr = new Map();
-    let last = null, settleTimer = 0, isFs = false;
-    const at = (e) => { const b = svg.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+    let last = null, settleTimer = 0, isFs = false, gest = false;
+    // pointer position in map pixels. The map itself may carry a gesture transform, so measure from its frame
+    // (never transformed) plus the map's offset inside it, taken while the map is untransformed.
+    // The map's screen position is read once when a gesture starts (reading it on every finger move forces the
+    // browser to re-lay-out the page each time, which is what made pinching lag).
+    let org = null;
+    const measure = () => { const b = svg.getBoundingClientRect(); org = [b.left, b.top]; };
+    const at = (e) => { if (!org) measure(); return [e.clientX - org[0], e.clientY - org[1]]; };
+    // gesture transform written at most once per screen frame
+    let pend = null, praf = 0;
+    const paint = () => { praf = 0; if (pend !== null) { svg.style.transform = pend; pend = null; } };
+    mapPendClear = () => { pend = null; cancelAnimationFrame(praf); praf = 0; };
     const previewTransform = (immediate) => {
       clearTimeout(settleTimer);
       if (immediate || !mapGeo || !mapGeo.rv || !view) { drawMap(); return; }
-      const g = $("mapScene");
-      if (!g) { drawMap(); return; }
       const rv = mapGeo.rv, sc = view.z / rv.z;
       const tx = rv.W / 2 * (1 - sc) + (rv.cx - view.cx) * view.z;
       const ty = rv.H / 2 * (1 - sc) + (rv.cy - view.cy) * view.z;
-      g.setAttribute("transform", `translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${sc.toFixed(4)})`);
-      settleTimer = setTimeout(() => { drawMap(); }, 90);
+      // moves the already-drawn picture on the GPU: no SVG repaint while the finger moves
+      if (!gest) wrap.classList.add("gest");
+      pend = `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) scale(${sc.toFixed(4)})`;
+      if (!praf) praf = requestAnimationFrame(paint);
+      gest = true;
+      // fingers still down: wait for them to lift (up() redraws). Wheel / trackpad: redraw once it pauses.
+      if (!ptr.size) settleTimer = setTimeout(() => { gest = false; drawMap(); }, 160);
     };
     const zoomAt = (f, x, y, immediate) => {
       if (!view) return;
-      const W = svg.clientWidth, H = svg.clientHeight, z = Math.max(2, Math.min(4000, view.z * f));
+      const W = mapGeo ? mapGeo.W : svg.clientWidth, H = mapGeo ? mapGeo.H : svg.clientHeight, z = Math.max(2, Math.min(4000, view.z * f));
       // keep the map point under (x, y) fixed
       view.cx += (x - W / 2) * (1 / view.z - 1 / z); view.cy += (y - H / 2) * (1 / view.z - 1 / z); view.z = z; view.fit = false;
       previewTransform(immediate);
@@ -3386,6 +3431,7 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
       if (!isTouch || isFs || ptr.size >= 1) {
         try { svg.setPointerCapture(e.pointerId); } catch (_) {}
       }
+      if (!ptr.size && !gest) measure();
       ptr.set(e.pointerId, at(e));
       last = null;
       down = ptr.size === 1 ? { p: at(e), moved: 0, touch: isTouch } : null;
@@ -3406,19 +3452,24 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     });
     const up = (e) => {
       const tap = down && down.moved < 6 && ptr.size === 1 && e.type === "pointerup";
-      const moved = down && down.moved >= 6 && (isFs || e.pointerType !== "touch");
       ptr.delete(e.pointerId); last = null;
       if (tap) pickAt(...down.p);
-      else if (moved && ptr.size === 0) { clearTimeout(settleTimer); drawMap(); }
+      else if (gest && ptr.size === 0) { gest = false; clearTimeout(settleTimer); drawMap(); }
       down = null;
     };
     svg.addEventListener("pointerup", up);
     svg.addEventListener("pointercancel", up);
-    svg.addEventListener("lostpointercapture", (e) => { ptr.delete(e.pointerId); last = null; down = null; });
-    window.addEventListener("blur", () => { ptr.clear(); last = null; down = null; });
+    const drop = () => { if (gest && ptr.size === 0) { gest = false; clearTimeout(settleTimer); drawMap(); } };
+    svg.addEventListener("lostpointercapture", (e) => { ptr.delete(e.pointerId); last = null; down = null; drop(); });
+    window.addEventListener("blur", () => { ptr.clear(); last = null; down = null; drop(); });
     svg.addEventListener("wheel", (e) => {
       if (!isFs && !e.ctrlKey && !e.metaKey) return; // allow normal page scroll when inline
-      e.preventDefault(); const [x, y] = at(e); zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, x, y, false);
+      e.preventDefault();
+      if (!gest) measure();
+      const [x, y] = at(e);
+      // proportional: a mouse notch (~100) is about x1.2, a trackpad pinch step a little
+      const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+      zoomAt(Math.exp(-Math.max(-300, Math.min(300, dy)) * 0.0018), x, y, false);
     }, { passive: false });
     $("zIn").addEventListener("click", () => zoomAt(1.5, svg.clientWidth / 2, svg.clientHeight / 2, true));
     $("zOut").addEventListener("click", () => zoomAt(1 / 1.5, svg.clientWidth / 2, svg.clientHeight / 2, true));
@@ -3426,7 +3477,14 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     fsBtn.addEventListener("click", () => setFs(!isFs));
     exitBtn.addEventListener("click", () => setFs(false));
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && isFs) setFs(false); });
-    window.addEventListener("resize", () => { if (view && view.fit) view = null; drawMap(); });
+    // iOS fires resize whenever the toolbar slides while scrolling; the inline map depends only on width
+    let rsW = 0, rsH = 0;
+    window.addEventListener("resize", () => {
+      const w = wrap.clientWidth, h = isFs ? wrap.clientHeight : 0;
+      if (w === rsW && h === rsH) return;
+      rsW = w; rsH = h; org = null;
+      if (view && view.fit) view = null; drawMap();
+    });
     window.addEventListener("tabshow", (e) => { if (isFs && e.detail !== "crz") setFs(false); if (e.detail === "crz") { if (view && view.fit) view = null; drawMap(); } });
   })();
 
