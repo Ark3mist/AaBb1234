@@ -141,10 +141,15 @@ td.mono,td b{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 tr.ps td{color:var(--muted)}
 details>summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:600}
 .mapwrap{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--ocean)}
-#map{display:block;width:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.mapwrap.fs{position:fixed;inset:0;z-index:50;border:0;border-radius:0;display:flex;flex-direction:column}
+#map{display:block;width:100%;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.mapwrap.fs #map{flex:1;height:100%;touch-action:none}
 #map:active{cursor:grabbing}
-.zoomctl{position:absolute;top:8px;right:8px;display:flex;flex-direction:column;gap:4px}
-.zoomctl button{width:34px;height:34px;padding:0;font-size:17px;font-weight:700;background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.mapexit{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:3;min-height:44px;padding:0 14px;border-radius:10px;font-weight:700;font-size:14px;background:var(--panel);border:1.5px solid var(--accent);color:var(--h-ink);box-shadow:0 2px 10px rgba(0,0,0,.38)}
+.mapexit[hidden]{display:none}
+.zoomctl{position:absolute;top:8px;right:8px;z-index:2;display:flex;flex-direction:column;gap:4px}
+.mapwrap.fs .zoomctl{top:calc(10px + env(safe-area-inset-top));right:10px}
+.zoomctl button{width:38px;height:38px;padding:0;font-size:17px;font-weight:700;background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.25)}
 #map .land{fill:var(--land);stroke:var(--coast);stroke-width:.6}
 #map .grat{stroke:var(--grid);stroke-width:1;fill:none}
 #map .gl{font-size:9px;fill:var(--muted)}
@@ -392,9 +397,10 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
 
     <section id="mapSec" hidden>
       <h2><span class="t">Map</span> <span class="s" id="mapSub"></span></h2>
-      <div class="mapwrap">
+      <div class="mapwrap" id="mapWrap">
         <svg id="map" role="img" aria-label="Route map with 60 minute rings around the EDTO alternates"></svg>
-        <div class="zoomctl"><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">−</button><button type="button" id="zFit" aria-label="Fit route" title="Fit route">⤢</button></div>
+        <button type="button" id="mapExit" class="mapexit" hidden>✕ Exit Map</button>
+        <div class="zoomctl"><button type="button" id="zIn" aria-label="Zoom in" title="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out" title="Zoom out">−</button><button type="button" id="zFit" aria-label="Reset zoom" title="Fit route">↺</button><button type="button" id="zFs" aria-label="Fullscreen map" title="Fullscreen map">⛶</button></div>
       </div>
       <div class="legend" id="mapLegend"></div>
       <details class="edpq" id="edpq">
@@ -626,6 +632,18 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
             <dt>APU on (EEP − 30 min)</dt><dd id="pApu">—</dd>
           </dl>
           <div class="msg" id="pFuelMsg" hidden></div>
+
+          <h4 class="qh" style="margin-top:14px">ETP fuel &amp; MDF check <span class="src" style="margin-left:6px">OM-B 1.6.5</span></h4>
+          <div class="r2">
+            <div><label for="pCritFuel">Critical fuel at ETP<span class="srcb" data-srcb="critFuel" hidden></span></label><div class="ufield"><input id="pCritFuel" data-p="critFuel" class="mono" type="number" inputmode="numeric" step="100" min="0" placeholder="OFP / EDTO CF"><span class="u">kg</span></div><div class="sane" data-sane="critFuel" hidden></div></div>
+            <div><label>Fuel at ETP</label><output class="ro mono" id="pEtpFuelChk">—</output></div>
+          </div>
+          <div class="r2">
+            <div><label for="pArrFuel">Arrival fuel at DEST</label><div class="ufield"><input id="pArrFuel" data-p="arrFuel" class="mono" type="number" inputmode="numeric" step="100" min="0" placeholder="if below CF"><span class="u">kg</span></div><div class="sane" data-sane="arrFuel" hidden></div></div>
+            <div><label for="pMdf">Min Diversion Fuel (MDF)<span class="srcb" data-srcb="mdf" hidden></span></label><div class="ufield"><input id="pMdf" data-p="mdf" class="mono" type="number" inputmode="numeric" step="100" min="0" placeholder="OFP MDF"><span class="u">kg</span></div><div class="sane" data-sane="mdf" hidden></div></div>
+          </div>
+          <div id="pCfStatus" class="note" hidden></div>
+          <div id="pMdfStatus" class="note" hidden></div>
         </div>
 
         <div class="gate-sub">
@@ -1413,9 +1431,10 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     document.querySelectorAll("#calcSeg button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.c === state.calc)));
     document.querySelectorAll("[data-calc]").forEach((s) => s.hidden = s.dataset.calc !== state.calc);
   }
-  const EDTO_TO_SHARED = { zfw: "zfw", fob: "fob", nowUtc: "nowUtc", etaUtc: "etpUtc", burn: "burn", isa: "isa" };
+  const EDTO_TO_SHARED = { zfw: "zfw", fob: "fob", nowUtc: "nowUtc", etaUtc: "etpUtc", burn: "burn", isa: "isa", etpFob: "etpFob", arrFuel: "arrFuel", mdf: "mdf" };
   const ETP_WT_KEYS = new Set(["zfw", "fob", "nowUtc", "etaUtc", "burn"]);
   let cpwManual = false, etpFobManual = false;
+  let lastPubCrit = "", lastPubEtpFob = "";
   fields.forEach((el) => el.addEventListener("input", () => {
     const k = el.dataset.k;
     const v = el.type === "checkbox" ? el.checked : el.value;
@@ -1438,7 +1457,7 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
 
   let etpGw = null, etpRem = null;
   $("gwBtn").addEventListener("click", () => { if (etpGw == null) return; cpwManual = false; state.cpw = String(Math.round(etpGw)); syncFields(); save(); calc(); });
-  $("etpFobBtn").addEventListener("click", () => { if (etpRem == null) return; etpFobManual = false; state.etpFob = String(Math.round(etpRem)); syncFields(); save(); calc(); });
+  $("etpFobBtn").addEventListener("click", () => { if (etpRem == null) return; etpFobManual = false; state.etpFob = String(Math.round(etpRem)); syncFields(); save(); calc(); publish({ etpFob: state.etpFob }, "edto"); });
 
   // Receive shared updates from PREP or CRZ
   on("sync", ({ patch, source }) => {
@@ -1461,6 +1480,10 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     apply("wind", patch.wind, fill);
     if (patch.windDir === "HW" || patch.windDir === "TW") apply("windDir", patch.windDir, fill);
     apply("cpw", patch.cpw, fill);
+    apply("etpFob", patch.etpFob, fill || source === "crz");
+    apply("arrFuel", patch.arrFuel, fill);
+    apply("mdf", patch.mdf, fill);
+    apply("critFuel", patch.critFuel, fill);
     if (wtChanged) { cpwManual = false; etpFobManual = false; }
     if (changed) { syncFields(); save(); calc(); }
   });
@@ -1474,6 +1497,40 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
   const pct = (v) => (v < 0 ? "−" : "+") + Math.abs(v).toFixed(2) + " %";
   const msg = (el, t) => { el.hidden = !t; el.textContent = t || ""; };
   const set = (id, t) => { $(id).textContent = t; };
+
+  function renderEtpMdfCheck(reqKg){
+    const etpFob = num(state.etpFob);
+    const cfSt = $("cfStatus"), mdfSt = $("mdfStatus");
+    const refCf = Number.isFinite(reqKg) && reqKg > 0 ? reqKg : num(state.critFuel);
+    if (Number.isFinite(etpFob) && Number.isFinite(refCf) && refCf > 0) {
+      const diff = etpFob - refCf;
+      cfSt.hidden = false;
+      if (diff >= 0) {
+        cfSt.className = "note";
+        cfSt.innerHTML = `<b>ETP fuel sufficient (OM-B 1.6.5.1.d).</b> Fuel onboard at ETP (${kg(etpFob)}) is <b>+${kg(diff)}</b> above Critical Fuel (${kg(refCf)}). May continue into EDTO.`;
+      } else {
+        cfSt.className = "note bad";
+        cfSt.innerHTML = `<b>Below Critical Fuel (OM-B 1.6.5.1.d).</b> Fuel onboard at ETP (${kg(etpFob)}) is <b>−${kg(Math.abs(diff))}</b> below Critical Fuel (${kg(refCf)}). Check forecasted arrival fuel at destination vs MDF below (OM-B 1.6.5.1.e).`;
+      }
+    } else {
+      cfSt.hidden = true;
+    }
+
+    const arrFuel = num(state.arrFuel), mdf = num(state.mdf);
+    if (Number.isFinite(arrFuel) && Number.isFinite(mdf) && mdf > 0) {
+      const mDiff = arrFuel - mdf;
+      mdfSt.hidden = false;
+      if (mDiff > 0) {
+        mdfSt.className = "note";
+        mdfSt.innerHTML = `<b>Arrival fuel above MDF (OM-B 1.6.5.1.e).</b> Destination arrival fuel (${kg(arrFuel)}) is <b>+${kg(mDiff)}</b> above MDF (${kg(mdf)}). May continue into EDTO.`;
+      } else {
+        mdfSt.className = "note bad";
+        mdfSt.innerHTML = `<b>Arrival fuel at/below MDF (OM-B 1.6.5.1.e).</b> Destination arrival fuel (${kg(arrFuel)}) is <b>−${kg(Math.abs(mDiff))}</b> vs MDF (${kg(mdf)}). <b>Do not enter EDTO</b> — reroute to non-EDTO or divert and advise FDC (OI.4.3).`;
+      }
+    } else {
+      mdfSt.hidden = true;
+    }
+  }
 
   function calc(){
     const data = PERF.VARIANTS[state.variant];
@@ -1491,6 +1548,7 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     if (etpRem != null && !etpFobManual) {
       const remStr = String(Math.round(etpRem));
       if (state.etpFob !== remStr) { state.etpFob = remStr; $("etpFob").value = remStr; save(); }
+      if (!syncDepth && remStr !== lastPubEtpFob) { lastPubEtpFob = remStr; publish({ etpFob: remStr }, "edto"); }
     }
     set("rTime", ok ? PERF.formatHHMM(w.minutes) : "—");
     set("rBurn", ok ? kg(w.fuelToBurn) : "—");
@@ -1522,7 +1580,7 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     const blank = () => {
       ["cNil", "cWind", "cIsa", "cIce", "cTotal"].forEach((id) => set(id, "—"));
       set("cExact", ""); set("cNilLbl", "Nil-wind fuel"); set("cTotalLbl", "Critical fuel · engine inop");
-      $("cfStatus").hidden = true; $("mdfStatus").hidden = true;
+      renderEtpMdfCheck(NaN);
     };
     if (!data) { blank(); msg($("cMsg"), null); return; }
     const touched = ["dist", "cpw", "wind"].some((k) => state[k] != null && state[k] !== "");
@@ -1544,42 +1602,15 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     set("cIce", `${cf.icingCorr >= 0 ? "+" : "−"}${kgT(Math.abs(cf.icingCorr))} (${pct(cf.icingPct)})`);
 
     const reqKg = cf.total * 1000;
+    const reqStr = String(Math.round(reqKg));
     set("cTotalLbl", "Critical fuel · engine inop");
     set("cTotal", kg(reqKg));
     set("cExact", `Rounded up to 100 kg: ${kgUp(cf.total)}`);
     msg($("cMsg"), null);
+    if (!syncDepth && reqStr !== lastPubCrit) { lastPubCrit = reqStr; publish({ critFuel: reqStr }, "edto"); }
 
     // OM-B 1.6.5.1.d & 1.6.5.1.e: ETP fuel sufficiency & MDF fallback check
-    const etpFob = num(state.etpFob);
-    const cfSt = $("cfStatus"), mdfSt = $("mdfStatus");
-    if (Number.isFinite(etpFob)) {
-      const diff = etpFob - reqKg;
-      cfSt.hidden = false;
-      if (diff >= 0) {
-        cfSt.className = "note";
-        cfSt.innerHTML = `<b>ETP fuel sufficient (OM-B 1.6.5.1.d).</b> Fuel onboard at ETP (${kg(etpFob)}) is <b>+${kg(diff)}</b> above Critical Fuel (${kg(reqKg)}). May continue into EDTO.`;
-      } else {
-        cfSt.className = "note bad";
-        cfSt.innerHTML = `<b>Below Critical Fuel (OM-B 1.6.5.1.d).</b> Fuel onboard at ETP (${kg(etpFob)}) is <b>−${kg(Math.abs(diff))}</b> below Critical Fuel (${kg(reqKg)}). Check forecasted arrival fuel at destination vs MDF below (OM-B 1.6.5.1.e).`;
-      }
-    } else {
-      cfSt.hidden = true;
-    }
-
-    const arrFuel = num(state.arrFuel), mdf = num(state.mdf);
-    if (Number.isFinite(arrFuel) && Number.isFinite(mdf) && mdf > 0) {
-      const mDiff = arrFuel - mdf;
-      mdfSt.hidden = false;
-      if (mDiff > 0) {
-        mdfSt.className = "note";
-        mdfSt.innerHTML = `<b>Arrival fuel above MDF (OM-B 1.6.5.1.e).</b> Destination arrival fuel (${kg(arrFuel)}) is <b>+${kg(mDiff)}</b> above MDF (${kg(mdf)}). May continue into EDTO.`;
-      } else {
-        mdfSt.className = "note bad";
-        mdfSt.innerHTML = `<b>Arrival fuel at/below MDF (OM-B 1.6.5.1.e).</b> Destination arrival fuel (${kg(arrFuel)}) is <b>−${kg(Math.abs(mDiff))}</b> vs MDF (${kg(mdf)}). <b>Do not enter EDTO</b> — reroute to non-EDTO or divert and advise FDC (OI.4.3).`;
-      }
-    } else {
-      mdfSt.hidden = true;
-    }
+    renderEtpMdfCheck(reqKg);
   }
 
   if (!state.nowUtc) state.nowUtc = utcNow();
@@ -1634,7 +1665,7 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-53";
+  const APP_VERSION = "1-11-54";
   $("verTxt").textContent = APP_VERSION;
   // Updates: version.json (never cached) says what is live. A newer version is applied automatically
   // when the app opens or comes back to the front; mid-use it shows "Update available" and applies on tap.
@@ -1756,11 +1787,11 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
   const ftDown = (v) => (Math.floor(v / 100) * 100).toLocaleString("en-US");
   const show = (el, t) => { if (!el) return; el.hidden = !t; el.textContent = t || ""; };
 
-  const PREP_TO_SHARED = { zfw: "zfw", rem: "fob", now: "nowUtc", etp: "etpUtc", ff: "burn", eepIsa: "isa", etpIsa: "isa", bEra1: "ea1", bEra2: "ea2", bFrom: "dep", bTo: "dest" };
-  const CRZ_LINKED = ["zfw", "rem", "etp", "etpIsa", "eepIsa", "bFrom", "bTo", "bEra1", "bEra2", "tow", "toFuel", "fob", "toTime", "atd", "eep", "exp", "eta"];
+  const PREP_TO_SHARED = { zfw: "zfw", rem: "fob", now: "nowUtc", etp: "etpUtc", ff: "burn", eepIsa: "isa", etpIsa: "isa", bEra1: "ea1", bEra2: "ea2", bFrom: "dep", bTo: "dest", critFuel: "critFuel", arrFuel: "arrFuel", mdf: "mdf" };
+  const CRZ_LINKED = ["zfw", "rem", "etp", "etpIsa", "eepIsa", "bFrom", "bTo", "bEra1", "bEra2", "tow", "toFuel", "fob", "toTime", "atd", "eep", "exp", "eta", "critFuel", "mdf"];
   const SYNC_PAIRS = { toFuel: "fob", fob: "toFuel", toTime: "atd", atd: "toTime", eepIsa: "etpIsa", etpIsa: "eepIsa" };
   const GATES = ["g1", "g2", "g3", "g4"];
-  const crzSnap = (p) => [p.dep, p.dest, p.ea1, p.ea2, p.eepUtc, p.etpUtc, p.expUtc, p.zfw, p.isa].map((v) => (v == null ? "" : String(v))).join("|");
+  const crzSnap = (p) => [p.dep, p.dest, p.ea1, p.ea2, p.eepUtc, p.etpUtc, p.expUtc, p.zfw, p.isa, p.mdf, p.critFuel].map((v) => (v == null ? "" : String(v))).join("|");
 
   function ensureMeta(){
     if (!P._src || typeof P._src !== "object") P._src = {};
@@ -1848,6 +1879,10 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     apply("eep", patch.eepUtc, fill);
     apply("exp", patch.expUtc, fill);
     apply("eta", patch.eta, fill);
+    apply("critFuel", patch.critFuel, fill);
+    apply("arrFuel", patch.arrFuel, fill);
+    apply("mdf", patch.mdf, fill);
+    apply("etpFob", patch.etpFob, fill);
     return changed;
   }
 
@@ -1906,6 +1941,10 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     if (e.burn && !P.ff) toPrep.burn = e.burn; else if (P.ff && !e.burn) toEdto.burn = P.ff;
     const pIsa = P.etpIsa || P.eepIsa;
     if (e.isa && (!P.etpIsa || !P.eepIsa)) toPrep.isa = e.isa; else if (pIsa && !e.isa) toEdto.isa = pIsa;
+    if (e.etpFob && !P.etpFob) toPrep.etpFob = e.etpFob; else if (P.etpFob && !e.etpFob) toEdto.etpFob = P.etpFob;
+    if (e.critFuel && !P.critFuel) toPrep.critFuel = e.critFuel; else if (P.critFuel && !e.critFuel) toEdto.critFuel = P.critFuel;
+    if (e.arrFuel && !P.arrFuel) toPrep.arrFuel = e.arrFuel; else if (P.arrFuel && !e.arrFuel) toEdto.arrFuel = P.arrFuel;
+    if (e.mdf && !P.mdf) toPrep.mdf = e.mdf; else if (P.mdf && !e.mdf) toEdto.mdf = P.mdf;
     if (Object.keys(toPrep).length > 1) publish(toPrep, "edto");
     if (Object.keys(toEdto).length > 1) publish(toEdto, "prep");
   }
@@ -2135,7 +2174,7 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     });
   }
 
-  const KG_FIELDS = ["toFuel", "tow", "fob", "rem", "zfw"];
+  const KG_FIELDS = ["toFuel", "tow", "fob", "rem", "zfw", "critFuel", "arrFuel", "mdf"];
   const UTC_FIELDS = ["toTime", "atd", "eep", "etp", "exp", "eta", "now"];
   function renderSanity(){
     document.querySelectorAll("[data-sane]").forEach((box) => {
@@ -2275,6 +2314,40 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     show($("pFuelMsg"), (fe && !fe.passed && fe.fuel < 0) || (ft && !ft.passed && ft.fuel < 0) ? "Burn exceeds fuel remaining." :
       far.length ? far.join(" and ") + " is more than 8 h ahead: check UTC times." :
       passed.length ? passed.join(" and ") + " already passed." : null);
+
+    // Synced ETP fuel & MDF check (OM-B 1.6.5 / OI.4.2)
+    const etpFuelVal = ft ? ft.fuel : num("etpFob");
+    $("pEtpFuelChk").textContent = Number.isFinite(etpFuelVal) ? kg(etpFuelVal) + (ft && ft.passed ? " (passed)" : !ft ? " (OFP/EDTO)" : "") : "—";
+    const critKg = num("critFuel");
+    const pCfSt = $("pCfStatus"), pMdfSt = $("pMdfStatus");
+    if (Number.isFinite(etpFuelVal) && Number.isFinite(critKg) && critKg > 0) {
+      const diff = etpFuelVal - critKg;
+      pCfSt.hidden = false;
+      if (diff >= 0) {
+        pCfSt.className = "note";
+        pCfSt.innerHTML = `<b>ETP fuel sufficient (OM-B 1.6.5.1.d).</b> Fuel at ETP (${kg(etpFuelVal)}) is <b>+${kg(diff)}</b> above Critical Fuel (${kg(critKg)}). May continue into EDTO.`;
+      } else {
+        pCfSt.className = "note bad";
+        pCfSt.innerHTML = `<b>Below Critical Fuel (OM-B 1.6.5.1.d).</b> Fuel at ETP (${kg(etpFuelVal)}) is <b>−${kg(Math.abs(diff))}</b> below Critical Fuel (${kg(critKg)}). Check Arrival fuel vs MDF below (OM-B 1.6.5.1.e).`;
+      }
+    } else {
+      pCfSt.hidden = true;
+    }
+    const arrF = num("arrFuel"), mdfKg = num("mdf");
+    if (Number.isFinite(arrF) && Number.isFinite(mdfKg) && mdfKg > 0) {
+      const mDiff = arrF - mdfKg;
+      pMdfSt.hidden = false;
+      if (mDiff > 0) {
+        pMdfSt.className = "note";
+        pMdfSt.innerHTML = `<b>Arrival fuel above MDF (OM-B 1.6.5.1.e).</b> Destination arrival fuel (${kg(arrF)}) is <b>+${kg(mDiff)}</b> above MDF (${kg(mdfKg)}). May continue into EDTO.`;
+      } else {
+        pMdfSt.className = "note bad";
+        pMdfSt.innerHTML = `<b>Arrival fuel at/below MDF (OM-B 1.6.5.1.e).</b> Destination arrival fuel (${kg(arrF)}) is <b>−${kg(Math.abs(mDiff))}</b> vs MDF (${kg(mdfKg)}). <b>Do not enter EDTO</b> — reroute to non-EDTO or divert and advise FDC (OI.4.3).`;
+      }
+    } else {
+      pMdfSt.hidden = true;
+    }
+
     const pEep = point("eep", fe);
     const pEtp = point("etp", ft);
 
@@ -2615,6 +2688,7 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     row("Speed", [o.mach ? `<b class="mono">M${o.mach.toFixed(2).slice(1)}</b>` : "", o.costIndex != null ? `CI ${o.costIndex}` : "", o.cruiseTas ? `TAS <span class="mono">${o.cruiseTas}</span> kt` : "", o.speedPlan ? `<span class="s">(${esc(o.speedPlan)})</span>` : ""].filter(Boolean).join(" · "));
     row("Distance", [o.grdDist ? `<span class="mono">${o.grdDist}</span> NM ground` : "", o.airDist ? `<span class="mono">${o.airDist}</span> NM air` : "", o.fltMin ? `flight time <span class="mono">${hmm(o.fltMin)}</span>` : ""].filter(Boolean).join(" · "));
     row("Wind / ISA", [o.avgWc != null ? `average ${Math.abs(o.avgWc)} kt ${o.avgWc < 0 ? "headwind" : "tailwind"}` : "", o.avgIsa != null ? `ISA ${o.avgIsa >= 0 ? "+" : "−"}${Math.abs(o.avgIsa)} °C` : ""].filter(Boolean).join(" · "));
+    row("Fuel (OFP)", [o.takeoffFuel != null ? `T/OFF <span class="mono">${Math.round(o.takeoffFuel).toLocaleString("en-US")}</span> kg` : "", o.minDivFuel != null ? `MDF <span class="mono">${Math.round(o.minDivFuel).toLocaleString("en-US")}</span> kg` : ""].filter(Boolean).join(" · "));
     row("Route", o.route ? `<span class="mono" style="font-size:13px">${esc(o.route)}</span>` : "");
     row("Waypoints", `${o.points.filter((p) => !p.pseudo).length} fixes, ${o.points.filter((p) => p.pseudo).length} plan points`);
     const eas = (e.alternates || []).map((c) => `<b class="mono">${esc(c)}</b> ${aptLabel(airport(c))}`).join("<br>");
@@ -2948,11 +3022,14 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
       if (Number.isFinite(ofp.zfw)) patch.zfw = String(Math.round(ofp.zfw));
       if (Number.isFinite(ofp.tow)) patch.tow = String(Math.round(ofp.tow));
       if (Number.isFinite(ofp.takeoffFuel)) { patch.toFuel = String(Math.round(ofp.takeoffFuel)); patch.fob = String(Math.round(ofp.takeoffFuel)); }
+      if (Number.isFinite(ofp.minDivFuel)) patch.mdf = String(Math.round(ofp.minDivFuel));
       if (ofp.std) patch.atd = ofp.std;
       if (ofp.sta) patch.eta = ofp.sta;
       const pts = (ofp.edto && ofp.edto.points) || [];
       const eepRow = pts.find((x) => /^EEP/.test(x.name));
       const etpRow = pts.find((x) => /^ETP/.test(x.name));
+      if (etpRow && Number.isFinite(etpRow.critFuel)) patch.critFuel = String(Math.round(etpRow.critFuel * 1000));
+      if (etpRow && Number.isFinite(etpRow.fob)) patch.etpFob = String(Math.round(etpRow.fob * 1000));
       if (eepRow && eepRow.isa && eepRow.isa.length) patch.eepIsa = String(Math.max(...eepRow.isa));
       const etpIsaVal = (etpRow && etpRow.isa && etpRow.isa.length) ? Math.max(...etpRow.isa) : (Number.isFinite(ofp.avgIsa) ? ofp.avgIsa : null);
       if (etpIsaVal != null) patch.isa = String(etpIsaVal);
@@ -3022,7 +3099,9 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     if (!ofp || !route || $("mapSec").hidden) return;
     const W = svg.parentElement.clientWidth;
     if (!W) { const v = $("mapSec").closest(".view"); if (!v || !v.hidden) setTimeout(drawMap, 60); return; }
-    const H = Math.round(Math.max(300, Math.min(560, W * 0.8)));
+    const H = svg.parentElement.classList.contains("fs")
+      ? Math.max(300, svg.parentElement.clientHeight || window.innerHeight)
+      : Math.round(Math.max(300, Math.min(560, W * 0.8)));
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H);
 
     const rings = [], renRings = [];
@@ -3265,10 +3344,10 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
   let aptList = null;
   const allAirports = () => { if (!aptList) { airport("XXXX"); aptList = aptIndex ? [...new Set(aptIndex.values())] : []; } return aptList; };
 
-  // pan and zoom (instant SVG transform during gesture; crisp redraw on settle)
+  // pan, zoom and fullscreen (instant SVG transform during gesture; never traps page scroll)
   (function () {
-    const svg = $("map"), ptr = new Map();
-    let last = null, settleTimer = 0;
+    const svg = $("map"), wrap = $("mapWrap"), exitBtn = $("mapExit"), fsBtn = $("zFs"), ptr = new Map();
+    let last = null, settleTimer = 0, isFs = false;
     const at = (e) => { const b = svg.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
     const previewTransform = (immediate) => {
       clearTimeout(settleTimer);
@@ -3288,14 +3367,38 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
       view.cx += (x - W / 2) * (1 / view.z - 1 / z); view.cy += (y - H / 2) * (1 / view.z - 1 / z); view.z = z; view.fit = false;
       previewTransform(immediate);
     };
+    const setFs = (on) => {
+      isFs = !!on;
+      ptr.clear(); last = null; clearTimeout(settleTimer);
+      wrap.classList.toggle("fs", isFs);
+      exitBtn.hidden = !isFs;
+      fsBtn.textContent = isFs ? "✕" : "⛶";
+      fsBtn.setAttribute("aria-label", isFs ? "Exit fullscreen map" : "Fullscreen map");
+      fsBtn.title = isFs ? "Exit fullscreen" : "Fullscreen map";
+      document.body.style.overflow = isFs ? "hidden" : "";
+      view = null;
+      drawMap();
+    };
     let down = null;
-    svg.addEventListener("pointerdown", (e) => { svg.setPointerCapture(e.pointerId); ptr.set(e.pointerId, at(e)); last = null; down = ptr.size === 1 ? { p: at(e), moved: 0 } : null; });
+    svg.addEventListener("pointerdown", (e) => {
+      const isTouch = e.pointerType === "touch";
+      // Inline touch: leave single-finger vertical swipe to native page scroll (touch-action: pan-y)
+      if (!isTouch || isFs || ptr.size >= 1) {
+        try { svg.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      ptr.set(e.pointerId, at(e));
+      last = null;
+      down = ptr.size === 1 ? { p: at(e), moved: 0, touch: isTouch } : null;
+    });
     svg.addEventListener("pointermove", (e) => {
       if (!ptr.has(e.pointerId) || !view) return;
       const prev = ptr.get(e.pointerId), cur = at(e); ptr.set(e.pointerId, cur);
       if (down) down.moved = Math.max(down.moved, Math.hypot(cur[0] - down.p[0], cur[1] - down.p[1]));
-      if (ptr.size === 1) { view.cx -= (cur[0] - prev[0]) / view.z; view.cy -= (cur[1] - prev[1]) / view.z; view.fit = false; previewTransform(false); }
-      else if (ptr.size === 2) {
+      if (ptr.size === 1) {
+        // Inline single-finger touch scrolls the page instead of trapping the user in the map
+        if (!isFs && e.pointerType === "touch") return;
+        view.cx -= (cur[0] - prev[0]) / view.z; view.cy -= (cur[1] - prev[1]) / view.z; view.fit = false; previewTransform(false);
+      } else if (ptr.size === 2) {
         const [a, b] = [...ptr.values()], dd = Math.hypot(a[0] - b[0], a[1] - b[1]);
         if (last) zoomAt(dd / last, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, false);
         last = dd;
@@ -3303,19 +3406,28 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     });
     const up = (e) => {
       const tap = down && down.moved < 6 && ptr.size === 1 && e.type === "pointerup";
-      const moved = down && down.moved >= 6;
+      const moved = down && down.moved >= 6 && (isFs || e.pointerType !== "touch");
       ptr.delete(e.pointerId); last = null;
       if (tap) pickAt(...down.p);
       else if (moved && ptr.size === 0) { clearTimeout(settleTimer); drawMap(); }
       down = null;
     };
-    svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
-    svg.addEventListener("wheel", (e) => { e.preventDefault(); const [x, y] = at(e); zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, x, y, false); }, { passive: false });
+    svg.addEventListener("pointerup", up);
+    svg.addEventListener("pointercancel", up);
+    svg.addEventListener("lostpointercapture", (e) => { ptr.delete(e.pointerId); last = null; down = null; });
+    window.addEventListener("blur", () => { ptr.clear(); last = null; down = null; });
+    svg.addEventListener("wheel", (e) => {
+      if (!isFs && !e.ctrlKey && !e.metaKey) return; // allow normal page scroll when inline
+      e.preventDefault(); const [x, y] = at(e); zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, x, y, false);
+    }, { passive: false });
     $("zIn").addEventListener("click", () => zoomAt(1.5, svg.clientWidth / 2, svg.clientHeight / 2, true));
     $("zOut").addEventListener("click", () => zoomAt(1 / 1.5, svg.clientWidth / 2, svg.clientHeight / 2, true));
     $("zFit").addEventListener("click", () => { clearTimeout(settleTimer); view = null; drawMap(); });
+    fsBtn.addEventListener("click", () => setFs(!isFs));
+    exitBtn.addEventListener("click", () => setFs(false));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && isFs) setFs(false); });
     window.addEventListener("resize", () => { if (view && view.fit) view = null; drawMap(); });
-    window.addEventListener("tabshow", (e) => { if (e.detail === "crz") { if (view && view.fit) view = null; drawMap(); } });
+    window.addEventListener("tabshow", (e) => { if (isFs && e.detail !== "crz") setFs(false); if (e.detail === "crz") { if (view && view.fit) view = null; drawMap(); } });
   })();
 
   document.querySelectorAll("[data-goto]").forEach((b) => b.addEventListener("click", () => {
