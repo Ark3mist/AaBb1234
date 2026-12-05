@@ -1154,6 +1154,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       <dl class="setlist">
         <dt>Version</dt><dd id="verTxt" class="mono"></dd>
         <dt>Updates</dt><dd><button type="button" id="updBtn">Check for update</button> <span id="updMsg" class="s"></span></dd>
+        <dt>Offline</dt><dd><span id="offTxt" class="s">Checking…</span> <button type="button" id="offBtn" hidden>Download for offline</button></dd>
       </dl>
     </section>
     <section>
@@ -1462,7 +1463,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-49";
+  const APP_VERSION = "1-11-51";
   $("verTxt").textContent = APP_VERSION;
   // Updates: version.json (never cached) says what is live. A newer version is applied automatically
   // when the app opens or comes back to the front; mid-use it shows "Update available" and applies on tap.
@@ -1535,6 +1536,36 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   window.addEventListener("online", () => checkUpdate(false, false));
 
   if (hasSW) navigator.serviceWorker.register("sw.js?v=" + APP_VERSION).catch(() => {});
+
+  // ---------- offline readiness: which app files are stored on this device ----------
+  const OFFLINE_FILES = ["index.html", "perf.js", "crz.js", "wmm.js", "airports.js", "world50.js", "vendor/pdfjs/pdf.min.js", "vendor/pdfjs/pdf.worker.min.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
+  async function offlineCheck() {
+    const t = $("offTxt"), b = $("offBtn");
+    if (!("caches" in window)) { t.textContent = "Not available in this browser or mode (private tab?). Open the app online each time, or paste the OFP text."; return; }
+    if (!hasSW) { t.textContent = "Needs the app opened from its https web address (not a file)."; return; }
+    try {
+      const c = await caches.open("edto-crz-" + APP_VERSION);
+      const miss = [];
+      for (const f of OFFLINE_FILES) if (!(await c.match(f))) miss.push(f);
+      if (!miss.length) { t.textContent = "Ready: all " + OFFLINE_FILES.length + " files are stored. Works with no signal, including OFP import."; b.hidden = true; return; }
+      t.textContent = (OFFLINE_FILES.length - miss.length) + " of " + OFFLINE_FILES.length + " files stored. Missing: " + miss.join(", ") + ".";
+      b.hidden = false; b.dataset.miss = miss.join(",");
+    } catch (e) { t.textContent = "Could not check storage (" + (e && e.message || e) + ")."; }
+  }
+  $("offBtn").addEventListener("click", async () => {
+    const t = $("offTxt"), b = $("offBtn"); b.disabled = true; t.textContent = "Downloading…";
+    try {
+      const c = await caches.open("edto-crz-" + APP_VERSION);
+      for (const f of b.dataset.miss.split(",")) {
+        const r = await fetch(f + "?v=" + APP_VERSION + "&r=" + Date.now(), { cache: "reload" });
+        if (!r.ok) throw new Error(f + " " + r.status);
+        await c.put(f, r);
+      }
+    } catch (e) { t.textContent = "Failed (" + (e && e.message || e) + "). Connect to the internet and try again."; b.disabled = false; return; }
+    b.disabled = false; offlineCheck();
+  });
+  offlineCheck(); setTimeout(offlineCheck, 4000);
+  if (hasSW) navigator.serviceWorker.addEventListener("controllerchange", () => setTimeout(offlineCheck, 1500));
 })();
 </script>
 <script>
@@ -1622,13 +1653,15 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     setTimeout(() => { b.textContent = "Copy"; }, 1500);
   }));
 
-  // fuel burn to a point: (time at point − now) × fuel flow ÷ 60; past midnight rolls over
+  // fuel burn to a point: (time at point − now) × fuel flow ÷ 60; signed ±12 h around midnight
   function fuelAt(k){
     const now = tm("now"), t = tm(k), rem = num("rem"), ff = num("ff");
     if (now == null || t == null || !Number.isFinite(rem) || !Number.isFinite(ff) || ff <= 0) return null;
-    const min = (t - now + 1440) % 1440;
-    const burn = ff * min / 60;
-    return { min, burn, fuel: rem - burn };
+    let diff = (t - now + 1440) % 1440;
+    if (diff > 720) diff -= 1440; // already passed within last 12 h
+    if (diff < 0) return { min: 0, passedMin: -diff, burn: 0, fuel: rem, passed: true };
+    const burn = ff * diff / 60;
+    return { min: diff, passedMin: 0, burn, fuel: rem - burn, passed: false };
   }
 
   function paTable(id, gw, isa){
@@ -1645,14 +1678,15 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   function point(pt, f){
     const zfw = num("zfw"), isa = num(pt + "Isa");
-    $(pt + "Fuel").textContent = f ? kg(f.fuel) : "—";
+    $(pt + "Fuel").textContent = !f ? "—" : f.passed ? kg(f.fuel) + " (passed)" : kg(f.fuel);
     const gw = f && Number.isFinite(zfw) && zfw > 0 ? zfw + f.fuel : NaN;
     $(pt + "Gw").textContent = Number.isFinite(gw) ? kg(gw) : "—";
     if (pt === "etp") $("etpZfw").textContent = Number.isFinite(zfw) && zfw > 0 ? kg(zfw) : "—";
     const out = paTable(pt + "Pa", gw, isa);
     show($(pt + "Msg"), !f ? "Fill in steps 3 and 4 for the fuel at this point." :
       !Number.isFinite(gw) ? "Enter ZFW (step 6)." : !Number.isFinite(isa) ? "Enter ISA deviation from PROGRESS page 2." :
-      out ? "Outside chart: gross weight 40,000–85,000 kg and ISA up to +20 °C." : null);
+      out ? "Outside chart: gross weight 40,000–85,000 kg and ISA up to +20 °C." :
+      f.passed ? `${pt.toUpperCase()} passed ${PERF.formatHHMM(f.passedMin)} ago — using current FOB / GW.` : null);
   }
 
   function render(){
@@ -1664,14 +1698,16 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     $("pAcars").textContent = `ATD ${T("atd")}  TOW ${W(num("tow"))}\nFOB ${W(fob)}  EEP ${T("eep")}\nETP ${T("etp")}  EXP ${T("exp")}\nETA ${T("eta")}`;
 
     const fe = fuelAt("eep"), ft = fuelAt("etp");
-    $("pFuelEep").textContent = fe ? kg(fe.fuel) : "—";
-    $("pFuelEtp").textContent = ft ? kg(ft.fuel) : "—";
-    $("pBurnEep").textContent = fe ? kg(fe.burn) + " · " + PERF.formatHHMM(fe.min) : "—";
-    $("pBurnEtp").textContent = ft ? kg(ft.burn) + " · " + PERF.formatHHMM(ft.min) : "—";
+    $("pFuelEep").textContent = !fe ? "—" : fe.passed ? "Passed" : kg(fe.fuel);
+    $("pFuelEtp").textContent = !ft ? "—" : ft.passed ? "Passed" : kg(ft.fuel);
+    $("pBurnEep").textContent = !fe ? "—" : fe.passed ? "Passed " + PERF.formatHHMM(fe.passedMin) + " ago" : kg(fe.burn) + " · " + PERF.formatHHMM(fe.min);
+    $("pBurnEtp").textContent = !ft ? "—" : ft.passed ? "Passed " + PERF.formatHHMM(ft.passedMin) + " ago" : kg(ft.burn) + " · " + PERF.formatHHMM(ft.min);
     $("pApu").textContent = tm("eep") == null ? "—" : hhmm((tm("eep") - 30 + 1440) % 1440) + " UTC";
-    const late = [fe && fe.min > 720 && "EEP", ft && ft.min > 720 && "ETP"].filter(Boolean);
-    show($("pFuelMsg"), late.length ? late.join(" and ") + " is more than 12 h ahead: is the time already behind you?" :
-      (fe && fe.fuel < 0) || (ft && ft.fuel < 0) ? "Burn exceeds fuel remaining." : null);
+    const passed = [fe && fe.passed && `EEP (${PERF.formatHHMM(fe.passedMin)} ago)`, ft && ft.passed && `ETP (${PERF.formatHHMM(ft.passedMin)} ago)`].filter(Boolean);
+    const far = [fe && !fe.passed && fe.min > 480 && "EEP", ft && !ft.passed && ft.min > 480 && "ETP"].filter(Boolean);
+    show($("pFuelMsg"), (fe && !fe.passed && fe.fuel < 0) || (ft && !ft.passed && ft.fuel < 0) ? "Burn exceeds fuel remaining." :
+      far.length ? far.join(" and ") + " is more than 8 h ahead: check UTC times." :
+      passed.length ? passed.join(" and ") + " already passed." : null);
     point("eep", fe); point("etp", ft);
 
     // briefing script (embedded with QRH OI.4.4 / OI.4.5 EDTO briefing steps)
@@ -1861,7 +1897,10 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     try {
       const isPdf = /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name);
       loadText(isPdf ? await pdfToText(f) : await f.text());
-    } catch (e) { ofpMsg("Could not read the file (" + (e && e.message || e) + "). Try Paste text.", true); }
+    } catch (e) {
+      const m = String(e && e.message || e);
+      ofpMsg(/Could not load/.test(m) ? "The PDF reader is not stored on this device yet (" + m + "). Open the app once online (Settings → Offline shows the status), or use Paste text / a .txt file." : "Could not read the file (" + m + "). Try Paste text.", true);
+    }
     $("ofpFile").value = "";
   });
   $("ofpPasteBtn").addEventListener("click", () => { $("ofpPaste").hidden = false; $("ofpText").focus(); });
@@ -2471,7 +2510,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     const newExp = !same && !!calc.exp && !!(calc.expApt && changedIds.has(calc.expApt.id));
     const newEtp = !same && !!(r && r.etp);
     if (r) {
-      const [mx, my] = S(r.mid); out.push(`<path class="pt edp" d="M${mx - 5} ${my}L${mx} ${my - 5}L${mx + 5} ${my}L${mx} ${my + 5}Z"/>`); label(r.mid, "halfway", "g", true);
+      const [mx, my] = S(r.mid); out.push(`<path class="pt edp" d="M${mx - 5} ${my}L${mx} ${my - 5}L${mx + 5} ${my}L${mx} ${my + 5}Z"/>`);
       if (calc.eep) dot(calc.eep, newEep ? "ren" : "ee", "EEP", newEep ? "p" : "");
       if (calc.exp) dot(calc.exp, newExp ? "ren" : "ee", "EXP", newExp ? "p" : "");
       const apart = r.etp ? Math.hypot(S(r.etp)[0] - S(r.edp)[0], S(r.etp)[1] - S(r.edp)[1]) : 0;
@@ -2518,7 +2557,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     $("mapLegend").innerHTML = (segRingApts.length ? `<span><i style="background:var(--accent)"></i>${calc.R} NM adequate ring (${segRingApts.map((a) => esc(a.id)).join(", ")})</span>` : "") +
       (changedApts.length ? `<span><i style="background:var(--ren)"></i>Re-nominated (${changedApts.map((a) => esc(a.id)).join(", ")}) · new ring / EEP / ETP / EXP</span>` : "") +
       (eraApts.length ? `<span><i style="background:var(--accent);opacity:.35"></i>Other ERA (${eraApts.map((a) => esc(a.id)).join(" ")})</span>` : "") +
-      (r ? `<span><i style="background:var(--warn)"></i>EEP / EXP</span><span><i style="background:#16a34a"></i>halfway fix, 90° line, EDP</span><span><i style="background:var(--err)"></i>${newEtp ? "EDTO segment" : "ETP, EDTO segment"}</span>` :
+      (r ? `<span><i style="background:var(--warn)"></i>EEP / EXP</span><span><i style="background:#16a34a"></i>90° line, EDP</span><span><i style="background:var(--err)"></i>${newEtp ? "EDTO segment" : "ETP, EDTO segment"}</span>` :
         (midOnly ? `<span><i style="background:#16a34a"></i>direct EDP</span>` : "")) +
       (qe.length ? `<span><i style="background:#facc15"></i>Equi Distance</span>` : "") +
       (edpq.pick ? `<span><i style="background:var(--muted)"></i>Tap an airport to add it; tap a yellow one to remove it</span>` : "");

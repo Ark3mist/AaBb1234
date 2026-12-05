@@ -3,9 +3,9 @@
 //
 // How updates work: this file changes on every release (CACHE), so the browser installs it as a new
 // service worker. Install downloads every app file for that version in one go (with ?v= so no CDN or
-// browser cache can hand back an old copy) and only succeeds if all of them arrive; then it takes over
+// browser cache can hand back an old copy) and only succeeds if the core files arrive (others are fetched on first use or from Settings); then it takes over
 // at once and the page reloads onto the new files. Until then the old version keeps working offline.
-const CACHE = "edto-crz-1-11-49";
+const CACHE = "edto-crz-1-11-51";
 const VERSION = CACHE.slice("edto-crz-".length);
 const FILES = ["index.html", "perf.js", "crz.js", "wmm.js", "airports.js", "world50.js", "vendor/pdfjs/pdf.min.js", "vendor/pdfjs/pdf.worker.min.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 
@@ -21,7 +21,11 @@ async function fetchFresh(f) {
 
 self.addEventListener("install", (e) => {
   e.waitUntil((async () => {
-    const got = await Promise.all(FILES.map(async (f) => [f, await fetchFresh(f)]));   // all or nothing
+    // core files must all arrive; the rest are kept if they arrive, and Settings > Offline can fetch any that did not
+    const res = await Promise.allSettled(FILES.map(async (f) => [f, await fetchFresh(f)]));
+    const CORE = ["index.html", "perf.js", "crz.js"];
+    const got = res.filter((x) => x.status === "fulfilled").map((x) => x.value);
+    if (!CORE.every((f) => got.some(([g]) => g === f))) throw new Error("core files missing");
     const c = await caches.open(CACHE);
     await Promise.all(got.map(([f, r]) => c.put(f, r)));
     await self.skipWaiting();

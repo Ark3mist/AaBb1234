@@ -132,13 +132,22 @@
     if (now == null || eta == null) return { error: "Enter times as HHMM (UTC)." };
     if (![zfw, fob, burnKgH].every(Number.isFinite)) return { error: "Enter ZFW, fuel on board and burn rate." };
     if (zfw <= 0 || fob < 0 || burnKgH <= 0) return { error: "ZFW and burn rate must be above zero." };
-    const minutes = (eta - now + 1440) % 1440;
-    const fuelToBurn = (burnKgH * minutes) / 60;
+    let diff = (eta - now + 1440) % 1440;
+    if (diff > 720) diff -= 1440; // already passed within last 12 h (avoid wrapping +24 h)
+    if (diff < 0) {
+      const ago = -diff;
+      return {
+        minutes: 0, passedMin: ago, fuelToBurn: 0, fuelRemaining: fob,
+        grossWeight: zfw + fob,
+        warning: `ETP passed ${formatHHMM(ago)} ago — showing current FOB / GW.`,
+      };
+    }
+    const fuelToBurn = (burnKgH * diff) / 60;
     const fuelRemaining = fob - fuelToBurn;
     return {
-      minutes, fuelToBurn, fuelRemaining,
+      minutes: diff, passedMin: 0, fuelToBurn, fuelRemaining,
       grossWeight: zfw + fuelRemaining,
-      warning: fuelRemaining < 0 ? "Fuel to burn exceeds fuel on board." : null,
+      warning: fuelRemaining < 0 ? "Fuel to burn exceeds fuel on board." : diff > 480 ? "ETP is more than 8 h ahead: check UTC times." : null,
     };
   }
 
