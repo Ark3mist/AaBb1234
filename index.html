@@ -142,6 +142,8 @@ tr.ps td{color:var(--muted)}
 details>summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:600}
 .mapwrap{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--ocean)}
 .mapwrap.fs{position:fixed;inset:0;z-index:50;border:0;border-radius:0;display:flex;flex-direction:column}
+/* while a finger moves the map, labels are hidden: browsers re-lay-out SVG text on every scale change */
+.mapwrap.gest #map text{display:none}
 #map{display:block;width:100%;transform-origin:0 0;will-change:transform;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
 .mapwrap.fs #map{flex:1;height:100%;touch-action:none}
 #map:active{cursor:grabbing}
@@ -1665,7 +1667,7 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-55";
+  const APP_VERSION = "1-11-56";
   $("verTxt").textContent = APP_VERSION;
   // Updates: version.json (never cached) says what is live. A newer version is applied automatically
   // when the app opens or comes back to the front; mid-use it shows "Update available" and applies on tap.
@@ -3280,6 +3282,8 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     }
     svg.innerHTML = `<g id="mapScene">${out.join("")}</g>`;
     svg.style.transform = "";
+    svg.parentElement.classList.remove("gest");
+    if (mapPendClear) mapPendClear();
     mapGeo = { S, W, H, rv: { cx: view.cx, cy: view.cy, z: view.z, W, H } };
     $("mapSub").textContent = `60 min ring = ${calc.R} NM (adequate)`;
     $("mapLegend").innerHTML = (segRingApts.length ? `<span><i style="background:var(--accent)"></i>${calc.R} NM adequate ring (${segRingApts.map((a) => esc(a.id)).join(", ")})</span>` : "") +
@@ -3295,6 +3299,7 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
   if (!Array.isArray(edpq.apts)) edpq.apts = [];
   if (edpq.a || edpq.b) { edpq.apts = [edpq.a, edpq.b].filter(Boolean); delete edpq.a; delete edpq.b; }   // earlier two-box version
   let mapGeo = null;                                  // set by drawMap, for turning a tap into a position
+  let mapPendClear = null;                            // set by the gesture code: drops a queued gesture transform
   const qList = () => edpq.apts.map(airport).filter(Boolean);
   // pairs in the order the airports were added: 1-2, 2-3, 3-4 ...
   const qAll = (L) => { const o = []; for (let i = 0; i + 1 < L.length; i++) o.push([L[i], L[i + 1]]); return o; };
@@ -3377,12 +3382,15 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     let last = null, settleTimer = 0, isFs = false, gest = false;
     // pointer position in map pixels. The map itself may carry a gesture transform, so measure from its frame
     // (never transformed) plus the map's offset inside it, taken while the map is untransformed.
-    let off = [0, 0];
-    const at = (e) => {
-      const w = wrap.getBoundingClientRect();
-      if (!svg.style.transform) { const b = svg.getBoundingClientRect(); off = [b.left - w.left, b.top - w.top]; }
-      return [e.clientX - w.left - off[0], e.clientY - w.top - off[1]];
-    };
+    // The map's screen position is read once when a gesture starts (reading it on every finger move forces the
+    // browser to re-lay-out the page each time, which is what made pinching lag).
+    let org = null;
+    const measure = () => { const b = svg.getBoundingClientRect(); org = [b.left, b.top]; };
+    const at = (e) => { if (!org) measure(); return [e.clientX - org[0], e.clientY - org[1]]; };
+    // gesture transform written at most once per screen frame
+    let pend = null, praf = 0;
+    const paint = () => { praf = 0; if (pend !== null) { svg.style.transform = pend; pend = null; } };
+    mapPendClear = () => { pend = null; cancelAnimationFrame(praf); praf = 0; };
     const previewTransform = (immediate) => {
       clearTimeout(settleTimer);
       if (immediate || !mapGeo || !mapGeo.rv || !view) { drawMap(); return; }
@@ -3390,14 +3398,16 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
       const tx = rv.W / 2 * (1 - sc) + (rv.cx - view.cx) * view.z;
       const ty = rv.H / 2 * (1 - sc) + (rv.cy - view.cy) * view.z;
       // moves the already-drawn picture on the GPU: no SVG repaint while the finger moves
-      svg.style.transform = `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) scale(${sc.toFixed(4)})`;
+      if (!gest) wrap.classList.add("gest");
+      pend = `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) scale(${sc.toFixed(4)})`;
+      if (!praf) praf = requestAnimationFrame(paint);
       gest = true;
       // fingers still down: wait for them to lift (up() redraws). Wheel / trackpad: redraw once it pauses.
       if (!ptr.size) settleTimer = setTimeout(() => { gest = false; drawMap(); }, 160);
     };
     const zoomAt = (f, x, y, immediate) => {
       if (!view) return;
-      const W = svg.clientWidth, H = svg.clientHeight, z = Math.max(2, Math.min(4000, view.z * f));
+      const W = mapGeo ? mapGeo.W : svg.clientWidth, H = mapGeo ? mapGeo.H : svg.clientHeight, z = Math.max(2, Math.min(4000, view.z * f));
       // keep the map point under (x, y) fixed
       view.cx += (x - W / 2) * (1 / view.z - 1 / z); view.cy += (y - H / 2) * (1 / view.z - 1 / z); view.z = z; view.fit = false;
       previewTransform(immediate);
@@ -3421,6 +3431,7 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
       if (!isTouch || isFs || ptr.size >= 1) {
         try { svg.setPointerCapture(e.pointerId); } catch (_) {}
       }
+      if (!ptr.size && !gest) measure();
       ptr.set(e.pointerId, at(e));
       last = null;
       down = ptr.size === 1 ? { p: at(e), moved: 0, touch: isTouch } : null;
@@ -3453,7 +3464,12 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     window.addEventListener("blur", () => { ptr.clear(); last = null; down = null; drop(); });
     svg.addEventListener("wheel", (e) => {
       if (!isFs && !e.ctrlKey && !e.metaKey) return; // allow normal page scroll when inline
-      e.preventDefault(); const [x, y] = at(e); zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, x, y, false);
+      e.preventDefault();
+      if (!gest) measure();
+      const [x, y] = at(e);
+      // proportional: a mouse notch (~100) is about x1.2, a trackpad pinch step a little
+      const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+      zoomAt(Math.exp(-Math.max(-300, Math.min(300, dy)) * 0.0018), x, y, false);
     }, { passive: false });
     $("zIn").addEventListener("click", () => zoomAt(1.5, svg.clientWidth / 2, svg.clientHeight / 2, true));
     $("zOut").addEventListener("click", () => zoomAt(1 / 1.5, svg.clientWidth / 2, svg.clientHeight / 2, true));
@@ -3461,7 +3477,14 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     fsBtn.addEventListener("click", () => setFs(!isFs));
     exitBtn.addEventListener("click", () => setFs(false));
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && isFs) setFs(false); });
-    window.addEventListener("resize", () => { if (view && view.fit) view = null; drawMap(); });
+    // iOS fires resize whenever the toolbar slides while scrolling; the inline map depends only on width
+    let rsW = 0, rsH = 0;
+    window.addEventListener("resize", () => {
+      const w = wrap.clientWidth, h = isFs ? wrap.clientHeight : 0;
+      if (w === rsW && h === rsH) return;
+      rsW = w; rsH = h; org = null;
+      if (view && view.fit) view = null; drawMap();
+    });
     window.addEventListener("tabshow", (e) => { if (isFs && e.detail !== "crz") setFs(false); if (e.detail === "crz") { if (view && view.fit) view = null; drawMap(); } });
   })();
 
