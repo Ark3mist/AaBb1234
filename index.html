@@ -578,7 +578,7 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
           <h2><span class="t">Take-off</span></h2>
           <div class="r2">
             <div><label for="pToFuel">Fuel before TOGA<span class="srcb" data-srcb="toFuel" hidden></span></label><div class="ufield"><input id="pToFuel" data-p="toFuel" class="mono" type="number" inputmode="numeric" step="10" min="0" placeholder="15200"><span class="u">kg</span></div><div class="sane" data-sane="toFuel" hidden></div></div>
-            <div><label for="pToTime">Time before TOGA</label><div class="ufield"><input id="pToTime" data-p="toTime" class="mono" inputmode="numeric" maxlength="5" placeholder="0215" autocomplete="off"><span class="u">UTC</span></div><div class="sane" data-sane="toTime" hidden></div></div>
+            <div><label for="pToTime">Time before TOGA<span class="srcb" data-srcb="toTime" hidden></span></label><div class="ufield"><input id="pToTime" data-p="toTime" class="mono" inputmode="numeric" maxlength="5" placeholder="0215" autocomplete="off"><span class="u">UTC</span></div><div class="sane" data-sane="toTime" hidden></div></div>
           </div>
         </div>
 
@@ -587,7 +587,7 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
           <div class="r3">
             <div><label for="pAtd">ATD<span class="srcb" data-srcb="atd" hidden></span></label><div class="ufield"><input id="pAtd" data-p="atd" class="mono" inputmode="numeric" maxlength="5" placeholder="0218" autocomplete="off"><span class="u">UTC</span></div><div class="sane" data-sane="atd" hidden></div></div>
             <div><label for="pTow">TOW<span class="srcb" data-srcb="tow" hidden></span></label><div class="ufield"><input id="pTow" data-p="tow" class="mono" type="number" inputmode="numeric" step="10" min="0" placeholder="74300"><span class="u">kg</span></div><div class="sane" data-sane="tow" hidden></div></div>
-            <div><label for="pFob">FOB</label><div class="ufield"><input id="pFob" data-p="fob" class="mono" type="number" inputmode="numeric" step="10" min="0" placeholder="= before TOGA"><span class="u">kg</span></div><div class="sane" data-sane="fob" hidden></div></div>
+            <div><label for="pFob">FOB<span class="srcb" data-srcb="fob" hidden></span></label><div class="ufield"><input id="pFob" data-p="fob" class="mono" type="number" inputmode="numeric" step="10" min="0" placeholder="= before TOGA"><span class="u">kg</span></div><div class="sane" data-sane="fob" hidden></div></div>
             <div><label for="pEep">EEP<span class="srcb" data-srcb="eep" hidden></span></label><div class="ufield"><input id="pEep" data-p="eep" class="mono" inputmode="numeric" maxlength="5" placeholder="0340" autocomplete="off"><span class="u">UTC</span></div><div class="sane" data-sane="eep" hidden></div></div>
             <div><label for="pEtp">ETP<span class="srcb" data-srcb="etp" hidden></span></label><div class="ufield"><input id="pEtp" data-p="etp" class="mono" inputmode="numeric" maxlength="5" placeholder="0425" autocomplete="off"><span class="u">UTC</span></div><div class="sane" data-sane="etp" hidden></div></div>
             <div><label for="pExp">EXP<span class="srcb" data-srcb="exp" hidden></span></label><div class="ufield"><input id="pExp" data-p="exp" class="mono" inputmode="numeric" maxlength="5" placeholder="0510" autocomplete="off"><span class="u">UTC</span></div><div class="sane" data-sane="exp" hidden></div></div>
@@ -642,8 +642,9 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
           <h2><span class="t">Engine-Out Altitude · OI.4.6</span> <span><button type="button" class="refchip" data-openref="oi46">OI.4.6</button></span></h2>
           <label>Active Anti-Ice highlight</label>
           <div class="seg full" id="pAiSeg" role="radiogroup" aria-label="Anti-Ice mode">
+            <button type="button" role="radio" data-ai="off">No EAI</button>
             <button type="button" role="radio" data-ai="engine">ENG (EAI)</button>
-            <button type="button" role="radio" data-ai="engineWing">ENG + WING (EAI+WAI)</button>
+            <button type="button" role="radio" data-ai="engineWing">ENG + WING</button>
           </div>
           <h4 class="qh" style="margin-top:12px">Prior to EEP · engine out</h4>
           <div class="r3">
@@ -1633,7 +1634,7 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-52";
+  const APP_VERSION = "1-11-53";
   $("verTxt").textContent = APP_VERSION;
   // Updates: version.json (never cached) says what is live. A newer version is applied automatically
   // when the app opens or comes back to the front; mid-use it shows "Update available" and applies on tap.
@@ -1755,18 +1756,24 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
   const ftDown = (v) => (Math.floor(v / 100) * 100).toLocaleString("en-US");
   const show = (el, t) => { if (!el) return; el.hidden = !t; el.textContent = t || ""; };
 
-  const PREP_TO_SHARED = { zfw: "zfw", rem: "fob", now: "nowUtc", etp: "etpUtc", ff: "burn", etpIsa: "isa", bEra1: "ea1", bEra2: "ea2", bFrom: "dep", bTo: "dest" };
-  const CRZ_LINKED = ["zfw", "rem", "etp", "etpIsa", "eepIsa", "bFrom", "bTo", "bEra1", "bEra2", "tow", "toFuel", "atd", "eep", "exp", "eta"];
+  const PREP_TO_SHARED = { zfw: "zfw", rem: "fob", now: "nowUtc", etp: "etpUtc", ff: "burn", eepIsa: "isa", etpIsa: "isa", bEra1: "ea1", bEra2: "ea2", bFrom: "dep", bTo: "dest" };
+  const CRZ_LINKED = ["zfw", "rem", "etp", "etpIsa", "eepIsa", "bFrom", "bTo", "bEra1", "bEra2", "tow", "toFuel", "fob", "toTime", "atd", "eep", "exp", "eta"];
+  const SYNC_PAIRS = { toFuel: "fob", fob: "toFuel", toTime: "atd", atd: "toTime", eepIsa: "etpIsa", etpIsa: "eepIsa" };
   const GATES = ["g1", "g2", "g3", "g4"];
   const crzSnap = (p) => [p.dep, p.dest, p.ea1, p.ea2, p.eepUtc, p.etpUtc, p.expUtc, p.zfw, p.isa].map((v) => (v == null ? "" : String(v))).join("|");
 
   function ensureMeta(){
     if (!P._src || typeof P._src !== "object") P._src = {};
     if (!P._gates || typeof P._gates !== "object") P._gates = { g1: false, g2: false, g3: false, g4: false };
-    if (P._ai !== "engine" && P._ai !== "engineWing") P._ai = "engine";
+    if (P._ai !== "off" && P._ai !== "engine" && P._ai !== "engineWing") P._ai = "off";
     P._briefMode = !!P._briefMode;
   }
   ensureMeta();
+  // Keep paired fields consistent on initial load
+  [["toFuel", "fob"], ["toTime", "atd"], ["eepIsa", "etpIsa"]].forEach(([a, b]) => {
+    if (P[a] && !P[b]) P[b] = P[a];
+    else if (P[b] && !P[a]) P[a] = P[b];
+  });
 
   let openGates = { g1: !P._gates.g1, g2: !P._gates.g2, g3: !P._gates.g3, g4: !P._gates.g4 };
   let pendingCrzPatch = null;
@@ -1784,14 +1791,23 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
       if (v === "" || v == null) delete P._src[k];
       else P._src[k] = "MAN";
     }
+    const peer = SYNC_PAIRS[k];
+    if (peer) {
+      P[peer] = v;
+      if (CRZ_LINKED.includes(peer)) {
+        if (v === "" || v == null) delete P._src[peer];
+        else P._src[peer] = "MAN";
+      }
+      const peerEl = document.querySelector('[data-p="' + peer + '"]');
+      if (peerEl) { peerEl.value = v ?? ""; peerEl.classList.remove("miss-in"); }
+    }
     el.classList.remove("miss-in");
-    if (["atd", "tow", "fob", "toFuel", "eep", "etp", "exp", "eta"].includes(k)) {
+    if (["atd", "toTime", "tow", "fob", "toFuel", "eep", "etp", "exp", "eta"].includes(k)) {
       acarsWarned = false;
       show($("pAcarsWarn"), null);
     }
     store.set(KEY, P); render();
     if (PREP_TO_SHARED[k]) publish({ [PREP_TO_SHARED[k]]: v }, "prep");
-    else if (k === "eepIsa" && (P.etpIsa == null || P.etpIsa === "")) publish({ isa: v }, "prep");
   }));
 
   $("pNowBtn").addEventListener("click", () => {
@@ -1819,14 +1835,16 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     apply("ff", patch.burn, fill);
     apply("etpIsa", patch.isa, fill);
     if (patch.eepIsa !== undefined) apply("eepIsa", patch.eepIsa, fill);
-    else if (patch.isa !== undefined && (forceOverwrite || P.eepIsa == null || P.eepIsa === "")) apply("eepIsa", patch.isa, !forceOverwrite);
+    else if (patch.isa !== undefined) apply("eepIsa", patch.isa, fill);
     apply("bFrom", patch.dep, fill);
     apply("bTo", patch.dest, fill);
     apply("bEra1", patch.ea1, fill);
     apply("bEra2", patch.ea2, fill);
     apply("tow", patch.tow, fill);
     apply("toFuel", patch.toFuel, fill);
+    apply("fob", patch.toFuel, fill);
     apply("atd", patch.atd, fill);
+    apply("toTime", patch.atd, fill);
     apply("eep", patch.eepUtc, fill);
     apply("exp", patch.expUtc, fill);
     apply("eta", patch.eta, fill);
@@ -1886,7 +1904,8 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     if (e.nowUtc && !P.now) toPrep.nowUtc = e.nowUtc; else if (P.now && !e.nowUtc) toEdto.nowUtc = P.now;
     if (e.etaUtc && !P.etp) toPrep.etpUtc = e.etaUtc; else if (P.etp && !e.etaUtc) toEdto.etpUtc = P.etp;
     if (e.burn && !P.ff) toPrep.burn = e.burn; else if (P.ff && !e.burn) toEdto.burn = P.ff;
-    if (e.isa && !P.etpIsa) toPrep.isa = e.isa; else if (P.etpIsa && !e.isa) toEdto.isa = P.etpIsa;
+    const pIsa = P.etpIsa || P.eepIsa;
+    if (e.isa && (!P.etpIsa || !P.eepIsa)) toPrep.isa = e.isa; else if (pIsa && !e.isa) toEdto.isa = pIsa;
     if (Object.keys(toPrep).length > 1) publish(toPrep, "edto");
     if (Object.keys(toEdto).length > 1) publish(toEdto, "prep");
   }
@@ -1927,7 +1946,8 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
   // ---------- Gate 2 Anti-Ice toggle ----------
   $("pAiSeg").querySelectorAll("button[data-ai]").forEach((b) => b.addEventListener("click", () => {
     ensureMeta();
-    P._ai = b.dataset.ai === "engineWing" ? "engineWing" : "engine";
+    const v = b.dataset.ai;
+    P._ai = (v === "engine" || v === "engineWing") ? v : "off";
     store.set(KEY, P);
     render();
   }));
@@ -2153,7 +2173,7 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
 
   function paTable(id, gw, isa){
     const d = PERF.B738.altitudeCapability, w = gw / 1000;
-    const activeAi = P._ai === "engineWing" ? "engineWing" : "engine";
+    const activeAi = (P._ai === "engine" || P._ai === "engineWing") ? P._ai : "off";
     const cls = (col) => (col === activeAi ? "ai-on" : "ai-dim");
     const row = (lbl, s) => {
       const a = PERF.altitudeCapability(d, s, w, isa, "off");
@@ -2161,9 +2181,9 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
         const v = a == null ? null : PERF.altitudeCapability(d, s, w, isa, ai);
         return `<td class="mono${extra ? " " + extra : ""}">${v == null ? "—" : ftDown(v)}</td>`;
       };
-      return `<tr><td>${lbl}</td>${c("off", "")}${c("engine", cls("engine"))}${c("engineWing", cls("engineWing"))}</tr>`;
+      return `<tr><td>${lbl}</td>${c("off", cls("off"))}${c("engine", cls("engine"))}${c("engineWing", cls("engineWing"))}</tr>`;
     };
-    $(id).innerHTML = `<table class="cht pa"><thead><tr><th>Engine out · PA ft</th><th>PA</th><th class="${cls("engine")}">EAI<br><small>−1,200</small></th><th class="${cls("engineWing")}">EAI + WAI<br><small>−${d.kias310.antiIce.engineWing.toLocaleString("en-US")} / −${d.lrc.antiIce.engineWing.toLocaleString("en-US")}</small></th></tr></thead><tbody>` +
+    $(id).innerHTML = `<table class="cht pa"><thead><tr><th>Engine out · PA ft</th><th class="${cls("off")}">PA<br><small>No EAI</small></th><th class="${cls("engine")}">EAI<br><small>−1,200</small></th><th class="${cls("engineWing")}">EAI + WAI<br><small>−${d.kias310.antiIce.engineWing.toLocaleString("en-US")} / −${d.lrc.antiIce.engineWing.toLocaleString("en-US")}</small></th></tr></thead><tbody>` +
       row("Fixed speed<br><small>M.79 / 310 KIAS</small>", "kias310") + row("Standard (LRC)<br><small>M.79 / 280 KIAS</small>", "lrc") + `</tbody></table>`;
     return Number.isFinite(gw) && Number.isFinite(isa) && PERF.altitudeCapability(d, "lrc", w, isa, "off") == null;
   }
