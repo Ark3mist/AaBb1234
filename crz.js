@@ -406,6 +406,13 @@
     m = /\bZFW\s+(\d{4,6})\b/.exec(all); if (m) out.zfw = +m[1];
     m = /\bTOW\s+(\d{4,6})\b/.exec(all); if (m) out.tow = +m[1];
     m = /(?:EST\s+)?T\/OFF\s+FUEL\s+(\d{3,6})\b/.exec(all) || /\bBLOCK\s+FUEL\s+[A-Z]{3}\s+(\d{3,6})\b/.exec(all); if (m) out.takeoffFuel = +m[1];
+    m = /\bMIN\s+DIV(?:ERSION)?\s+FUEL\s+(\d{3,6})\b/.exec(all);
+    if (m) out.minDivFuel = +m[1];
+    else {
+      const altnM = /\bALTN\s+(?:[A-Z]{3,4}\s+)?(\d{3,6})\b/.exec(all);
+      const finM = /\bFINAL\s+RSV\s+(\d{3,6})\b/.exec(all);
+      if (altnM && finM) out.minDivFuel = +altnM[1] + +finM[1];
+    }
     m = /PER\s+FACTOR\s+([PM])(\d+(?:\.\d+)?)/.exec(all); if (m) out.perfFactor = (m[1] === "P" ? 1 : -1) * +m[2];
 
     // ---- route, level, speed ----

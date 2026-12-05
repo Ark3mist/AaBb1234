@@ -141,10 +141,15 @@ td.mono,td b{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 tr.ps td{color:var(--muted)}
 details>summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:600}
 .mapwrap{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--ocean)}
-#map{display:block;width:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.mapwrap.fs{position:fixed;inset:0;z-index:50;border:0;border-radius:0;display:flex;flex-direction:column}
+#map{display:block;width:100%;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.mapwrap.fs #map{flex:1;height:100%;touch-action:none}
 #map:active{cursor:grabbing}
-.zoomctl{position:absolute;top:8px;right:8px;display:flex;flex-direction:column;gap:4px}
-.zoomctl button{width:34px;height:34px;padding:0;font-size:17px;font-weight:700;background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.mapexit{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:3;min-height:44px;padding:0 14px;border-radius:10px;font-weight:700;font-size:14px;background:var(--panel);border:1.5px solid var(--accent);color:var(--h-ink);box-shadow:0 2px 10px rgba(0,0,0,.38)}
+.mapexit[hidden]{display:none}
+.zoomctl{position:absolute;top:8px;right:8px;z-index:2;display:flex;flex-direction:column;gap:4px}
+.mapwrap.fs .zoomctl{top:calc(10px + env(safe-area-inset-top));right:10px}
+.zoomctl button{width:38px;height:38px;padding:0;font-size:17px;font-weight:700;background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.25)}
 #map .land{fill:var(--land);stroke:var(--coast);stroke-width:.6}
 #map .grat{stroke:var(--grid);stroke-width:1;fill:none}
 #map .gl{font-size:9px;fill:var(--muted)}
@@ -280,6 +285,82 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 .brief .bfill{display:inline-block;padding:0 4px;border-radius:4px;background:var(--soft);color:var(--h-ink);font-weight:700}
 .brief .blank{color:var(--muted);border-bottom:1.5px dashed var(--muted);padding:0 2px;letter-spacing:.05em}
 .vhead .btnrow{margin-top:4px}
+/* Fleet Guard badge */
+.fleetbadge{font:700 10.5px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.05em;padding:4px 8px;border-radius:999px;background:var(--limit-bg);color:var(--limit-ink);border:1px solid var(--limit-bd);white-space:nowrap;user-select:none}
+@media (max-width:460px){.appbar{flex-wrap:wrap;gap:6px}.fleetbadge{font-size:10px;padding:3px 7px}}
+/* Cockpit 48px touch targets & unit suffixes */
+[data-view=prep] button:not(.refchip):not(.link),[data-view=prep] .chk,[data-view=prep] select,.seg button{min-height:48px}
+[data-view=prep] .chk{margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field);cursor:pointer}
+[data-view=prep] .chk input{width:22px;height:22px}
+.ufield{position:relative;display:flex;align-items:center}
+.ufield input{padding-right:42px}
+.ufield .u{position:absolute;right:8px;font:700 11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--muted);pointer-events:none}
+/* OFP / MAN provenance badge */
+.srcb{display:inline-block;margin-left:5px;padding:1px 5px;border-radius:4px;font:700 10px/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.04em;vertical-align:middle}
+.srcb.ofp{background:var(--soft);color:var(--accent);border:1px solid var(--act-bd)}
+.srcb.man{background:var(--limit-bg);color:var(--limit-ink);border:1px solid var(--limit-bd)}
+/* Inline sanity warning */
+.sane{font-size:12px;color:var(--warn);margin-top:3px;font-weight:600}
+input.warn-in{border-color:var(--warn)!important}
+/* Stale-data banner */
+.stalebar{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;min-height:48px;padding:10px 14px;border-radius:10px;border:1.5px solid var(--warn);background:var(--limit-bg);color:var(--limit-ink);font-weight:700;font-size:13.5px;cursor:pointer}
+.stalebar[hidden]{display:none}
+.stalebar small{display:block;font-weight:500;font-size:12px;opacity:.9}
+/* Sticky Flight-State Header */
+.psticky{position:sticky;top:calc(44px + env(safe-area-inset-top));z-index:4;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);box-shadow:0 3px 12px rgba(0,0,0,.18)}
+@media (max-width:520px){.psticky{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pstat{min-width:0;padding:4px 6px;border-radius:6px;background:var(--field);border:1px solid var(--line)}
+.pstat .k{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.pstat .v{font:700 13px/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pstat.ok .v{color:var(--accent)}
+/* 4-Gate Accordions */
+.gate{background:var(--panel);border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.gate.done{border-color:var(--act-bd)}
+.gate-hd{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:0;border-radius:0;background:var(--panel);color:var(--h-ink);text-align:left;min-height:52px;cursor:pointer}
+.gate.done .gate-hd{background:var(--act-bg);color:var(--act-ink)}
+.gate-hd .gl{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.gate-hd .gnum{flex:none;width:26px;height:26px;border-radius:999px;display:grid;place-items:center;font:800 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);color:var(--accent);border:1px solid var(--act-bd)}
+.gate.done .gate-hd .gnum{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.gate-hd .gtit{font-size:14px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;display:block}
+.gate-hd .gsum{font:600 12px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--muted);display:block;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gate.done .gate-hd .gsum{color:var(--act-ink);opacity:.92}
+.gate-hd .gchev{font-size:12px;font-weight:700;color:var(--muted);flex:none}
+.gate.done .gate-hd .gchev{color:var(--act-ink)}
+.gate-bd{padding:12px 14px 14px;border-top:1px solid var(--line);display:grid;gap:14px}
+.gate-bd[hidden]{display:none}
+.gate-sub{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
+.gate-ft{display:flex;justify-content:flex-end;gap:8px;padding-top:4px}
+.gate-btn{width:100%;min-height:48px;border-radius:10px;font-weight:700;font-size:14px;background:var(--act-bg);border:1.5px solid var(--act-bd);color:var(--act-ink)}
+.gate.done .gate-btn{background:var(--field);border-color:var(--line);color:var(--muted)}
+/* Anti-Ice column highlight in OI.4.6 PA table */
+table.cht.pa th.ai-dim,table.cht.pa td.ai-dim{opacity:.42}
+table.cht.pa th.ai-on,table.cht.pa td.ai-on{background:var(--act-bg);color:var(--act-ink);font-weight:800}
+/* Briefing Mode enlarged view */
+.bmode-card{background:var(--field);border:1.5px solid var(--act-bd);border-radius:10px;padding:14px;display:grid;gap:12px}
+.bmode-card[hidden]{display:none}
+.bmode-card .brief p{font-size:16.5px;line-height:1.65}
+.bmode-card .bmode-note{font:600 15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:10px;border-radius:8px;background:var(--panel);border:1px solid var(--line);white-space:pre-wrap;color:var(--ink)}
+/* Crossfeed two-step timer */
+.xfbar{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.xfbtn{min-height:48px;font-weight:700;border-radius:10px;background:var(--act-bg);border:1.5px solid var(--act-bd);color:var(--act-ink)}
+.xfbtn.running{background:var(--limit-bg);border-color:var(--warn);color:var(--limit-ink)}
+.xflog{font:600 13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);padding:8px 10px;border-radius:8px;background:var(--field);border:1px solid var(--line);margin-top:8px}
+/* Turbulence-safe hold-to-clear button */
+.holdbtn{position:relative;overflow:hidden;min-height:48px;padding:8px 14px;border-radius:10px;border:1.5px solid var(--err);background:var(--field);color:var(--err);font-weight:700;font-size:13px;user-select:none;-webkit-user-select:none;touch-action:none}
+.holdbtn .hfill{position:absolute;left:0;top:0;bottom:0;width:0%;background:rgba(239,68,68,.24);pointer-events:none;transition:none}
+.holdbtn span{position:relative;z-index:1}
+/* Inline reference chips & slide-over drawer */
+.refchip{display:inline-flex;align-items:center;gap:3px;min-height:28px;padding:2px 8px;border-radius:999px;font:700 11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);color:var(--accent);border:1px solid var(--act-bd);cursor:pointer}
+.drawer-bg{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.62)}
+.drawer-bg[hidden]{display:none}
+.drawer{position:fixed;top:0;right:0;bottom:0;z-index:41;width:min(540px,94vw);background:var(--bg);color:var(--ink);border-left:1.5px solid var(--line);display:flex;flex-direction:column;box-shadow:-8px 0 28px rgba(0,0,0,.45)}
+.drawer[hidden]{display:none}
+.drawer-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.drawer-hd h3{margin:0;font-size:15px;letter-spacing:.04em;text-transform:uppercase;color:var(--h-ink)}
+.drawer-hd button{min-height:48px;padding:0 16px;font-weight:700}
+.drawer-bd{flex:1;overflow-y:auto;padding:14px;display:grid;gap:14px}
+/* Missing ACARS field highlight */
+input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
 </style>
 </head>
 <body>
@@ -287,6 +368,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   <header class="appbar">
     <h1>EDTO CRZ <span id="tabTitle" class="tabtitle"></span></h1>
     <span class="right">
+      <span class="fleetbadge" title="Charts and procedures apply to B737-800 only">B737-800 ONLY · OI.4.6/4.7</span>
       <button type="button" id="updBadge" class="updbadge" hidden>Update available</button>
     </span>
   </header>
@@ -315,9 +397,10 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
     <section id="mapSec" hidden>
       <h2><span class="t">Map</span> <span class="s" id="mapSub"></span></h2>
-      <div class="mapwrap">
+      <div class="mapwrap" id="mapWrap">
         <svg id="map" role="img" aria-label="Route map with 60 minute rings around the EDTO alternates"></svg>
-        <div class="zoomctl"><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">−</button><button type="button" id="zFit" aria-label="Fit route" title="Fit route">⤢</button></div>
+        <button type="button" id="mapExit" class="mapexit" hidden>✕ Exit Map</button>
+        <div class="zoomctl"><button type="button" id="zIn" aria-label="Zoom in" title="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out" title="Zoom out">−</button><button type="button" id="zFit" aria-label="Reset zoom" title="Fit route">↺</button><button type="button" id="zFs" aria-label="Fullscreen map" title="Fullscreen map">⛶</button></div>
       </div>
       <div class="legend" id="mapLegend"></div>
       <details class="edpq" id="edpq">
@@ -464,186 +547,283 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     </section>
   </div>
 
-  <!-- ================= PREP (EDTO worksheet) ================= -->
+  <!-- ================= PREP (EDTO 4-Gate worksheet) ================= -->
   <div class="view" data-view="prep" hidden>
-    <header class="vhead"><div class="vt" role="heading" aria-level="2">EDTO worksheet<span class="src">Prepare for ETOPS</span></div><p class="vs">The paper sheet, in flight order. Fuel at EEP and ETP, gross weight and engine-out altitudes fill in as you type. Saved on this device until you clear it.</p>
-      <div class="btnrow"><button type="button" id="pClear" class="link danger">Clear sheet</button></div>
-    </header>
+    <header class="vhead"><div class="vt" role="heading" aria-level="2">EDTO worksheet<span class="src">4-Gate Flow</span></div><p class="vs">Complete each gate in flight order. Saved on this device until cleared.</p></header>
 
+    <!-- Stale-Data Guard banner (shown when CRZ updates while PREP has existing data) -->
+    <button type="button" id="pStaleBar" class="stalebar" hidden>
+      <div><span>CRZ route/alternates updated — Tap to sync</span><small id="pStaleSub">Updates OFP-linked fields while keeping your saved diversion routings.</small></div>
+      <span>SYNC ↻</span>
+    </button>
+
+    <!-- Sticky Flight-State Header -->
+    <div class="psticky" id="pSticky" aria-label="Flight state summary">
+      <div class="pstat"><div class="k">EEP</div><div class="v" id="stEep">—</div></div>
+      <div class="pstat"><div class="k">ETP</div><div class="v" id="stEtp">—</div></div>
+      <div class="pstat"><div class="k">EO Alt</div><div class="v" id="stEo">—</div></div>
+      <div class="pstat ok"><div class="k">Gates</div><div class="v" id="stGates">0/4</div></div>
+    </div>
+
+    <!-- ================= GATE 1: Pre-Departure & Climb ================= -->
+    <div class="gate" id="gate1" data-gate="g1">
+      <button type="button" class="gate-hd" data-gtoggle="g1" aria-expanded="true">
+        <span class="gl"><span class="gnum">1</span><span><span class="gtit">Gate 1 · Pre-Departure &amp; Climb</span><span class="gsum" id="gsum1">FMC set-up · Take-off · ACARS report</span></span></span>
+        <span class="gchev" id="gchev1">▲</span>
+      </button>
+      <div class="gate-bd" id="gbd1">
+        <div class="gate-sub">
+          <h2><span class="t">FMC set-up</span> <span><button type="button" class="refchip" data-openref="oi41">OI.4.1</button></span></h2>
+          <label class="chk"><input type="checkbox" data-p="fmc1"> Enroute alternates on the FIX page with a 420 NM ring</label>
+          <label class="chk"><input type="checkbox" data-p="fmc2"> Winds in RTE DATA</label>
+          <label class="chk"><input type="checkbox" data-p="fmc3"> ETP on the FIX page</label>
+          <div class="hint">ETP: on LEGS, enter a waypoint before/after ETP with along-track displacement (e.g. <span class="key">WPT/-25</span>), then copy that custom waypoint to the FIX page.</div>
+        </div>
+
+        <div class="gate-sub">
+          <h2><span class="t">Take-off</span></h2>
+          <div class="r2">
+            <div><label for="pToFuel">Fuel before TOGA<span class="srcb" data-srcb="toFuel" hidden></span></label><div class="ufield"><input id="pToFuel" data-p="toFuel" class="mono" type="number" inputmode="numeric" step="10" min="0" placeholder="15200"><span class="u">kg</span></div><div class="sane" data-sane="toFuel" hidden></div></div>
+            <div><label for="pToTime">Time before TOGA<span class="srcb" data-srcb="toTime" hidden></span></label><div class="ufield"><input id="pToTime" data-p="toTime" class="mono" inputmode="numeric" maxlength="5" placeholder="0215" autocomplete="off"><span class="u">UTC</span></div><div class="sane" data-sane="toTime" hidden></div></div>
+          </div>
+        </div>
+
+        <div class="gate-sub">
+          <h2><span class="t">Above 11,000 ft · ACARS</span> <span><button type="button" class="refchip" data-openref="oi41">OI.4.1</button></span></h2>
+          <div class="r3">
+            <div><label for="pAtd">ATD<span class="srcb" data-srcb="atd" hidden></span></label><div class="ufield"><input id="pAtd" data-p="atd" class="mono" inputmode="numeric" maxlength="5" placeholder="0218" autocomplete="off"><span class="u">UTC</span></div><div class="sane" data-sane="atd" hidden></div></div>
+            <div><label for="pTow">TOW<span class="srcb" data-srcb="tow" hidden></span></label><div class="ufield"><input id="pTow" data-p="tow" class="mono" type="number" inputmode="numeric" step="10" min="0" placeholder="74300"><span class="u">kg</span></div><div class="sane" data-sane="tow" hidden></div></div>
+            <div><label for="pFob">FOB<span class="srcb" data-srcb="fob" hidden></span></label><div class="ufield"><input id="pFob" data-p="fob" class="mono" type="number" inputmode="numeric" step="10" min="0" placeholder="= before TOGA"><span class="u">kg</span></div><div class="sane" data-sane="fob" hidden></div></div>
+            <div><label for="pEep">EEP<span class="srcb" data-srcb="eep" hidden></span></label><div class="ufield"><input id="pEep" data-p="eep" class="mono" inputmode="numeric" maxlength="5" placeholder="0340" autocomplete="off"><span class="u">UTC</span></div><div class="sane" data-sane="eep" hidden></div></div>
+            <div><label for="pEtp">ETP<span class="srcb" data-srcb="etp" hidden></span></label><div class="ufield"><input id="pEtp" data-p="etp" class="mono" inputmode="numeric" maxlength="5" placeholder="0425" autocomplete="off"><span class="u">UTC</span></div><div class="sane" data-sane="etp" hidden></div></div>
+            <div><label for="pExp">EXP<span class="srcb" data-srcb="exp" hidden></span></label><div class="ufield"><input id="pExp" data-p="exp" class="mono" inputmode="numeric" maxlength="5" placeholder="0510" autocomplete="off"><span class="u">UTC</span></div><div class="sane" data-sane="exp" hidden></div></div>
+            <div><label for="pEta">ETA<span class="srcb" data-srcb="eta" hidden></span></label><div class="ufield"><input id="pEta" data-p="eta" class="mono" inputmode="numeric" maxlength="5" placeholder="0715" autocomplete="off"><span class="u">UTC</span></div><div class="sane" data-sane="eta" hidden></div></div>
+          </div>
+          <div class="hint">ATD: airborne time from ACARS. FOB: take-off fuel before TOGA. TOW: PTC. ETP: LEGS/RTE DATA. EEP &amp; EXP: FIX page. ETA: PROG.</div>
+          <div class="msgbox"><pre id="pAcars" class="mono"></pre><button type="button" class="copy" id="pAcarsCopy" data-copy="pAcars">Copy</button></div>
+          <div class="msg" id="pAcarsWarn" hidden></div>
+        </div>
+
+        <div class="gate-ft"><button type="button" class="gate-btn" data-gdone="g1">Complete Gate 1</button></div>
+      </div>
+    </div>
+
+    <!-- ================= GATE 2: Prior to EEP (~30–45 min prior) ================= -->
+    <div class="gate" id="gate2" data-gate="g2">
+      <button type="button" class="gate-hd" data-gtoggle="g2" aria-expanded="true">
+        <span class="gl"><span class="gnum">2</span><span><span class="gtit">Gate 2 · Prior to EEP (~30–45 min)</span><span class="gsum" id="gsum2">Fuel at EEP/ETP · Checks · OI.4.6 Engine-Out</span></span></span>
+        <span class="gchev" id="gchev2">▲</span>
+      </button>
+      <div class="gate-bd" id="gbd2">
+        <div class="gate-sub">
+          <h2><span class="t">Cruise · fuel at EEP and ETP</span> <span><button type="button" class="refchip" data-openref="oi42">OI.4.2</button></span></h2>
+          <div class="r3">
+            <div><label for="pNow">Current UTC</label><div class="inbtn"><div class="ufield"><input id="pNow" data-p="now" class="mono" inputmode="numeric" maxlength="5" placeholder="0300" autocomplete="off"><span class="u">UTC</span></div><button type="button" id="pNowBtn">NOW (UTC)</button></div><div class="sane" data-sane="now" hidden></div></div>
+            <div><label for="pRem">Fuel remaining<span class="srcb" data-srcb="rem" hidden></span></label><div class="ufield"><input id="pRem" data-p="rem" class="mono" type="number" inputmode="numeric" step="10" min="0" placeholder="12400"><span class="u">kg</span></div><div class="sane" data-sane="rem" hidden></div></div>
+            <div><label for="pFf">Fuel flow</label><div class="ufield"><input id="pFf" data-p="ff" class="mono" type="number" inputmode="numeric" step="10" min="0" placeholder="2400"><span class="u">kg/h</span></div><div class="sane" data-sane="ff" hidden></div></div>
+          </div>
+          <div class="big" style="margin-top:10px"><dl class="res">
+            <dt>Fuel at EEP</dt><dd id="pFuelEep">—</dd>
+            <dt>Fuel at ETP</dt><dd id="pFuelEtp">—</dd>
+          </dl></div>
+          <dl class="res">
+            <dt>Burn to EEP</dt><dd id="pBurnEep">—</dd>
+            <dt>Burn to ETP</dt><dd id="pBurnEtp">—</dd>
+            <dt>APU on (EEP − 30 min)</dt><dd id="pApu">—</dd>
+          </dl>
+          <div class="msg" id="pFuelMsg" hidden></div>
+
+          <h4 class="qh" style="margin-top:14px">ETP fuel &amp; MDF check <span class="src" style="margin-left:6px">OM-B 1.6.5</span></h4>
+          <div class="r2">
+            <div><label for="pCritFuel">Critical fuel at ETP<span class="srcb" data-srcb="critFuel" hidden></span></label><div class="ufield"><input id="pCritFuel" data-p="critFuel" class="mono" type="number" inputmode="numeric" step="100" min="0" placeholder="OFP / EDTO CF"><span class="u">kg</span></div><div class="sane" data-sane="critFuel" hidden></div></div>
+            <div><label>Fuel at ETP</label><output class="ro mono" id="pEtpFuelChk">—</output></div>
+          </div>
+          <div class="r2">
+            <div><label for="pArrFuel">Arrival fuel at DEST</label><div class="ufield"><input id="pArrFuel" data-p="arrFuel" class="mono" type="number" inputmode="numeric" step="100" min="0" placeholder="if below CF"><span class="u">kg</span></div><div class="sane" data-sane="arrFuel" hidden></div></div>
+            <div><label for="pMdf">Min Diversion Fuel (MDF)<span class="srcb" data-srcb="mdf" hidden></span></label><div class="ufield"><input id="pMdf" data-p="mdf" class="mono" type="number" inputmode="numeric" step="100" min="0" placeholder="OFP MDF"><span class="u">kg</span></div><div class="sane" data-sane="mdf" hidden></div></div>
+          </div>
+          <div id="pCfStatus" class="note" hidden></div>
+          <div id="pMdfStatus" class="note" hidden></div>
+        </div>
+
+        <div class="gate-sub">
+          <h2><span class="t">Prior to EEP check</span> <span><button type="button" class="refchip" data-openref="oi42">OI.4.2</button> <button type="button" class="refchip" data-openref="omb">OMB</button></span></h2>
+          <label class="chk"><input type="checkbox" data-p="chkSys"> a. Aircraft systems</label>
+          <label class="chk"><input type="checkbox" data-p="chkPos"> b. Aircraft position</label>
+          <label class="chk"><input type="checkbox" data-p="chkFuel"> c. Fuel</label>
+          <label class="chk"><input type="checkbox" data-p="chkWx"> d. Weather</label>
+          <label class="chk"><input type="checkbox" data-p="chkApu"> e. APU</label>
+          <div class="note"><b>APU.</b> QRH OI.4.2: APU-on-demand registrations (9M-MXA–MXY, all B737-8) keep APU <b>off</b>; non-APU-on-demand (9M-FFF, 9M-MLK–MLV) start it 30 min prior to EEP.</div>
+        </div>
+
+        <div class="gate-sub">
+          <h2><span class="t">Engine-Out Altitude · OI.4.6</span> <span><button type="button" class="refchip" data-openref="oi46">OI.4.6</button></span></h2>
+          <label>Active Anti-Ice highlight</label>
+          <div class="seg full" id="pAiSeg" role="radiogroup" aria-label="Anti-Ice mode">
+            <button type="button" role="radio" data-ai="off">No EAI</button>
+            <button type="button" role="radio" data-ai="engine">ENG (EAI)</button>
+            <button type="button" role="radio" data-ai="engineWing">ENG + WING</button>
+          </div>
+          <h4 class="qh" style="margin-top:12px">Prior to EEP · engine out</h4>
+          <div class="r3">
+            <div><label for="pZfw">ZFW<span class="srcb" data-srcb="zfw" hidden></span></label><div class="ufield"><input id="pZfw" data-p="zfw" class="mono" type="number" inputmode="numeric" step="10" min="0" placeholder="58900"><span class="u">kg</span></div><div class="sane" data-sane="zfw" hidden></div></div>
+            <div><label>Fuel at EEP</label><output class="ro mono" id="eepFuel">—</output></div>
+            <div><label>Gross weight</label><output class="ro mono" id="eepGw">—</output></div>
+            <div><label for="eepIsa">ISA · PROG 2<span class="srcb" data-srcb="eepIsa" hidden></span></label><div class="ufield"><input id="eepIsa" data-p="eepIsa" class="mono" type="number" inputmode="decimal" step="1" placeholder="+12"><span class="u">°C</span></div></div>
+          </div>
+          <div class="patbl" id="eepPa"></div>
+          <div class="r3">
+            <div><label for="eepN1">EO N1</label><div class="ufield"><input id="eepN1" data-p="eepN1" class="mono" type="number" inputmode="decimal" step="0.1" placeholder="94.2"><span class="u">%</span></div></div>
+            <div><label for="eepFl">EO FL / ALT</label><div class="ufield"><input id="eepFl" data-p="eepFl" class="mono" placeholder="FL210" autocomplete="off"><span class="u">FL</span></div></div>
+            <div><label for="eepSpd">EO SPD</label><div class="ufield"><input id="eepSpd" data-p="eepSpd" class="mono" type="number" inputmode="numeric" placeholder="235"><span class="u">kt</span></div></div>
+          </div>
+          <div class="r3">
+            <div><label for="eepStr">Strategy</label><select id="eepStr" data-p="eepStr"><option value="">—</option><option>Standard (LRC)</option><option>Fixed speed 310</option><option>Obstacle</option></select></div>
+            <div><label for="eepTurn">Turn</label><select id="eepTurn" data-p="eepTurn"><option value="">—</option><option>Left</option><option>Right</option></select></div>
+            <div><label for="eepOff">Offset</label><div class="ufield"><input id="eepOff" data-p="eepOff" class="mono" type="number" inputmode="numeric" placeholder="15"><span class="u">NM</span></div></div>
+            <div><label for="eepAwy">Airways</label><input id="eepAwy" data-p="eepAwy" class="mono" autocomplete="off" placeholder="M635"></div>
+            <div><label for="eepDct">Direct to</label><input id="eepDct" data-p="eepDct" class="mono" autocomplete="off" placeholder="WAPP"></div>
+          </div>
+          <div class="r3">
+            <div><label for="eepMea">MEA</label><div class="ufield"><input id="eepMea" data-p="eepMea" class="mono" type="number" inputmode="numeric" step="100"><span class="u">ft</span></div></div>
+            <div><label for="eepMtca">MTCA</label><div class="ufield"><input id="eepMtca" data-p="eepMtca" class="mono" type="number" inputmode="numeric" step="100"><span class="u">ft</span></div></div>
+            <div><label for="eepMga">MGA</label><div class="ufield"><input id="eepMga" data-p="eepMga" class="mono" type="number" inputmode="numeric" step="100"><span class="u">ft</span></div></div>
+          </div>
+          <div class="msg" id="eepMsg" hidden></div>
+
+          <h4 class="qh" style="margin-top:16px">Prior to ETP · engine out</h4>
+          <div class="r3">
+            <div><label>ZFW</label><output class="ro mono" id="etpZfw">—</output></div>
+            <div><label>Fuel at ETP</label><output class="ro mono" id="etpFuel">—</output></div>
+            <div><label>Gross weight</label><output class="ro mono" id="etpGw">—</output></div>
+            <div><label for="etpIsa">ISA · PROG 2<span class="srcb" data-srcb="etpIsa" hidden></span></label><div class="ufield"><input id="etpIsa" data-p="etpIsa" class="mono" type="number" inputmode="decimal" step="1" placeholder="+12"><span class="u">°C</span></div></div>
+          </div>
+          <div class="patbl" id="etpPa"></div>
+          <div class="r3">
+            <div><label for="etpN1">EO N1</label><div class="ufield"><input id="etpN1" data-p="etpN1" class="mono" type="number" inputmode="decimal" step="0.1" placeholder="94.2"><span class="u">%</span></div></div>
+            <div><label for="etpFl">EO FL / ALT</label><div class="ufield"><input id="etpFl" data-p="etpFl" class="mono" placeholder="FL210" autocomplete="off"><span class="u">FL</span></div></div>
+            <div><label for="etpSpd">EO SPD</label><div class="ufield"><input id="etpSpd" data-p="etpSpd" class="mono" type="number" inputmode="numeric" placeholder="235"><span class="u">kt</span></div></div>
+          </div>
+          <div class="r3">
+            <div><label for="etpStr">Strategy</label><select id="etpStr" data-p="etpStr"><option value="">—</option><option>Standard (LRC)</option><option>Fixed speed 310</option><option>Obstacle</option></select></div>
+            <div><label for="etpTurn">Turn</label><select id="etpTurn" data-p="etpTurn"><option value="">—</option><option>Left</option><option>Right</option></select></div>
+            <div><label for="etpOff">Offset</label><div class="ufield"><input id="etpOff" data-p="etpOff" class="mono" type="number" inputmode="numeric" placeholder="15"><span class="u">NM</span></div></div>
+            <div><label for="etpAwy">Airways</label><input id="etpAwy" data-p="etpAwy" class="mono" autocomplete="off" placeholder="M635"></div>
+            <div><label for="etpDct">Direct to</label><input id="etpDct" data-p="etpDct" class="mono" autocomplete="off" placeholder="WAPP"></div>
+          </div>
+          <div class="r3">
+            <div><label for="etpMea">MEA</label><div class="ufield"><input id="etpMea" data-p="etpMea" class="mono" type="number" inputmode="numeric" step="100"><span class="u">ft</span></div></div>
+            <div><label for="etpMtca">MTCA</label><div class="ufield"><input id="etpMtca" data-p="etpMtca" class="mono" type="number" inputmode="numeric" step="100"><span class="u">ft</span></div></div>
+            <div><label for="etpMga">MGA</label><div class="ufield"><input id="etpMga" data-p="etpMga" class="mono" type="number" inputmode="numeric" step="100"><span class="u">ft</span></div></div>
+          </div>
+          <div class="msg" id="etpMsg" hidden></div>
+        </div>
+
+        <div class="gate-ft"><button type="button" class="gate-btn" data-gdone="g2">Complete Gate 2</button></div>
+      </div>
+    </div>
+
+    <!-- ================= GATE 3: EDTO Briefing ================= -->
+    <div class="gate" id="gate3" data-gate="g3">
+      <button type="button" class="gate-hd" data-gtoggle="g3" aria-expanded="true">
+        <span class="gl"><span class="gnum">3</span><span><span class="gtit">Gate 3 · EDTO Briefing</span><span class="gsum" id="gsum3">Checklist · Diversion routing · Briefing script</span></span></span>
+        <span class="gchev" id="gchev3">▲</span>
+      </button>
+      <div class="gate-bd" id="gbd3">
+        <div class="gate-sub">
+          <h2><span class="t">EDTO Briefing</span> <span><button type="button" class="refchip" data-openref="oi44">OI.4.4–4.5</button> <button type="button" class="refchip" data-openref="omb">OMB</button></span></h2>
+          <div class="btnrow" style="margin-top:0;margin-bottom:10px">
+            <button type="button" id="bModeBtn" aria-pressed="false" style="width:100%;font-weight:700">Briefing Mode: OFF · Tap for enlarged read-only view</button>
+          </div>
+
+          <!-- Enlarged consolidated Briefing Mode card -->
+          <div id="bModeCard" class="bmode-card" hidden>
+            <div><div class="s" style="font-weight:700;text-transform:uppercase;margin-bottom:4px">Saved Diversion Routing Note</div><div id="bModeNote" class="bmode-note"></div></div>
+            <div><div class="s" style="font-weight:700;text-transform:uppercase;margin-bottom:4px">EDTO Briefing Script (OI.4.4–4.5)</div><div id="bModeBrief" class="brief"></div></div>
+          </div>
+
+          <div id="bChkWrap">
+            <label class="chk"><input type="checkbox" data-p="bAlt"> Diversion airport decided — entered in FMC FIX INFO / ALTN page (ROUTE 2 recommended)</label>
+            <label class="chk"><input type="checkbox" data-p="bRte"> Diversion routing decided — direct track (ALTN page) and via airways (ROUTE 2 recommended)</label>
+            <label class="chk"><input type="checkbox" data-p="bMora"> MORA and MEA checked on selected routing</label>
+            <label class="chk"><input type="checkbox" data-p="bEo"> FMC EO CRZ page checked — max altitude for Obstacle (driftdown ceiling)</label>
+            <label class="chk"><input type="checkbox" data-p="bMax"> QRH OI / PI checked — max altitude for Standard (LRC 280 KIAS / M.79) and Fixed speed (310 KIAS / M.79)</label>
+            <label class="chk"><input type="checkbox" data-p="bStr"> Strategy decided — Obstacle / Standard (fuel critical) / Fixed speed (time critical)</label>
+            <label class="chk"><input type="checkbox" data-p="bMal"> Malfunctions briefed — Descent required (Eng fail/fire, Rapid dep) vs Descent not required (No thrust loss, Medical, Cargo fire)</label>
+          </div>
+
+          <div id="bEditWrap">
+            <h4 class="qh">Diversion routing note</h4>
+            <label for="rtSel">Saved routings</label>
+            <div class="rtbar"><select id="rtSel" aria-label="Saved routings"></select><button type="button" id="rtDel" class="link danger" hidden>Delete</button></div>
+            <label for="bNote">Routing for this flight (airways, direct-tos, MEA, altitude)</label>
+            <textarea id="bNote" data-p="bNote" rows="4" class="mono" autocomplete="off" spellcheck="false" placeholder="Eng out after ETP: 90° right, offset, M635 to WSSS, direct to ..."></textarea>
+            <div class="inbtn" style="margin-top:8px"><input id="rtName" class="mono" autocomplete="off" spellcheck="false" placeholder="Name, e.g. WMKK-YPPH night"><button type="button" id="rtSave">Save</button></div>
+            <div class="hint">Saves this note with the briefing script fields below. Preserved when you clear the sheet. Same name = update.</div>
+
+            <h4 class="qh">Fill in the script</h4>
+            <div class="r2">
+              <div><label for="bFrom">From<span class="srcb" data-srcb="bFrom" hidden></span></label><input id="bFrom" data-p="bFrom" class="mono" autocomplete="off" placeholder="WMKK"></div>
+              <div><label for="bTo">To<span class="srcb" data-srcb="bTo" hidden></span></label><input id="bTo" data-p="bTo" class="mono" autocomplete="off" placeholder="YPPH"></div>
+              <div><label for="bEra1">ERA, EEP to ETP<span class="srcb" data-srcb="bEra1" hidden></span></label><input id="bEra1" data-p="bEra1" class="mono" autocomplete="off" placeholder="WADD"></div>
+              <div><label for="bEra2">ERA after ETP<span class="srcb" data-srcb="bEra2" hidden></span></label><input id="bEra2" data-p="bEra2" class="mono" autocomplete="off" placeholder="YPLM"></div>
+            </div>
+            <div class="r3">
+              <div><label for="bAng">Turn angle</label><div class="ufield"><input id="bAng" data-p="bAng" class="mono" type="number" inputmode="numeric" placeholder="90"><span class="u">°</span></div></div>
+              <div><label for="bOff">Offset</label><div class="ufield"><input id="bOff" data-p="bOff" class="mono" type="number" inputmode="numeric" placeholder="15"><span class="u">NM</span></div></div>
+            </div>
+            <div class="r3">
+              <div><label for="bTurnEf">Engine fail: turn</label><select id="bTurnEf" data-p="bTurnEf"><option value="">—</option><option>left</option><option>right</option></select></div>
+              <div><label for="bSpd">then speed strategy</label><select id="bSpd" data-p="bSpd"><option value="">—</option><option>standard (LRC)</option><option>fixed speed 310</option></select></div>
+              <div><label for="bDesc">descend to</label><div class="ufield"><input id="bDesc" data-p="bDesc" class="mono" autocomplete="off" placeholder="FL210"><span class="u">FL</span></div></div>
+              <div><label for="bAwy">parallel to airway</label><input id="bAwy" data-p="bAwy" class="mono" autocomplete="off" placeholder="M635"></div>
+              <div><label for="bMea">MEA</label><div class="ufield"><input id="bMea" data-p="bMea" class="mono" autocomplete="off" placeholder="FL150"><span class="u">FL</span></div></div>
+              <div><label for="bDct">then direct</label><input id="bDct" data-p="bDct" class="mono" autocomplete="off" placeholder="WADD"></div>
+            </div>
+            <div class="r3">
+              <div><label for="bTurnEd">Emer descent: turn</label><select id="bTurnEd" data-p="bTurnEd"><option value="">—</option><option>left</option><option>right</option></select></div>
+              <div><label for="bEdAlt">descend to</label><input id="bEdAlt" data-p="bEdAlt" class="mono" autocomplete="off" placeholder="MORA"></div>
+            </div>
+            <div class="r3">
+              <div><label for="bTurnCf">Cargo fire: turn</label><select id="bTurnCf" data-p="bTurnCf"><option value="">—</option><option>left</option><option>right</option></select></div>
+              <div><label for="bCfAwy">track via</label><input id="bCfAwy" data-p="bCfAwy" class="mono" autocomplete="off" placeholder="M635"></div>
+              <div><label for="bCfStr">strategy</label><select id="bCfStr" data-p="bCfStr"><option value="">—</option><option>standard (LRC)</option><option>fixed speed 310</option></select></div>
+            </div>
+            <div class="msgbox"><div id="pBrief" class="brief"></div><button type="button" class="copy" data-copy="pBrief">Copy</button></div>
+            <div class="note"><b>Check the turn and offset.</b> The sheet's 90° turn and 15 NM offset are the old ICAO contingency. PANS-ATM (Doc 4444) 15.2 now calls for a turn of at least 30° and a 5 NM offset. Use what your current OM-A says.</div>
+          </div>
+        </div>
+
+        <div class="gate-ft"><button type="button" class="gate-btn" data-gdone="g3">Complete Gate 3</button></div>
+      </div>
+    </div>
+
+    <!-- ================= GATE 4: In-Segment & Exit ================= -->
+    <div class="gate" id="gate4" data-gate="g4">
+      <button type="button" class="gate-hd" data-gtoggle="g4" aria-expanded="true">
+        <span class="gl"><span class="gnum">4</span><span><span class="gtit">Gate 4 · In-Segment &amp; Exit</span><span class="gsum" id="gsum4">Last-hour crossfeed check</span></span></span>
+        <span class="gchev" id="gchev4">▲</span>
+      </button>
+      <div class="gate-bd" id="gbd4">
+        <div class="gate-sub">
+          <h2><span class="t">Last hour of cruise · Crossfeed check</span> <span><button type="button" class="refchip" data-openref="oi45">OI.4.5</button></span></h2>
+          <div class="xfbar">
+            <button type="button" id="xfBtn" class="xfbtn">Start X-Feed (log UTC)</button>
+            <button type="button" id="xfReset" hidden>Reset</button>
+          </div>
+          <div id="xfLog" class="xflog" hidden></div>
+          <div class="hint">OPEN: VALVE OPEN light bright, then dim. CLOSE: bright, then out. Enter any failure in the Technical Log.</div>
+        </div>
+
+        <div class="gate-ft"><button type="button" class="gate-btn" data-gdone="g4">Complete Gate 4</button></div>
+      </div>
+    </div>
+
+    <!-- Turbulence-safe 1.5s Hold-to-Clear footer -->
     <section>
-      <h2><span class="phase">1</span><span class="t">FMC set-up</span> <span class="src">Before take-off</span></h2>
-      <label class="chk"><input type="checkbox" data-p="fmc1"> Enroute alternates on the FIX page with a 420 NM ring</label>
-      <label class="chk"><input type="checkbox" data-p="fmc2"> Winds in RTE DATA</label>
-      <label class="chk"><input type="checkbox" data-p="fmc3"> ETP on the FIX page</label>
-      <div class="hint">ETP: on LEGS, take a waypoint before or after the ETP and enter it with an along-track displacement (for example <span class="key">WPT/-25</span>), line-select it, then copy that custom waypoint to the FIX page.</div>
-    </section>
-
-    <section>
-      <h2><span class="phase">2</span><span class="t">Take-off</span></h2>
-      <div class="r2">
-        <div><label for="pToFuel">Fuel before TOGA kg</label><input id="pToFuel" data-p="toFuel" class="mono" type="number" inputmode="numeric" step="10" min="0" placeholder="15200"></div>
-        <div><label for="pToTime">Time before TOGA UTC</label><input id="pToTime" data-p="toTime" class="mono" inputmode="numeric" maxlength="5" placeholder="0215" autocomplete="off"></div>
-      </div>
-    </section>
-
-    <section>
-      <h2><span class="phase">3</span><span class="t">Above 11,000 ft · ACARS</span> <span class="src">MISC · FREE TEXT</span></h2>
-      <div class="r3">
-        <div><label for="pAtd">ATD</label><input id="pAtd" data-p="atd" class="mono" inputmode="numeric" maxlength="5" placeholder="0218" autocomplete="off"></div>
-        <div><label for="pTow">TOW kg</label><input id="pTow" data-p="tow" class="mono" type="number" inputmode="numeric" step="10" min="0" placeholder="74300"></div>
-        <div><label for="pFob">FOB kg</label><input id="pFob" data-p="fob" class="mono" type="number" inputmode="numeric" step="10" min="0" placeholder="= before TOGA"></div>
-        <div><label for="pEep">EEP UTC</label><input id="pEep" data-p="eep" class="mono" inputmode="numeric" maxlength="5" placeholder="0340" autocomplete="off"></div>
-        <div><label for="pEtp">ETP UTC</label><input id="pEtp" data-p="etp" class="mono" inputmode="numeric" maxlength="5" placeholder="0425" autocomplete="off"></div>
-        <div><label for="pExp">EXP UTC</label><input id="pExp" data-p="exp" class="mono" inputmode="numeric" maxlength="5" placeholder="0510" autocomplete="off"></div>
-        <div><label for="pEta">ETA UTC</label><input id="pEta" data-p="eta" class="mono" inputmode="numeric" maxlength="5" placeholder="0715" autocomplete="off"></div>
-      </div>
-      <div class="hint">ATD: airborne time from ACARS. FOB: take-off fuel noted before TOGA. TOW: from the PTC. ETP: LEGS, RTE DATA. EEP and EXP: FIX page. ETA: PROGRESS page.</div>
-      <div class="msgbox"><pre id="pAcars" class="mono"></pre><button type="button" class="copy" data-copy="pAcars">Copy</button></div>
-    </section>
-
-    <section>
-      <h2><span class="phase">4</span><span class="t">Cruise · fuel at EEP and ETP</span></h2>
-      <div class="r3">
-        <div><label for="pNow">Current UTC</label><div class="inbtn"><input id="pNow" data-p="now" class="mono" inputmode="numeric" maxlength="5" placeholder="0300" autocomplete="off"><button type="button" id="pNowBtn">Now</button></div></div>
-        <div><label for="pRem">Fuel remaining kg</label><input id="pRem" data-p="rem" class="mono" type="number" inputmode="numeric" step="10" min="0" placeholder="12400"></div>
-        <div><label for="pFf">Fuel flow kg/h</label><input id="pFf" data-p="ff" class="mono" type="number" inputmode="numeric" step="10" min="0" placeholder="2400"></div>
-      </div>
-      <div class="hint">Fuel burn to a point = (time at the point − current time) × fuel flow ÷ 60. Fuel at the point = fuel remaining − that burn. EEP and ETP times come from step 3.</div>
-      <div class="big"><dl class="res">
-        <dt>Fuel at EEP</dt><dd id="pFuelEep">—</dd>
-        <dt>Fuel at ETP</dt><dd id="pFuelEtp">—</dd>
-      </dl></div>
-      <dl class="res">
-        <dt>Burn to EEP</dt><dd id="pBurnEep">—</dd>
-        <dt>Burn to ETP</dt><dd id="pBurnEtp">—</dd>
-        <dt>APU on (EEP − 30 min)</dt><dd id="pApu">—</dd>
-      </dl>
-      <div class="msg" id="pFuelMsg" hidden></div>
-    </section>
-
-    <section>
-      <h2><span class="phase">5</span><span class="t">Prior to EEP check</span></h2>
-      <label class="chk"><input type="checkbox" data-p="chkSys"> a. Aircraft systems</label>
-      <label class="chk"><input type="checkbox" data-p="chkPos"> b. Aircraft position</label>
-      <label class="chk"><input type="checkbox" data-p="chkFuel"> c. Fuel</label>
-      <label class="chk"><input type="checkbox" data-p="chkWx"> d. Weather</label>
-      <label class="chk"><input type="checkbox" data-p="chkApu"> e. APU</label>
-      <div class="note"><b>APU.</b> The sheet says APU on 30 minutes before the EEP. QRH OI.4.2 splits the fleet: APU-on-demand registrations (9M-MXA to 9M-MXY, all B737-8) keep it <b>off</b>; only non-APU-on-demand ones (9M-FFF, 9M-MLK to 9M-MLV) start it. <button type="button" class="link" data-goto="qrh">QRH OI.4.2</button></div>
-    </section>
-
-    <section data-pt="eep">
-      <h2><span class="phase">6</span><span class="t">Prior to EEP · engine out</span> <span class="src">OI.4.6</span></h2>
-      <div class="r3">
-        <div><label for="pZfw">ZFW kg</label><input id="pZfw" data-p="zfw" class="mono" type="number" inputmode="numeric" step="10" min="0" placeholder="58900"></div>
-        <div><label>Fuel at EEP</label><output class="ro mono" id="eepFuel">—</output></div>
-        <div><label>Gross weight</label><output class="ro mono" id="eepGw">—</output></div>
-        <div><label for="eepIsa">ISA °C · PROG 2</label><input id="eepIsa" data-p="eepIsa" class="mono" type="number" inputmode="decimal" step="1" placeholder="+12"></div>
-      </div>
-      <div class="patbl" id="eepPa"></div>
-      <div class="r3">
-        <div><label for="eepN1">EO N1 %</label><input id="eepN1" data-p="eepN1" class="mono" type="number" inputmode="decimal" step="0.1" placeholder="94.2"></div>
-        <div><label for="eepFl">EO FL / ALT</label><input id="eepFl" data-p="eepFl" class="mono" placeholder="FL210" autocomplete="off"></div>
-        <div><label for="eepSpd">EO SPD kt</label><input id="eepSpd" data-p="eepSpd" class="mono" type="number" inputmode="numeric" placeholder="235"></div>
-      </div>
-      <div class="hint">N1, altitude and speed from the FMC ENG OUT CRZ page.</div>
-      <h4 class="qh">Diversion plan</h4>
-      <div class="r3">
-        <div><label for="eepStr">Strategy</label><select id="eepStr" data-p="eepStr"><option value="">—</option><option>Standard (LRC)</option><option>Fixed speed 310</option><option>Obstacle</option></select></div>
-        <div><label for="eepTurn">Turn</label><select id="eepTurn" data-p="eepTurn"><option value="">—</option><option>Left</option><option>Right</option></select></div>
-        <div><label for="eepOff">Offset NM</label><input id="eepOff" data-p="eepOff" class="mono" type="number" inputmode="numeric" placeholder="15"></div>
-        <div><label for="eepAwy">Airways</label><input id="eepAwy" data-p="eepAwy" class="mono" autocomplete="off" placeholder="M635"></div>
-        <div><label for="eepDct">Direct to</label><input id="eepDct" data-p="eepDct" class="mono" autocomplete="off" placeholder="WAPP"></div>
-      </div>
-      <div class="r3">
-        <div><label for="eepMea">MEA ft</label><input id="eepMea" data-p="eepMea" class="mono" type="number" inputmode="numeric" step="100"></div>
-        <div><label for="eepMtca">MTCA ft</label><input id="eepMtca" data-p="eepMtca" class="mono" type="number" inputmode="numeric" step="100"></div>
-        <div><label for="eepMga">MGA ft</label><input id="eepMga" data-p="eepMga" class="mono" type="number" inputmode="numeric" step="100"></div>
-      </div>
-      <div class="msg" id="eepMsg" hidden></div>
-    </section>
-
-    <section data-pt="etp">
-      <h2><span class="phase">7</span><span class="t">Prior to ETP · engine out</span> <span class="src">OI.4.6</span></h2>
-      <div class="r3">
-        <div><label>ZFW</label><output class="ro mono" id="etpZfw">—</output></div>
-        <div><label>Fuel at ETP</label><output class="ro mono" id="etpFuel">—</output></div>
-        <div><label>Gross weight</label><output class="ro mono" id="etpGw">—</output></div>
-        <div><label for="etpIsa">ISA °C · PROG 2</label><input id="etpIsa" data-p="etpIsa" class="mono" type="number" inputmode="decimal" step="1" placeholder="+12"></div>
-      </div>
-      <div class="patbl" id="etpPa"></div>
-      <div class="r3">
-        <div><label for="etpN1">EO N1 %</label><input id="etpN1" data-p="etpN1" class="mono" type="number" inputmode="decimal" step="0.1" placeholder="94.2"></div>
-        <div><label for="etpFl">EO FL / ALT</label><input id="etpFl" data-p="etpFl" class="mono" placeholder="FL210" autocomplete="off"></div>
-        <div><label for="etpSpd">EO SPD kt</label><input id="etpSpd" data-p="etpSpd" class="mono" type="number" inputmode="numeric" placeholder="235"></div>
-      </div>
-      <h4 class="qh">Diversion plan</h4>
-      <div class="r3">
-        <div><label for="etpStr">Strategy</label><select id="etpStr" data-p="etpStr"><option value="">—</option><option>Standard (LRC)</option><option>Fixed speed 310</option><option>Obstacle</option></select></div>
-        <div><label for="etpTurn">Turn</label><select id="etpTurn" data-p="etpTurn"><option value="">—</option><option>Left</option><option>Right</option></select></div>
-        <div><label for="etpOff">Offset NM</label><input id="etpOff" data-p="etpOff" class="mono" type="number" inputmode="numeric" placeholder="15"></div>
-        <div><label for="etpAwy">Airways</label><input id="etpAwy" data-p="etpAwy" class="mono" autocomplete="off" placeholder="M635"></div>
-        <div><label for="etpDct">Direct to</label><input id="etpDct" data-p="etpDct" class="mono" autocomplete="off" placeholder="WAPP"></div>
-      </div>
-      <div class="r3">
-        <div><label for="etpMea">MEA ft</label><input id="etpMea" data-p="etpMea" class="mono" type="number" inputmode="numeric" step="100"></div>
-        <div><label for="etpMtca">MTCA ft</label><input id="etpMtca" data-p="etpMtca" class="mono" type="number" inputmode="numeric" step="100"></div>
-        <div><label for="etpMga">MGA ft</label><input id="etpMga" data-p="etpMga" class="mono" type="number" inputmode="numeric" step="100"></div>
-      </div>
-      <div class="msg" id="etpMsg" hidden></div>
-    </section>
-
-    <section>
-      <h2><span class="phase">8</span><span class="t">Briefing</span> <span class="src">QRH OI.4.4–4.5</span></h2>
-      <label class="chk"><input type="checkbox" data-p="bAlt"> Diversion airport decided — entered in FMC FIX INFO / ALTN page (ROUTE 2 recommended)</label>
-      <label class="chk"><input type="checkbox" data-p="bRte"> Diversion routing decided — direct track (ALTN page) and via airways (ROUTE 2 recommended)</label>
-      <label class="chk"><input type="checkbox" data-p="bMora"> MORA and MEA checked on selected routing</label>
-      <label class="chk"><input type="checkbox" data-p="bEo"> FMC EO CRZ page checked — max altitude for Obstacle (driftdown ceiling)</label>
-      <label class="chk"><input type="checkbox" data-p="bMax"> QRH OI / PI checked — max altitude for Standard (LRC 280 KIAS / M.79) and Fixed speed (310 KIAS / M.79)</label>
-      <label class="chk"><input type="checkbox" data-p="bStr"> Strategy decided — Obstacle / Standard (fuel critical) / Fixed speed (time critical)</label>
-      <label class="chk"><input type="checkbox" data-p="bMal"> Malfunctions briefed — Descent required (Eng fail/fire, Rapid dep) vs Descent not required (No thrust loss, Medical, Cargo fire)</label>
-      <h4 class="qh">Diversion routing note</h4>
-      <label for="rtSel">Saved routings</label>
-      <div class="rtbar"><select id="rtSel" aria-label="Saved routings"></select><button type="button" id="rtDel" class="link danger" hidden>Delete</button></div>
-      <label for="bNote">Routing for this flight (airways, direct-tos, MEA, altitude)</label>
-      <textarea id="bNote" data-p="bNote" rows="4" class="mono" autocomplete="off" spellcheck="false" placeholder="Eng out after ETP: 90° right, offset, M635 to WSSS, direct to ..."></textarea>
-      <div class="inbtn" style="margin-top:8px"><input id="rtName" class="mono" autocomplete="off" spellcheck="false" placeholder="Name, e.g. WMKK-YPPH night"><button type="button" id="rtSave">Save</button></div>
-      <div class="hint">Saves this note with the briefing script fields below (airports, turns, strategy, airways, MEA). It stays after you clear the sheet, so you can select it from the menu on a later flight. Same name = update.</div>
-      <h4 class="qh">Fill in the script</h4>
-      <div class="r2">
-        <div><label for="bFrom">From</label><input id="bFrom" data-p="bFrom" class="mono" autocomplete="off" placeholder="WMKK"></div>
-        <div><label for="bTo">To</label><input id="bTo" data-p="bTo" class="mono" autocomplete="off" placeholder="YPPH"></div>
-        <div><label for="bEra1">ERA, EEP to ETP</label><input id="bEra1" data-p="bEra1" class="mono" autocomplete="off" placeholder="WADD"></div>
-        <div><label for="bEra2">ERA after ETP</label><input id="bEra2" data-p="bEra2" class="mono" autocomplete="off" placeholder="YPLM"></div>
-      </div>
-      <div class="r3">
-        <div><label for="bAng">Turn angle °</label><input id="bAng" data-p="bAng" class="mono" type="number" inputmode="numeric" placeholder="90"></div>
-        <div><label for="bOff">Offset NM</label><input id="bOff" data-p="bOff" class="mono" type="number" inputmode="numeric" placeholder="15"></div>
-      </div>
-      <div class="r3">
-        <div><label for="bTurnEf">Engine fail: turn</label><select id="bTurnEf" data-p="bTurnEf"><option value="">—</option><option>left</option><option>right</option></select></div>
-        <div><label for="bSpd">then speed strategy</label><select id="bSpd" data-p="bSpd"><option value="">—</option><option>standard (LRC)</option><option>fixed speed 310</option></select></div>
-        <div><label for="bDesc">descend to</label><input id="bDesc" data-p="bDesc" class="mono" autocomplete="off" placeholder="FL210"></div>
-        <div><label for="bAwy">parallel to airway</label><input id="bAwy" data-p="bAwy" class="mono" autocomplete="off" placeholder="M635"></div>
-        <div><label for="bMea">MEA</label><input id="bMea" data-p="bMea" class="mono" autocomplete="off" placeholder="FL150"></div>
-        <div><label for="bDct">then direct</label><input id="bDct" data-p="bDct" class="mono" autocomplete="off" placeholder="WADD"></div>
-      </div>
-      <div class="r3">
-        <div><label for="bTurnEd">Emer descent: turn</label><select id="bTurnEd" data-p="bTurnEd"><option value="">—</option><option>left</option><option>right</option></select></div>
-        <div><label for="bEdAlt">descend to</label><input id="bEdAlt" data-p="bEdAlt" class="mono" autocomplete="off" placeholder="MORA"></div>
-      </div>
-      <div class="r3">
-        <div><label for="bTurnCf">Cargo fire: turn</label><select id="bTurnCf" data-p="bTurnCf"><option value="">—</option><option>left</option><option>right</option></select></div>
-        <div><label for="bCfAwy">track via</label><input id="bCfAwy" data-p="bCfAwy" class="mono" autocomplete="off" placeholder="M635"></div>
-        <div><label for="bCfStr">strategy</label><select id="bCfStr" data-p="bCfStr"><option value="">—</option><option>standard (LRC)</option><option>fixed speed 310</option></select></div>
-      </div>
-      <div class="msgbox"><div id="pBrief" class="brief"></div><button type="button" class="copy" data-copy="pBrief">Copy</button></div>
-      <div class="note"><b>Check the turn and offset.</b> The sheet's 90° turn and 15 NM offset are the old ICAO contingency. PANS-ATM (Doc 4444) 15.2 now calls for a turn of at least 30° and a 5 NM offset. Use what your current OM-A says.</div>
-    </section>
-
-    <section>
-      <h2><span class="phase">9</span><span class="t">Last hour of cruise</span></h2>
-      <label class="chk"><input type="checkbox" data-p="lhXfeed"> CROSSFEED selector check</label>
-      <div class="hint">OPEN: VALVE OPEN light bright, then dim. CLOSE: bright, then out. Enter any failure in the Technical Log.</div>
+      <h2><span class="t">Reset worksheet</span></h2>
+      <button type="button" id="pClear" class="holdbtn" style="width:100%"><div class="hfill" id="pClearFill"></div><span id="pClearTxt">Hold 1.5s to Clear Sheet</span></button>
+      <div class="hint">Clears flight inputs and gate status for the next sector. <b>Saved diversion routing notes are preserved.</b></div>
     </section>
   </div>
 
@@ -878,7 +1058,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     <div class="hint" style="text-align:center">Summary of MAB OM-A Revision 10.3.0 (10 Mar 2026): 8.1.7.7, 8.5 and 8.10.14.2. Paragraph numbers are shown so you can check the source. A memory aid only: the controlled OM-A governs.</div>
   </div>
 
-  <div class="sub" data-sub="omb" role="tabpanel" hidden>
+  <div class="sub" data-sub="omb" data-ref="omb" role="tabpanel" hidden>
     <header class="vhead"><div class="vt" role="heading" aria-level="2">OM-B supplementary<span class="src">OM-B Rev 05.3.0</span></div><p class="vs">B737 EDTO procedures (Chapter 1) from dispatch to diversion, with section numbers.</p></header>
     <section>
       <h2><span class="t">At a glance &amp; strategies</span> <span class="src">1.1</span></h2>
@@ -1017,7 +1197,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       <div class="hint">OI.4.8 is blank. The QRH copy supplied lists revisions up to Rev 20 (30 Jun 2026); none touches OI.4 after 5 Apr 2025.</div>
     </section>
 
-    <section>
+    <section data-ref="oi41">
       <h2><span class="phase">1</span> <span class="t">Before departure and after airborne</span> <span class="src">OI.4.1</span></h2>
       <ul class="acts">
         <li><b>Test the crossfeed valve.</b> Selector OPEN: the VALVE OPEN light goes bright, then dim. Selector CLOSE: bright, then out. Enter any failure in the Technical Log.</li>
@@ -1026,7 +1206,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       </ul>
     </section>
 
-    <section>
+    <section data-ref="oi42">
       <h2><span class="phase">2</span> <span class="t">Before the EEP</span> <span class="src">OI.4.1–4.2</span></h2>
       <ul class="acts">
         <li><b>Review</b> aircraft position. ANP must be better than RNP. <span class="omref">OI.4.1</span></li>
@@ -1066,7 +1246,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       <div class="btnrow"><button type="button" data-goto="crz">Work it out on the CRZ tab</button></div>
     </section>
 
-    <section>
+    <section data-ref="oi44">
       <h2><span class="phase">5</span> <span class="t">EDTO briefing</span> <span class="src">OI.4.4–4.5</span></h2>
       <ol class="steps">
         <li><div><b>Decide the diversion airport.</b> Enter the alternates in FMC FIX INFO and/or the ALTN page. FMC route 2 is recommended. <span class="omref">OI.4.4</span></div></li>
@@ -1086,7 +1266,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       <div class="btnrow"><button type="button" data-goto="ref">FMC steps (REF)</button><button type="button" data-goto="oma">Diversion strategies (OMA)</button></div>
     </section>
 
-    <section>
+    <section data-ref="oi45">
       <h2><span class="phase">6</span> <span class="t">In the EDTO segment and after the EXP</span> <span class="src">OI.4.5</span></h2>
       <ul class="acts">
         <li><b>Monitor</b> the status of the en-route diversion airports.</li>
@@ -1096,7 +1276,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       </ul>
     </section>
 
-    <section>
+    <section data-ref="oi46">
       <h2><span class="t">Altitude capability</span> <span class="src">OI.4.6</span></h2>
       <p class="refp">Engine inoperative, B737-800, maximum continuous thrust, 100 ft/min residual rate of climb. Pressure altitude, ft.</p>
       <h3 class="qh">Long Range Cruise (standard strategy)</h3>
@@ -1174,6 +1354,15 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   <div class="brand">EDTO CRZ · reference tool, check against your approved data</div>
 </main>
 
+<div id="refBackdrop" class="drawer-bg" hidden></div>
+<aside id="refDrawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="refDrawerTitle" hidden>
+  <div class="drawer-hd">
+    <h3 id="refDrawerTitle">Reference</h3>
+    <button type="button" id="refDrawerClose">Close ✕</button>
+  </div>
+  <div class="drawer-bd" id="refDrawerBody"></div>
+</aside>
+
 <nav class="tabbar" id="tabbar" aria-label="Sections">
   <button type="button" data-tab="crz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" fill="currentColor"/></svg><span>CRZ</span></button>
   <button type="button" data-tab="edto"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>EDTO</span></button>
@@ -1242,9 +1431,10 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     document.querySelectorAll("#calcSeg button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.c === state.calc)));
     document.querySelectorAll("[data-calc]").forEach((s) => s.hidden = s.dataset.calc !== state.calc);
   }
-  const EDTO_TO_SHARED = { zfw: "zfw", fob: "fob", nowUtc: "nowUtc", etaUtc: "etpUtc", burn: "burn", isa: "isa" };
+  const EDTO_TO_SHARED = { zfw: "zfw", fob: "fob", nowUtc: "nowUtc", etaUtc: "etpUtc", burn: "burn", isa: "isa", etpFob: "etpFob", arrFuel: "arrFuel", mdf: "mdf" };
   const ETP_WT_KEYS = new Set(["zfw", "fob", "nowUtc", "etaUtc", "burn"]);
   let cpwManual = false, etpFobManual = false;
+  let lastPubCrit = "", lastPubEtpFob = "";
   fields.forEach((el) => el.addEventListener("input", () => {
     const k = el.dataset.k;
     const v = el.type === "checkbox" ? el.checked : el.value;
@@ -1267,7 +1457,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   let etpGw = null, etpRem = null;
   $("gwBtn").addEventListener("click", () => { if (etpGw == null) return; cpwManual = false; state.cpw = String(Math.round(etpGw)); syncFields(); save(); calc(); });
-  $("etpFobBtn").addEventListener("click", () => { if (etpRem == null) return; etpFobManual = false; state.etpFob = String(Math.round(etpRem)); syncFields(); save(); calc(); });
+  $("etpFobBtn").addEventListener("click", () => { if (etpRem == null) return; etpFobManual = false; state.etpFob = String(Math.round(etpRem)); syncFields(); save(); calc(); publish({ etpFob: state.etpFob }, "edto"); });
 
   // Receive shared updates from PREP or CRZ
   on("sync", ({ patch, source }) => {
@@ -1290,6 +1480,10 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     apply("wind", patch.wind, fill);
     if (patch.windDir === "HW" || patch.windDir === "TW") apply("windDir", patch.windDir, fill);
     apply("cpw", patch.cpw, fill);
+    apply("etpFob", patch.etpFob, fill || source === "crz");
+    apply("arrFuel", patch.arrFuel, fill);
+    apply("mdf", patch.mdf, fill);
+    apply("critFuel", patch.critFuel, fill);
     if (wtChanged) { cpwManual = false; etpFobManual = false; }
     if (changed) { syncFields(); save(); calc(); }
   });
@@ -1303,6 +1497,40 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   const pct = (v) => (v < 0 ? "−" : "+") + Math.abs(v).toFixed(2) + " %";
   const msg = (el, t) => { el.hidden = !t; el.textContent = t || ""; };
   const set = (id, t) => { $(id).textContent = t; };
+
+  function renderEtpMdfCheck(reqKg){
+    const etpFob = num(state.etpFob);
+    const cfSt = $("cfStatus"), mdfSt = $("mdfStatus");
+    const refCf = Number.isFinite(reqKg) && reqKg > 0 ? reqKg : num(state.critFuel);
+    if (Number.isFinite(etpFob) && Number.isFinite(refCf) && refCf > 0) {
+      const diff = etpFob - refCf;
+      cfSt.hidden = false;
+      if (diff >= 0) {
+        cfSt.className = "note";
+        cfSt.innerHTML = `<b>ETP fuel sufficient (OM-B 1.6.5.1.d).</b> Fuel onboard at ETP (${kg(etpFob)}) is <b>+${kg(diff)}</b> above Critical Fuel (${kg(refCf)}). May continue into EDTO.`;
+      } else {
+        cfSt.className = "note bad";
+        cfSt.innerHTML = `<b>Below Critical Fuel (OM-B 1.6.5.1.d).</b> Fuel onboard at ETP (${kg(etpFob)}) is <b>−${kg(Math.abs(diff))}</b> below Critical Fuel (${kg(refCf)}). Check forecasted arrival fuel at destination vs MDF below (OM-B 1.6.5.1.e).`;
+      }
+    } else {
+      cfSt.hidden = true;
+    }
+
+    const arrFuel = num(state.arrFuel), mdf = num(state.mdf);
+    if (Number.isFinite(arrFuel) && Number.isFinite(mdf) && mdf > 0) {
+      const mDiff = arrFuel - mdf;
+      mdfSt.hidden = false;
+      if (mDiff > 0) {
+        mdfSt.className = "note";
+        mdfSt.innerHTML = `<b>Arrival fuel above MDF (OM-B 1.6.5.1.e).</b> Destination arrival fuel (${kg(arrFuel)}) is <b>+${kg(mDiff)}</b> above MDF (${kg(mdf)}). May continue into EDTO.`;
+      } else {
+        mdfSt.className = "note bad";
+        mdfSt.innerHTML = `<b>Arrival fuel at/below MDF (OM-B 1.6.5.1.e).</b> Destination arrival fuel (${kg(arrFuel)}) is <b>−${kg(Math.abs(mDiff))}</b> vs MDF (${kg(mdf)}). <b>Do not enter EDTO</b> — reroute to non-EDTO or divert and advise FDC (OI.4.3).`;
+      }
+    } else {
+      mdfSt.hidden = true;
+    }
+  }
 
   function calc(){
     const data = PERF.VARIANTS[state.variant];
@@ -1320,6 +1548,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     if (etpRem != null && !etpFobManual) {
       const remStr = String(Math.round(etpRem));
       if (state.etpFob !== remStr) { state.etpFob = remStr; $("etpFob").value = remStr; save(); }
+      if (!syncDepth && remStr !== lastPubEtpFob) { lastPubEtpFob = remStr; publish({ etpFob: remStr }, "edto"); }
     }
     set("rTime", ok ? PERF.formatHHMM(w.minutes) : "—");
     set("rBurn", ok ? kg(w.fuelToBurn) : "—");
@@ -1351,7 +1580,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     const blank = () => {
       ["cNil", "cWind", "cIsa", "cIce", "cTotal"].forEach((id) => set(id, "—"));
       set("cExact", ""); set("cNilLbl", "Nil-wind fuel"); set("cTotalLbl", "Critical fuel · engine inop");
-      $("cfStatus").hidden = true; $("mdfStatus").hidden = true;
+      renderEtpMdfCheck(NaN);
     };
     if (!data) { blank(); msg($("cMsg"), null); return; }
     const touched = ["dist", "cpw", "wind"].some((k) => state[k] != null && state[k] !== "");
@@ -1373,42 +1602,15 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     set("cIce", `${cf.icingCorr >= 0 ? "+" : "−"}${kgT(Math.abs(cf.icingCorr))} (${pct(cf.icingPct)})`);
 
     const reqKg = cf.total * 1000;
+    const reqStr = String(Math.round(reqKg));
     set("cTotalLbl", "Critical fuel · engine inop");
     set("cTotal", kg(reqKg));
     set("cExact", `Rounded up to 100 kg: ${kgUp(cf.total)}`);
     msg($("cMsg"), null);
+    if (!syncDepth && reqStr !== lastPubCrit) { lastPubCrit = reqStr; publish({ critFuel: reqStr }, "edto"); }
 
     // OM-B 1.6.5.1.d & 1.6.5.1.e: ETP fuel sufficiency & MDF fallback check
-    const etpFob = num(state.etpFob);
-    const cfSt = $("cfStatus"), mdfSt = $("mdfStatus");
-    if (Number.isFinite(etpFob)) {
-      const diff = etpFob - reqKg;
-      cfSt.hidden = false;
-      if (diff >= 0) {
-        cfSt.className = "note";
-        cfSt.innerHTML = `<b>ETP fuel sufficient (OM-B 1.6.5.1.d).</b> Fuel onboard at ETP (${kg(etpFob)}) is <b>+${kg(diff)}</b> above Critical Fuel (${kg(reqKg)}). May continue into EDTO.`;
-      } else {
-        cfSt.className = "note bad";
-        cfSt.innerHTML = `<b>Below Critical Fuel (OM-B 1.6.5.1.d).</b> Fuel onboard at ETP (${kg(etpFob)}) is <b>−${kg(Math.abs(diff))}</b> below Critical Fuel (${kg(reqKg)}). Check forecasted arrival fuel at destination vs MDF below (OM-B 1.6.5.1.e).`;
-      }
-    } else {
-      cfSt.hidden = true;
-    }
-
-    const arrFuel = num(state.arrFuel), mdf = num(state.mdf);
-    if (Number.isFinite(arrFuel) && Number.isFinite(mdf) && mdf > 0) {
-      const mDiff = arrFuel - mdf;
-      mdfSt.hidden = false;
-      if (mDiff > 0) {
-        mdfSt.className = "note";
-        mdfSt.innerHTML = `<b>Arrival fuel above MDF (OM-B 1.6.5.1.e).</b> Destination arrival fuel (${kg(arrFuel)}) is <b>+${kg(mDiff)}</b> above MDF (${kg(mdf)}). May continue into EDTO.`;
-      } else {
-        mdfSt.className = "note bad";
-        mdfSt.innerHTML = `<b>Arrival fuel at/below MDF (OM-B 1.6.5.1.e).</b> Destination arrival fuel (${kg(arrFuel)}) is <b>−${kg(Math.abs(mDiff))}</b> vs MDF (${kg(mdf)}). <b>Do not enter EDTO</b> — reroute to non-EDTO or divert and advise FDC (OI.4.3).`;
-      }
-    } else {
-      mdfSt.hidden = true;
-    }
+    renderEtpMdfCheck(reqKg);
   }
 
   if (!state.nowUtc) state.nowUtc = utcNow();
@@ -1463,7 +1665,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-50";
+  const APP_VERSION = "1-11-54";
   $("verTxt").textContent = APP_VERSION;
   // Updates: version.json (never cached) says what is live. A newer version is applied automatically
   // when the app opens or comes back to the front; mid-use it shows "Update available" and applies on tap.
@@ -1569,10 +1771,10 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
 })();
 </script>
 <script>
-// ---------- PREP: EDTO worksheet ----------
+// ---------- PREP: EDTO 4-Gate worksheet ----------
 (function(){
   "use strict";
-  const { $, store, on, publish, getEdto } = window.APP;
+  const { $, store, on, publish, getEdto, showTab } = window.APP;
   const KEY = "edto.prep";
   let P = Object.assign({}, store.get(KEY) || {});
   const els = document.querySelectorAll("[data-p]");
@@ -1580,38 +1782,83 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   const num = (k) => (P[k] === "" || P[k] == null ? NaN : Number(P[k]));
   const tm = (k) => PERF.parseHHMM(P[k]);
   const hhmm = (m) => String(Math.floor(m / 60) % 24).padStart(2, "0") + String(m % 60).padStart(2, "0");
+  const nowUtcStr = () => { const d = new Date(); return hhmm(d.getUTCHours() * 60 + d.getUTCMinutes()); };
   const kg = (v) => Math.round(v).toLocaleString("en-US") + " kg";
   const ftDown = (v) => (Math.floor(v / 100) * 100).toLocaleString("en-US");
-  const show = (el, t) => { el.hidden = !t; el.textContent = t || ""; };
+  const show = (el, t) => { if (!el) return; el.hidden = !t; el.textContent = t || ""; };
 
-  const PREP_TO_SHARED = { zfw: "zfw", rem: "fob", now: "nowUtc", etp: "etpUtc", ff: "burn", etpIsa: "isa", bEra1: "ea1", bEra2: "ea2", bFrom: "dep", bTo: "dest" };
+  const PREP_TO_SHARED = { zfw: "zfw", rem: "fob", now: "nowUtc", etp: "etpUtc", ff: "burn", eepIsa: "isa", etpIsa: "isa", bEra1: "ea1", bEra2: "ea2", bFrom: "dep", bTo: "dest", critFuel: "critFuel", arrFuel: "arrFuel", mdf: "mdf" };
+  const CRZ_LINKED = ["zfw", "rem", "etp", "etpIsa", "eepIsa", "bFrom", "bTo", "bEra1", "bEra2", "tow", "toFuel", "fob", "toTime", "atd", "eep", "exp", "eta", "critFuel", "mdf"];
+  const SYNC_PAIRS = { toFuel: "fob", fob: "toFuel", toTime: "atd", atd: "toTime", eepIsa: "etpIsa", etpIsa: "eepIsa" };
+  const GATES = ["g1", "g2", "g3", "g4"];
+  const crzSnap = (p) => [p.dep, p.dest, p.ea1, p.ea2, p.eepUtc, p.etpUtc, p.expUtc, p.zfw, p.isa, p.mdf, p.critFuel].map((v) => (v == null ? "" : String(v))).join("|");
+
+  function ensureMeta(){
+    if (!P._src || typeof P._src !== "object") P._src = {};
+    if (!P._gates || typeof P._gates !== "object") P._gates = { g1: false, g2: false, g3: false, g4: false };
+    if (P._ai !== "off" && P._ai !== "engine" && P._ai !== "engineWing") P._ai = "off";
+    P._briefMode = !!P._briefMode;
+  }
+  ensureMeta();
+  // Keep paired fields consistent on initial load
+  [["toFuel", "fob"], ["toTime", "atd"], ["eepIsa", "etpIsa"]].forEach(([a, b]) => {
+    if (P[a] && !P[b]) P[b] = P[a];
+    else if (P[b] && !P[a]) P[a] = P[b];
+  });
+
+  let openGates = { g1: !P._gates.g1, g2: !P._gates.g2, g3: !P._gates.g3, g4: !P._gates.g4 };
+  let pendingCrzPatch = null;
+  let pendingCrzSnap = "";
+  let acarsWarned = false;
+
   function load(){ els.forEach((el) => { const v = P[el.dataset.p]; if (el.type === "checkbox") el.checked = !!v; else el.value = v ?? ""; }); }
+
   els.forEach((el) => el.addEventListener(el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input", () => {
     const k = el.dataset.p;
     const v = el.type === "checkbox" ? el.checked : el.value;
     P[k] = v;
+    ensureMeta();
+    if (CRZ_LINKED.includes(k)) {
+      if (v === "" || v == null) delete P._src[k];
+      else P._src[k] = "MAN";
+    }
+    const peer = SYNC_PAIRS[k];
+    if (peer) {
+      P[peer] = v;
+      if (CRZ_LINKED.includes(peer)) {
+        if (v === "" || v == null) delete P._src[peer];
+        else P._src[peer] = "MAN";
+      }
+      const peerEl = document.querySelector('[data-p="' + peer + '"]');
+      if (peerEl) { peerEl.value = v ?? ""; peerEl.classList.remove("miss-in"); }
+    }
+    el.classList.remove("miss-in");
+    if (["atd", "toTime", "tow", "fob", "toFuel", "eep", "etp", "exp", "eta"].includes(k)) {
+      acarsWarned = false;
+      show($("pAcarsWarn"), null);
+    }
     store.set(KEY, P); render();
     if (PREP_TO_SHARED[k]) publish({ [PREP_TO_SHARED[k]]: v }, "prep");
-    else if (k === "eepIsa" && (P.etpIsa == null || P.etpIsa === "")) publish({ isa: v }, "prep");
   }));
+
   $("pNowBtn").addEventListener("click", () => {
-    const d = new Date(); P.now = hhmm(d.getUTCHours() * 60 + d.getUTCMinutes());
+    P.now = nowUtcStr();
     store.set(KEY, P); load(); render();
     publish({ nowUtc: P.now }, "prep");
   });
-  $("pClear").addEventListener("click", () => { if (!confirm("Clear the whole EDTO worksheet?")) return; P = {}; store.set(KEY, P); load(); render(); $("rtName").value = ""; renderRts(""); });
 
-  // Receive shared updates from EDTO or CRZ
-  on("sync", ({ patch, source }) => {
-    if (source === "prep" || !patch) return;
+  // ---------- CRZ -> PREP Stale-Data Guard & sync ----------
+  function applyPatch(patch, source, forceOverwrite){
     let changed = false;
+    const fill = !forceOverwrite && !!patch._fillOnly;
+    const isCrz = source === "crz";
     const apply = (k, v, fillOnly) => {
       if (v === undefined) return;
       const sv = v == null ? "" : String(v);
       if (fillOnly && P[k] != null && P[k] !== "") return;
       if (P[k] !== sv) { P[k] = sv; changed = true; }
+      if (isCrz && sv !== "") P._src[k] = "OFP";
     };
-    const fill = !!patch._fillOnly;
     apply("zfw", patch.zfw, fill);
     apply("rem", patch.fob, fill);
     apply("now", patch.nowUtc, fill);
@@ -1619,18 +1866,68 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     apply("ff", patch.burn, fill);
     apply("etpIsa", patch.isa, fill);
     if (patch.eepIsa !== undefined) apply("eepIsa", patch.eepIsa, fill);
-    else if (patch.isa !== undefined && (P.eepIsa == null || P.eepIsa === "")) apply("eepIsa", patch.isa, true);
+    else if (patch.isa !== undefined) apply("eepIsa", patch.isa, fill);
     apply("bFrom", patch.dep, fill);
     apply("bTo", patch.dest, fill);
     apply("bEra1", patch.ea1, fill);
     apply("bEra2", patch.ea2, fill);
     apply("tow", patch.tow, fill);
     apply("toFuel", patch.toFuel, fill);
+    apply("fob", patch.toFuel, fill);
     apply("atd", patch.atd, fill);
+    apply("toTime", patch.atd, fill);
     apply("eep", patch.eepUtc, fill);
     apply("exp", patch.expUtc, fill);
     apply("eta", patch.eta, fill);
-    if (changed) { store.set(KEY, P); load(); render(); }
+    apply("critFuel", patch.critFuel, fill);
+    apply("arrFuel", patch.arrFuel, fill);
+    apply("mdf", patch.mdf, fill);
+    apply("etpFob", patch.etpFob, fill);
+    return changed;
+  }
+
+  function showStaleBanner(patch){
+    const parts = [];
+    if (patch.dep || patch.dest) parts.push([patch.dep, patch.dest].filter(Boolean).join("→"));
+    if (patch.ea1 || patch.ea2) parts.push("ERA " + [patch.ea1, patch.ea2].filter(Boolean).join("/"));
+    if (patch.eepUtc || patch.etpUtc || patch.expUtc) parts.push("EEP/ETP/EXP " + [patch.eepUtc, patch.etpUtc, patch.expUtc].filter(Boolean).join("/"));
+    $("pStaleSub").textContent = (parts.length ? parts.join(" · ") + " — " : "") + "Updates OFP-linked fields; saved diversion routings are kept.";
+    $("pStaleBar").hidden = false;
+  }
+
+  $("pStaleBar").addEventListener("click", () => {
+    if (!pendingCrzPatch) { $("pStaleBar").hidden = true; return; }
+    ensureMeta();
+    applyPatch(pendingCrzPatch, "crz", true);
+    P._crzSnap = pendingCrzSnap;
+    pendingCrzPatch = null;
+    pendingCrzSnap = "";
+    $("pStaleBar").hidden = true;
+    store.set(KEY, P); load(); render();
+  });
+
+  // Receive shared updates from EDTO or CRZ
+  on("sync", ({ patch, source }) => {
+    if (source === "prep" || !patch) return;
+    ensureMeta();
+    if (source === "crz") {
+      const snap = crzSnap(patch);
+      if (!snap.replace(/\|/g, "")) return;
+      const hasExisting = CRZ_LINKED.some((k) => P[k] != null && P[k] !== "");
+      if (hasExisting && snap !== P._crzSnap) {
+        pendingCrzPatch = Object.assign({}, patch);
+        pendingCrzSnap = snap;
+        showStaleBanner(patch);
+        return;
+      }
+      const changed = applyPatch(patch, "crz", false);
+      P._crzSnap = snap;
+      $("pStaleBar").hidden = true;
+      if (changed) { store.set(KEY, P); load(); render(); }
+      else { store.set(KEY, P); renderBadges(); }
+      return;
+    }
+    if (applyPatch(patch, source, false)) { store.set(KEY, P); load(); render(); }
   });
 
   // Initial startup hydration: fill missing shared fields between EDTO and PREP without overwriting existing values
@@ -1642,51 +1939,363 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     if (e.nowUtc && !P.now) toPrep.nowUtc = e.nowUtc; else if (P.now && !e.nowUtc) toEdto.nowUtc = P.now;
     if (e.etaUtc && !P.etp) toPrep.etpUtc = e.etaUtc; else if (P.etp && !e.etaUtc) toEdto.etpUtc = P.etp;
     if (e.burn && !P.ff) toPrep.burn = e.burn; else if (P.ff && !e.burn) toEdto.burn = P.ff;
-    if (e.isa && !P.etpIsa) toPrep.isa = e.isa; else if (P.etpIsa && !e.isa) toEdto.isa = P.etpIsa;
+    const pIsa = P.etpIsa || P.eepIsa;
+    if (e.isa && (!P.etpIsa || !P.eepIsa)) toPrep.isa = e.isa; else if (pIsa && !e.isa) toEdto.isa = pIsa;
+    if (e.etpFob && !P.etpFob) toPrep.etpFob = e.etpFob; else if (P.etpFob && !e.etpFob) toEdto.etpFob = P.etpFob;
+    if (e.critFuel && !P.critFuel) toPrep.critFuel = e.critFuel; else if (P.critFuel && !e.critFuel) toEdto.critFuel = P.critFuel;
+    if (e.arrFuel && !P.arrFuel) toPrep.arrFuel = e.arrFuel; else if (P.arrFuel && !e.arrFuel) toEdto.arrFuel = P.arrFuel;
+    if (e.mdf && !P.mdf) toPrep.mdf = e.mdf; else if (P.mdf && !e.mdf) toEdto.mdf = P.mdf;
     if (Object.keys(toPrep).length > 1) publish(toPrep, "edto");
     if (Object.keys(toEdto).length > 1) publish(toEdto, "prep");
   }
-  document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", async () => {
-    const t = $(b.dataset.copy).innerText.trim();
+
+  // ---------- Copy buttons & Gate 1 ACARS missing-field guard ----------
+  async function copyEl(b, targetId){
+    const t = $(targetId).innerText.trim();
     try { await navigator.clipboard.writeText(t); b.textContent = "Copied"; }
-    catch (e) { const r = document.createRange(); r.selectNodeContents($(b.dataset.copy)); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = "Selected"; }
+    catch (e) { const r = document.createRange(); r.selectNodeContents($(targetId)); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = "Selected"; }
     setTimeout(() => { b.textContent = "Copy"; }, 1500);
+  }
+  document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", async () => {
+    if (b.id === "pAcarsCopy") {
+      const fob = Number.isFinite(num("fob")) ? num("fob") : num("toFuel");
+      const req = [
+        ["ATD", "pAtd", tm("atd") != null],
+        ["TOW", "pTow", Number.isFinite(num("tow")) && num("tow") > 0],
+        ["FOB", Number.isFinite(num("toFuel")) ? "pFob" : "pToFuel", Number.isFinite(fob) && fob > 0],
+        ["EEP", "pEep", tm("eep") != null],
+        ["ETP", "pEtp", tm("etp") != null],
+        ["EXP", "pExp", tm("exp") != null],
+        ["ETA", "pEta", tm("eta") != null],
+      ];
+      req.forEach(([, id]) => { const el = $(id); if (el) el.classList.remove("miss-in"); });
+      const miss = req.filter(([, , ok]) => !ok);
+      if (miss.length && !acarsWarned) {
+        miss.forEach(([, id]) => { const el = $(id); if (el) el.classList.add("miss-in"); });
+        show($("pAcarsWarn"), "Missing ACARS field(s): " + miss.map(([lbl]) => lbl).join(", ") + ". Complete highlighted inputs or tap Copy again to copy anyway.");
+        acarsWarned = true;
+        return;
+      }
+      acarsWarned = false;
+      show($("pAcarsWarn"), null);
+    }
+    await copyEl(b, b.dataset.copy);
   }));
 
-  // fuel burn to a point: (time at point − now) × fuel flow ÷ 60; past midnight rolls over
+  // ---------- Gate 2 Anti-Ice toggle ----------
+  $("pAiSeg").querySelectorAll("button[data-ai]").forEach((b) => b.addEventListener("click", () => {
+    ensureMeta();
+    const v = b.dataset.ai;
+    P._ai = (v === "engine" || v === "engineWing") ? v : "off";
+    store.set(KEY, P);
+    render();
+  }));
+
+  // ---------- Gate 3 Briefing Mode toggle ----------
+  $("bModeBtn").addEventListener("click", () => {
+    ensureMeta();
+    P._briefMode = !P._briefMode;
+    store.set(KEY, P);
+    render();
+  });
+
+  // ---------- Gate 4 Crossfeed two-step UTC timer ----------
+  $("xfBtn").addEventListener("click", () => {
+    const now = Date.now(), utc = nowUtcStr();
+    if (!P.xf || !P.xf.startUtc) {
+      P.xf = { startUtc: utc, startMs: now, endUtc: "", endMs: 0 };
+    } else if (!P.xf.endUtc) {
+      P.xf.endUtc = utc;
+      P.xf.endMs = now;
+    } else {
+      return;
+    }
+    store.set(KEY, P);
+    render();
+  });
+  $("xfReset").addEventListener("click", () => {
+    delete P.xf;
+    store.set(KEY, P);
+    render();
+  });
+
+  // ---------- 4-Gate Accordion & Complete Gate ----------
+  document.querySelectorAll("[data-gtoggle]").forEach((btn) => btn.addEventListener("click", () => {
+    const g = btn.dataset.gtoggle;
+    openGates[g] = !openGates[g];
+    renderGates();
+  }));
+  document.querySelectorAll("[data-gdone]").forEach((btn) => btn.addEventListener("click", () => {
+    ensureMeta();
+    const g = btn.dataset.gdone;
+    const nowDone = !P._gates[g];
+    P._gates[g] = nowDone;
+    if (nowDone) {
+      openGates[g] = false;
+      const idx = GATES.indexOf(g);
+      const next = GATES.slice(idx + 1).find((x) => !P._gates[x]);
+      if (next) openGates[next] = true;
+      store.set(KEY, P);
+      render();
+      if (next) {
+        const nextEl = $("gate" + next.slice(1));
+        if (nextEl && nextEl.scrollIntoView) nextEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      return;
+    }
+    openGates[g] = true;
+    store.set(KEY, P);
+    render();
+  }));
+
+  // ---------- Turbulence-safe 1.5s Hold-to-Clear (preserves edto.routes) ----------
+  const HOLD_MS = 1500;
+  let holdRaf = 0, holdStart = 0, holdActive = false;
+  function clearSheet(){
+    P = {};
+    ensureMeta();
+    openGates = { g1: true, g2: true, g3: true, g4: true };
+    pendingCrzPatch = null;
+    pendingCrzSnap = "";
+    acarsWarned = false;
+    $("pStaleBar").hidden = true;
+    show($("pAcarsWarn"), null);
+    document.querySelectorAll("[data-view=prep] .miss-in").forEach((el) => el.classList.remove("miss-in"));
+    store.set(KEY, P);
+    load(); render();
+    $("rtName").value = "";
+    renderRts("");
+  }
+  function cancelHold(){
+    holdActive = false;
+    if (holdRaf) { cancelAnimationFrame(holdRaf); holdRaf = 0; }
+    $("pClearFill").style.width = "0%";
+    $("pClearTxt").textContent = "Hold 1.5s to Clear Sheet";
+  }
+  function startHold(e){
+    if (e && e.button != null && e.button !== 0) return;
+    cancelHold();
+    holdActive = true;
+    holdStart = performance.now();
+    $("pClearTxt").textContent = "Keep holding to clear…";
+    const step = (now) => {
+      if (!holdActive) return;
+      const pct = Math.min(100, ((now - holdStart) / HOLD_MS) * 100);
+      $("pClearFill").style.width = pct.toFixed(1) + "%";
+      if (pct >= 100) {
+        cancelHold();
+        clearSheet();
+        $("pClearTxt").textContent = "Sheet Cleared (Routings Preserved)";
+        setTimeout(() => { if (!holdActive) $("pClearTxt").textContent = "Hold 1.5s to Clear Sheet"; }, 1800);
+        return;
+      }
+      holdRaf = requestAnimationFrame(step);
+    };
+    holdRaf = requestAnimationFrame(step);
+  }
+  const clrBtn = $("pClear");
+  clrBtn.addEventListener("pointerdown", startHold);
+  clrBtn.addEventListener("pointerup", cancelHold);
+  clrBtn.addEventListener("pointerleave", cancelHold);
+  clrBtn.addEventListener("pointercancel", cancelHold);
+  clrBtn.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && !e.repeat) { e.preventDefault(); startHold(); }
+  });
+  clrBtn.addEventListener("keyup", (e) => {
+    if (e.key === "Enter" || e.key === " ") cancelHold();
+  });
+
+  // ---------- Contextual Reference Drawer ----------
+  const REF_TITLES = {
+    oi41: "QRH OI.4.1 · Before Departure & Airborne",
+    oi42: "QRH OI.4.1–4.2 · Before the EEP",
+    oi44: "QRH OI.4.4–4.5 · EDTO Briefing",
+    oi45: "QRH OI.4.5 · In-Segment & After EXP",
+    oi46: "QRH OI.4.6 · Engine-Inop Altitude Capability",
+    omb: "OM-B Supplementary · Chapter 1 EDTO",
+  };
+  let lastRefTrigger = null;
+  function closeDrawer(){
+    $("refBackdrop").hidden = true;
+    $("refDrawer").hidden = true;
+    $("refDrawerBody").innerHTML = "";
+    if (lastRefTrigger && lastRefTrigger.focus) { try { lastRefTrigger.focus(); } catch (_) {} }
+    lastRefTrigger = null;
+  }
+  function openDrawer(refKey, trigger){
+    const src = document.querySelector('[data-ref="' + refKey + '"]');
+    if (!src) return;
+    lastRefTrigger = trigger || null;
+    $("refDrawerTitle").textContent = REF_TITLES[refKey] || "Reference";
+    const clone = src.cloneNode(true);
+    clone.hidden = false;
+    clone.removeAttribute("data-ref");
+    clone.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+    const body = $("refDrawerBody");
+    body.innerHTML = "";
+    if (clone.tagName === "SECTION") {
+      body.appendChild(clone);
+    } else {
+      Array.from(clone.children).forEach((ch) => body.appendChild(ch));
+    }
+    body.querySelectorAll("[data-goto]").forEach((b) => b.addEventListener("click", () => {
+      const target = b.dataset.goto, open = b.dataset.open;
+      closeDrawer();
+      if (showTab) showTab(target, open);
+    }));
+    $("refBackdrop").hidden = false;
+    $("refDrawer").hidden = false;
+    body.scrollTop = 0;
+    try { $("refDrawerClose").focus(); } catch (_) {}
+  }
+  document.querySelectorAll("[data-openref]").forEach((btn) => btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openDrawer(btn.dataset.openref, btn);
+  }));
+  $("refDrawerClose").addEventListener("click", closeDrawer);
+  $("refBackdrop").addEventListener("click", closeDrawer);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("refDrawer").hidden) closeDrawer(); });
+
+  // ---------- OFP/MAN badges & inline non-blocking sanity warnings ----------
+  function renderBadges(){
+    ensureMeta();
+    document.querySelectorAll("[data-srcb]").forEach((el) => {
+      const k = el.dataset.srcb;
+      const tag = P._src[k];
+      const hasVal = P[k] != null && P[k] !== "";
+      if ((tag === "OFP" || tag === "MAN") && hasVal) {
+        el.hidden = false;
+        el.textContent = tag;
+        el.className = "srcb " + tag.toLowerCase();
+      } else {
+        el.hidden = true;
+        el.textContent = "";
+      }
+    });
+  }
+
+  const KG_FIELDS = ["toFuel", "tow", "fob", "rem", "zfw", "critFuel", "arrFuel", "mdf"];
+  const UTC_FIELDS = ["toTime", "atd", "eep", "etp", "exp", "eta", "now"];
+  function renderSanity(){
+    document.querySelectorAll("[data-sane]").forEach((box) => {
+      const k = box.dataset.sane;
+      const inp = document.querySelector('[data-p="' + k + '"]');
+      const raw = P[k];
+      let warn = "";
+      if (raw != null && String(raw).trim() !== "") {
+        if (KG_FIELDS.includes(k)) {
+          const v = Number(raw);
+          if (Number.isFinite(v) && v > 0 && v < 1000) warn = "Tonnes entered? Use kg (e.g. " + Math.round(v * 1000).toLocaleString("en-US") + ")";
+          else if ((k === "zfw" || k === "tow") && Number.isFinite(v) && v >= 1000 && v < 35000) warn = k.toUpperCase() + " looks low for B737-800";
+        } else if (k === "ff") {
+          const v = Number(raw);
+          if (Number.isFinite(v) && v > 0 && v < 500) warn = "Use kg/h (e.g. 2400)";
+        } else if (UTC_FIELDS.includes(k)) {
+          if (PERF.parseHHMM(raw) == null) warn = "Invalid UTC (0000–2359)";
+        }
+      }
+      show(box, warn || null);
+      if (inp) inp.classList.toggle("warn-in", !!warn);
+    });
+  }
+
+  // fuel burn to a point: (time at point − now) × fuel flow ÷ 60; signed ±12 h around midnight
   function fuelAt(k){
     const now = tm("now"), t = tm(k), rem = num("rem"), ff = num("ff");
     if (now == null || t == null || !Number.isFinite(rem) || !Number.isFinite(ff) || ff <= 0) return null;
-    const min = (t - now + 1440) % 1440;
-    const burn = ff * min / 60;
-    return { min, burn, fuel: rem - burn };
+    let diff = (t - now + 1440) % 1440;
+    if (diff > 720) diff -= 1440; // already passed within last 12 h
+    if (diff < 0) return { min: 0, passedMin: -diff, burn: 0, fuel: rem, passed: true };
+    const burn = ff * diff / 60;
+    return { min: diff, passedMin: 0, burn, fuel: rem - burn, passed: false };
   }
 
   function paTable(id, gw, isa){
     const d = PERF.B738.altitudeCapability, w = gw / 1000;
+    const activeAi = (P._ai === "engine" || P._ai === "engineWing") ? P._ai : "off";
+    const cls = (col) => (col === activeAi ? "ai-on" : "ai-dim");
     const row = (lbl, s) => {
       const a = PERF.altitudeCapability(d, s, w, isa, "off");
-      const c = (ai) => { const v = a == null ? null : PERF.altitudeCapability(d, s, w, isa, ai); return `<td class="mono">${v == null ? "—" : ftDown(v)}</td>`; };
-      return `<tr><td>${lbl}</td>${c("off")}${c("engine")}${c("engineWing")}</tr>`;
+      const c = (ai, extra) => {
+        const v = a == null ? null : PERF.altitudeCapability(d, s, w, isa, ai);
+        return `<td class="mono${extra ? " " + extra : ""}">${v == null ? "—" : ftDown(v)}</td>`;
+      };
+      return `<tr><td>${lbl}</td>${c("off", cls("off"))}${c("engine", cls("engine"))}${c("engineWing", cls("engineWing"))}</tr>`;
     };
-    $(id).innerHTML = `<table class="cht pa"><thead><tr><th>Engine out · PA ft</th><th>PA</th><th>EAI<br><small>−1,200</small></th><th>EAI + WAI<br><small>−${d.kias310.antiIce.engineWing.toLocaleString("en-US")} / −${d.lrc.antiIce.engineWing.toLocaleString("en-US")}</small></th></tr></thead><tbody>` +
+    $(id).innerHTML = `<table class="cht pa"><thead><tr><th>Engine out · PA ft</th><th class="${cls("off")}">PA<br><small>No EAI</small></th><th class="${cls("engine")}">EAI<br><small>−1,200</small></th><th class="${cls("engineWing")}">EAI + WAI<br><small>−${d.kias310.antiIce.engineWing.toLocaleString("en-US")} / −${d.lrc.antiIce.engineWing.toLocaleString("en-US")}</small></th></tr></thead><tbody>` +
       row("Fixed speed<br><small>M.79 / 310 KIAS</small>", "kias310") + row("Standard (LRC)<br><small>M.79 / 280 KIAS</small>", "lrc") + `</tbody></table>`;
     return Number.isFinite(gw) && Number.isFinite(isa) && PERF.altitudeCapability(d, "lrc", w, isa, "off") == null;
   }
 
   function point(pt, f){
     const zfw = num("zfw"), isa = num(pt + "Isa");
-    $(pt + "Fuel").textContent = f ? kg(f.fuel) : "—";
+    $(pt + "Fuel").textContent = !f ? "—" : f.passed ? kg(f.fuel) + " (passed)" : kg(f.fuel);
     const gw = f && Number.isFinite(zfw) && zfw > 0 ? zfw + f.fuel : NaN;
     $(pt + "Gw").textContent = Number.isFinite(gw) ? kg(gw) : "—";
     if (pt === "etp") $("etpZfw").textContent = Number.isFinite(zfw) && zfw > 0 ? kg(zfw) : "—";
     const out = paTable(pt + "Pa", gw, isa);
-    show($(pt + "Msg"), !f ? "Fill in steps 3 and 4 for the fuel at this point." :
-      !Number.isFinite(gw) ? "Enter ZFW (step 6)." : !Number.isFinite(isa) ? "Enter ISA deviation from PROGRESS page 2." :
-      out ? "Outside chart: gross weight 40,000–85,000 kg and ISA up to +20 °C." : null);
+    show($(pt + "Msg"), !f ? "Fill in cruise UTC, fuel remaining, and fuel flow for this point." :
+      !Number.isFinite(gw) ? "Enter ZFW." : !Number.isFinite(isa) ? "Enter ISA deviation from PROGRESS page 2." :
+      out ? "Outside chart: gross weight 40,000–85,000 kg and ISA up to +20 °C." :
+      f.passed ? `${pt.toUpperCase()} passed ${PERF.formatHHMM(f.passedMin)} ago — using current FOB / GW.` : null);
+    return { gw, isa };
+  }
+
+  function renderGates(fe, ft){
+    ensureMeta();
+    const doneCnt = GATES.filter((g) => P._gates[g]).length;
+    $("stGates").textContent = doneCnt + "/4";
+
+    // Gate summaries
+    const g1Parts = [
+      tm("atd") != null ? "ATD " + hhmm(tm("atd")) : "",
+      Number.isFinite(num("tow")) ? "TOW " + Math.round(num("tow")).toLocaleString("en-US") : "",
+      tm("eep") != null ? "EEP " + hhmm(tm("eep")) : "",
+      tm("etp") != null ? "ETP " + hhmm(tm("etp")) : "",
+    ].filter(Boolean);
+    $("gsum1").textContent = g1Parts.length ? g1Parts.join(" · ") : "FMC set-up · Take-off · ACARS report";
+
+    const g2Chk = ["chkSys", "chkPos", "chkFuel", "chkWx", "chkApu"].filter((k) => P[k]).length;
+    const g2Parts = [
+      fe ? "EEP " + (fe.passed ? "Passed" : kg(fe.fuel)) : "",
+      ft ? "ETP " + (ft.passed ? "Passed" : kg(ft.fuel)) : "",
+      g2Chk ? "Checks " + g2Chk + "/5" : "",
+    ].filter(Boolean);
+    $("gsum2").textContent = g2Parts.length ? g2Parts.join(" · ") : "Fuel at EEP/ETP · Checks · OI.4.6 Engine-Out";
+
+    const g3Chk = ["bAlt", "bRte", "bMora", "bEo", "bMax", "bStr", "bMal"].filter((k) => P[k]).length;
+    const eras = [P.bEra1, P.bEra2].filter(Boolean).join(" / ");
+    const g3Parts = [eras ? "ERA " + eras : "", g3Chk ? "Checks " + g3Chk + "/7" : ""].filter(Boolean);
+    $("gsum3").textContent = g3Parts.length ? g3Parts.join(" · ") : "Checklist · Diversion routing · Briefing script";
+
+    const xf = P.xf;
+    $("gsum4").textContent = xf && xf.startUtc && xf.endUtc
+      ? `X-Feed ${xf.startUtc}→${xf.endUtc} UTC (${Math.max(0, Math.round((xf.endMs - xf.startMs) / 60000))} min)`
+      : xf && xf.startUtc ? `X-Feed running since ${xf.startUtc} UTC`
+      : "Last-hour crossfeed check";
+
+    GATES.forEach((g, idx) => {
+      const n = idx + 1;
+      const card = $("gate" + n), bd = $("gbd" + n), chev = $("gchev" + n);
+      const hd = card.querySelector("[data-gtoggle]");
+      const doneBtn = card.querySelector("[data-gdone]");
+      const isDone = !!P._gates[g];
+      const isOpen = !!openGates[g];
+      card.classList.toggle("done", isDone);
+      bd.hidden = !isOpen;
+      hd.setAttribute("aria-expanded", String(isOpen));
+      chev.textContent = isOpen ? "▲" : (isDone ? "✓ ▼" : "▼");
+      doneBtn.textContent = isDone ? `Gate ${n} Completed — Tap to Re-open` : `Complete Gate ${n}`;
+    });
   }
 
   function render(){
+    ensureMeta();
+    // Anti-Ice toggle state
+    $("pAiSeg").querySelectorAll("button[data-ai]").forEach((b) => {
+      b.setAttribute("aria-checked", String(b.dataset.ai === P._ai));
+    });
+
     // ACARS free text, laid out as on the sheet
     const T = (k) => (tm(k) == null ? "____" : hhmm(tm(k)));
     const W = (v) => (Number.isFinite(v) ? String(Math.round(v)) : "_____");
@@ -1695,22 +2304,79 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     $("pAcars").textContent = `ATD ${T("atd")}  TOW ${W(num("tow"))}\nFOB ${W(fob)}  EEP ${T("eep")}\nETP ${T("etp")}  EXP ${T("exp")}\nETA ${T("eta")}`;
 
     const fe = fuelAt("eep"), ft = fuelAt("etp");
-    $("pFuelEep").textContent = fe ? kg(fe.fuel) : "—";
-    $("pFuelEtp").textContent = ft ? kg(ft.fuel) : "—";
-    $("pBurnEep").textContent = fe ? kg(fe.burn) + " · " + PERF.formatHHMM(fe.min) : "—";
-    $("pBurnEtp").textContent = ft ? kg(ft.burn) + " · " + PERF.formatHHMM(ft.min) : "—";
+    $("pFuelEep").textContent = !fe ? "—" : fe.passed ? "Passed" : kg(fe.fuel);
+    $("pFuelEtp").textContent = !ft ? "—" : ft.passed ? "Passed" : kg(ft.fuel);
+    $("pBurnEep").textContent = !fe ? "—" : fe.passed ? "Passed " + PERF.formatHHMM(fe.passedMin) + " ago" : kg(fe.burn) + " · " + PERF.formatHHMM(fe.min);
+    $("pBurnEtp").textContent = !ft ? "—" : ft.passed ? "Passed " + PERF.formatHHMM(ft.passedMin) + " ago" : kg(ft.burn) + " · " + PERF.formatHHMM(ft.min);
     $("pApu").textContent = tm("eep") == null ? "—" : hhmm((tm("eep") - 30 + 1440) % 1440) + " UTC";
-    const late = [fe && fe.min > 720 && "EEP", ft && ft.min > 720 && "ETP"].filter(Boolean);
-    show($("pFuelMsg"), late.length ? late.join(" and ") + " is more than 12 h ahead: is the time already behind you?" :
-      (fe && fe.fuel < 0) || (ft && ft.fuel < 0) ? "Burn exceeds fuel remaining." : null);
-    point("eep", fe); point("etp", ft);
+    const passed = [fe && fe.passed && `EEP (${PERF.formatHHMM(fe.passedMin)} ago)`, ft && ft.passed && `ETP (${PERF.formatHHMM(ft.passedMin)} ago)`].filter(Boolean);
+    const far = [fe && !fe.passed && fe.min > 480 && "EEP", ft && !ft.passed && ft.min > 480 && "ETP"].filter(Boolean);
+    show($("pFuelMsg"), (fe && !fe.passed && fe.fuel < 0) || (ft && !ft.passed && ft.fuel < 0) ? "Burn exceeds fuel remaining." :
+      far.length ? far.join(" and ") + " is more than 8 h ahead: check UTC times." :
+      passed.length ? passed.join(" and ") + " already passed." : null);
 
-    // briefing script (embedded with QRH OI.4.4 / OI.4.5 EDTO briefing steps)
-    const B = (k, d) => (P[k] ? `<span class="bfill">${esc(P[k])}</span>` : `<span class="blank">${d || "____"}</span>`);
+    // Synced ETP fuel & MDF check (OM-B 1.6.5 / OI.4.2)
+    const etpFuelVal = ft ? ft.fuel : num("etpFob");
+    $("pEtpFuelChk").textContent = Number.isFinite(etpFuelVal) ? kg(etpFuelVal) + (ft && ft.passed ? " (passed)" : !ft ? " (OFP/EDTO)" : "") : "—";
+    const critKg = num("critFuel");
+    const pCfSt = $("pCfStatus"), pMdfSt = $("pMdfStatus");
+    if (Number.isFinite(etpFuelVal) && Number.isFinite(critKg) && critKg > 0) {
+      const diff = etpFuelVal - critKg;
+      pCfSt.hidden = false;
+      if (diff >= 0) {
+        pCfSt.className = "note";
+        pCfSt.innerHTML = `<b>ETP fuel sufficient (OM-B 1.6.5.1.d).</b> Fuel at ETP (${kg(etpFuelVal)}) is <b>+${kg(diff)}</b> above Critical Fuel (${kg(critKg)}). May continue into EDTO.`;
+      } else {
+        pCfSt.className = "note bad";
+        pCfSt.innerHTML = `<b>Below Critical Fuel (OM-B 1.6.5.1.d).</b> Fuel at ETP (${kg(etpFuelVal)}) is <b>−${kg(Math.abs(diff))}</b> below Critical Fuel (${kg(critKg)}). Check Arrival fuel vs MDF below (OM-B 1.6.5.1.e).`;
+      }
+    } else {
+      pCfSt.hidden = true;
+    }
+    const arrF = num("arrFuel"), mdfKg = num("mdf");
+    if (Number.isFinite(arrF) && Number.isFinite(mdfKg) && mdfKg > 0) {
+      const mDiff = arrF - mdfKg;
+      pMdfSt.hidden = false;
+      if (mDiff > 0) {
+        pMdfSt.className = "note";
+        pMdfSt.innerHTML = `<b>Arrival fuel above MDF (OM-B 1.6.5.1.e).</b> Destination arrival fuel (${kg(arrF)}) is <b>+${kg(mDiff)}</b> above MDF (${kg(mdfKg)}). May continue into EDTO.`;
+      } else {
+        pMdfSt.className = "note bad";
+        pMdfSt.innerHTML = `<b>Arrival fuel at/below MDF (OM-B 1.6.5.1.e).</b> Destination arrival fuel (${kg(arrF)}) is <b>−${kg(Math.abs(mDiff))}</b> vs MDF (${kg(mdfKg)}). <b>Do not enter EDTO</b> — reroute to non-EDTO or divert and advise FDC (OI.4.3).`;
+      }
+    } else {
+      pMdfSt.hidden = true;
+    }
+
+    const pEep = point("eep", fe);
+    const pEtp = point("etp", ft);
+
+    // Sticky Flight-State Header
+    const stPt = (k, f) => {
+      const t = tm(k) != null ? hhmm(tm(k)) : "—";
+      const fl = !f ? "" : f.passed ? "Passed" : Math.round(f.fuel).toLocaleString("en-US") + " kg";
+      return fl ? `${t} · ${fl}` : t;
+    };
+    $("stEep").textContent = stPt("eep", fe);
+    $("stEtp").textContent = stPt("etp", ft);
+    const eoRef = (Number.isFinite(pEtp.gw) && Number.isFinite(pEtp.isa)) ? pEtp : pEep;
+    const d = PERF.B738.altitudeCapability;
+    if (Number.isFinite(eoRef.gw) && Number.isFinite(eoRef.isa)) {
+      const lrc = PERF.altitudeCapability(d, "lrc", eoRef.gw / 1000, eoRef.isa, P._ai);
+      const k310 = PERF.altitudeCapability(d, "kias310", eoRef.gw / 1000, eoRef.isa, P._ai);
+      $("stEo").textContent = (lrc != null || k310 != null)
+        ? `LRC ${lrc == null ? "—" : ftDown(lrc)} / 310 ${k310 == null ? "—" : ftDown(k310)}`
+        : "Outside chart";
+    } else {
+      $("stEo").textContent = "—";
+    }
+
+    // Briefing script (embedded with QRH OI.4.4 / OI.4.5 EDTO briefing steps)
+    const B = (k, d2) => (P[k] ? `<span class="bfill">${esc(P[k])}</span>` : `<span class="blank">${d2 || "____"}</span>`);
     const ang = B("bAng", "___°"), off = P.bOff ? `<span class="bfill">${esc(P.bOff)} NM</span>` : `<span class="blank">__ NM</span>`;
     const eoFl = P.etpFl || P.eepFl;
     const eoTxt = eoFl ? ` (FMC EO CRZ ceiling <span class="bfill">${esc(eoFl)}</span>)` : "";
-    $("pBrief").innerHTML =
+    const briefHtml =
       `<p><b>1. Diversion Airport, Routing &amp; Terrain (OI.4.4):</b> Our flight today is from ${B("bFrom")} to ${B("bTo")}. Between EEP and ETP our ERA is ${B("bEra1")}; after ETP our ERA is ${B("bEra2")}. Latest NOTAMs and METARs confirm both are adequate and suitable. Alternates are entered in FMC <b>FIX INFO / ALTN</b> (<b>ROUTE 2</b> recommended), with both direct track and airway routing checked against <b>MORA / MEA</b> (${B("bMea")}).</p>` +
       `<p><b>2. Max Altitudes &amp; Strategy (OI.4.4):</b> Checked FMC <b>EO CRZ</b> driftdown/obstacle ceiling${eoTxt}, plus QRH <b>OI.4.6 / PI</b> max altitudes for <b>Standard (LRC 280 kt / M.79 — fuel critical)</b> and <b>Fixed Speed (310 kt / M.79 — time critical)</b>.</p>` +
       `<p><b>3. Descent Required / Unable to Maintain Altitude (OI.4.5):</b><br>` +
@@ -1719,6 +2385,47 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       `<p><b>4. Descent Not Required / Able to Maintain Altitude (OI.4.5):</b><br>` +
       `• <b>No thrust loss / medical / cargo fire or smoke:</b> Turn ${ang} ${B("bTurnCf")}, deviate ${off} off airway, and descend or climb 500 ft from present FL. Track to our ERA via ${B("bCfAwy")} using ${B("bCfStr")} strategy.</p>` +
       `<p><b>5. Monitoring &amp; ETP Review (OI.4.5):</b> Monitor en-route diversion airport status throughout EDTO. Approaching ETP, review this EDTO briefing again for ${B("bEra2")}.</p>`;
+    $("pBrief").innerHTML = briefHtml;
+
+    // Gate 3 Briefing Mode
+    const bm = !!P._briefMode;
+    $("bModeBtn").setAttribute("aria-pressed", String(bm));
+    $("bModeBtn").textContent = bm ? "Briefing Mode: ON · Tap to return to edit" : "Briefing Mode: OFF · Tap for enlarged read-only view";
+    $("bModeCard").hidden = !bm;
+    $("bEditWrap").hidden = bm;
+    if (bm) {
+      $("bModeNote").textContent = P.bNote && P.bNote.trim() ? P.bNote : "No diversion routing note entered.";
+      $("bModeBrief").innerHTML = briefHtml;
+    }
+
+    // Gate 4 Crossfeed timer
+    const xf = P.xf, xfBtn = $("xfBtn"), xfReset = $("xfReset"), xfLog = $("xfLog");
+    if (!xf || !xf.startUtc) {
+      xfBtn.textContent = "Start X-Feed (log UTC)";
+      xfBtn.classList.remove("running");
+      xfBtn.disabled = false;
+      xfReset.hidden = true;
+      xfLog.hidden = true;
+    } else if (!xf.endUtc) {
+      xfBtn.textContent = `End X-Feed (started ${xf.startUtc} UTC)`;
+      xfBtn.classList.add("running");
+      xfBtn.disabled = false;
+      xfReset.hidden = false;
+      xfLog.hidden = false;
+      xfLog.textContent = `Started: ${xf.startUtc} UTC · Valve OPEN checked (bright → dim)`;
+    } else {
+      const elMin = Math.max(0, Math.round((xf.endMs - xf.startMs) / 60000));
+      xfBtn.textContent = `X-Feed Complete (${xf.startUtc} → ${xf.endUtc} UTC)`;
+      xfBtn.classList.remove("running");
+      xfBtn.disabled = true;
+      xfReset.hidden = false;
+      xfLog.hidden = false;
+      xfLog.textContent = `Started: ${xf.startUtc} UTC · Ended: ${xf.endUtc} UTC · Elapsed: ${elMin} min`;
+    }
+
+    renderBadges();
+    renderSanity();
+    renderGates(fe, ft);
   }
   load(); render();
 
@@ -1981,6 +2688,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     row("Speed", [o.mach ? `<b class="mono">M${o.mach.toFixed(2).slice(1)}</b>` : "", o.costIndex != null ? `CI ${o.costIndex}` : "", o.cruiseTas ? `TAS <span class="mono">${o.cruiseTas}</span> kt` : "", o.speedPlan ? `<span class="s">(${esc(o.speedPlan)})</span>` : ""].filter(Boolean).join(" · "));
     row("Distance", [o.grdDist ? `<span class="mono">${o.grdDist}</span> NM ground` : "", o.airDist ? `<span class="mono">${o.airDist}</span> NM air` : "", o.fltMin ? `flight time <span class="mono">${hmm(o.fltMin)}</span>` : ""].filter(Boolean).join(" · "));
     row("Wind / ISA", [o.avgWc != null ? `average ${Math.abs(o.avgWc)} kt ${o.avgWc < 0 ? "headwind" : "tailwind"}` : "", o.avgIsa != null ? `ISA ${o.avgIsa >= 0 ? "+" : "−"}${Math.abs(o.avgIsa)} °C` : ""].filter(Boolean).join(" · "));
+    row("Fuel (OFP)", [o.takeoffFuel != null ? `T/OFF <span class="mono">${Math.round(o.takeoffFuel).toLocaleString("en-US")}</span> kg` : "", o.minDivFuel != null ? `MDF <span class="mono">${Math.round(o.minDivFuel).toLocaleString("en-US")}</span> kg` : ""].filter(Boolean).join(" · "));
     row("Route", o.route ? `<span class="mono" style="font-size:13px">${esc(o.route)}</span>` : "");
     row("Waypoints", `${o.points.filter((p) => !p.pseudo).length} fixes, ${o.points.filter((p) => p.pseudo).length} plan points`);
     const eas = (e.alternates || []).map((c) => `<b class="mono">${esc(c)}</b> ${aptLabel(airport(c))}`).join("<br>");
@@ -2314,11 +3022,14 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       if (Number.isFinite(ofp.zfw)) patch.zfw = String(Math.round(ofp.zfw));
       if (Number.isFinite(ofp.tow)) patch.tow = String(Math.round(ofp.tow));
       if (Number.isFinite(ofp.takeoffFuel)) { patch.toFuel = String(Math.round(ofp.takeoffFuel)); patch.fob = String(Math.round(ofp.takeoffFuel)); }
+      if (Number.isFinite(ofp.minDivFuel)) patch.mdf = String(Math.round(ofp.minDivFuel));
       if (ofp.std) patch.atd = ofp.std;
       if (ofp.sta) patch.eta = ofp.sta;
       const pts = (ofp.edto && ofp.edto.points) || [];
       const eepRow = pts.find((x) => /^EEP/.test(x.name));
       const etpRow = pts.find((x) => /^ETP/.test(x.name));
+      if (etpRow && Number.isFinite(etpRow.critFuel)) patch.critFuel = String(Math.round(etpRow.critFuel * 1000));
+      if (etpRow && Number.isFinite(etpRow.fob)) patch.etpFob = String(Math.round(etpRow.fob * 1000));
       if (eepRow && eepRow.isa && eepRow.isa.length) patch.eepIsa = String(Math.max(...eepRow.isa));
       const etpIsaVal = (etpRow && etpRow.isa && etpRow.isa.length) ? Math.max(...etpRow.isa) : (Number.isFinite(ofp.avgIsa) ? ofp.avgIsa : null);
       if (etpIsaVal != null) patch.isa = String(etpIsaVal);
@@ -2388,7 +3099,9 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     if (!ofp || !route || $("mapSec").hidden) return;
     const W = svg.parentElement.clientWidth;
     if (!W) { const v = $("mapSec").closest(".view"); if (!v || !v.hidden) setTimeout(drawMap, 60); return; }
-    const H = Math.round(Math.max(300, Math.min(560, W * 0.8)));
+    const H = svg.parentElement.classList.contains("fs")
+      ? Math.max(300, svg.parentElement.clientHeight || window.innerHeight)
+      : Math.round(Math.max(300, Math.min(560, W * 0.8)));
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H);
 
     const rings = [], renRings = [];
@@ -2505,7 +3218,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     const newExp = !same && !!calc.exp && !!(calc.expApt && changedIds.has(calc.expApt.id));
     const newEtp = !same && !!(r && r.etp);
     if (r) {
-      const [mx, my] = S(r.mid); out.push(`<path class="pt edp" d="M${mx - 5} ${my}L${mx} ${my - 5}L${mx + 5} ${my}L${mx} ${my + 5}Z"/>`); label(r.mid, "halfway", "g", true);
+      const [mx, my] = S(r.mid); out.push(`<path class="pt edp" d="M${mx - 5} ${my}L${mx} ${my - 5}L${mx + 5} ${my}L${mx} ${my + 5}Z"/>`);
       if (calc.eep) dot(calc.eep, newEep ? "ren" : "ee", "EEP", newEep ? "p" : "");
       if (calc.exp) dot(calc.exp, newExp ? "ren" : "ee", "EXP", newExp ? "p" : "");
       const apart = r.etp ? Math.hypot(S(r.etp)[0] - S(r.edp)[0], S(r.etp)[1] - S(r.edp)[1]) : 0;
@@ -2552,7 +3265,7 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     $("mapLegend").innerHTML = (segRingApts.length ? `<span><i style="background:var(--accent)"></i>${calc.R} NM adequate ring (${segRingApts.map((a) => esc(a.id)).join(", ")})</span>` : "") +
       (changedApts.length ? `<span><i style="background:var(--ren)"></i>Re-nominated (${changedApts.map((a) => esc(a.id)).join(", ")}) · new ring / EEP / ETP / EXP</span>` : "") +
       (eraApts.length ? `<span><i style="background:var(--accent);opacity:.35"></i>Other ERA (${eraApts.map((a) => esc(a.id)).join(" ")})</span>` : "") +
-      (r ? `<span><i style="background:var(--warn)"></i>EEP / EXP</span><span><i style="background:#16a34a"></i>halfway fix, 90° line, EDP</span><span><i style="background:var(--err)"></i>${newEtp ? "EDTO segment" : "ETP, EDTO segment"}</span>` :
+      (r ? `<span><i style="background:var(--warn)"></i>EEP / EXP</span><span><i style="background:#16a34a"></i>90° line, EDP</span><span><i style="background:var(--err)"></i>${newEtp ? "EDTO segment" : "ETP, EDTO segment"}</span>` :
         (midOnly ? `<span><i style="background:#16a34a"></i>direct EDP</span>` : "")) +
       (qe.length ? `<span><i style="background:#facc15"></i>Equi Distance</span>` : "") +
       (edpq.pick ? `<span><i style="background:var(--muted)"></i>Tap an airport to add it; tap a yellow one to remove it</span>` : "");
@@ -2631,10 +3344,10 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
   let aptList = null;
   const allAirports = () => { if (!aptList) { airport("XXXX"); aptList = aptIndex ? [...new Set(aptIndex.values())] : []; } return aptList; };
 
-  // pan and zoom (instant SVG transform during gesture; crisp redraw on settle)
+  // pan, zoom and fullscreen (instant SVG transform during gesture; never traps page scroll)
   (function () {
-    const svg = $("map"), ptr = new Map();
-    let last = null, settleTimer = 0;
+    const svg = $("map"), wrap = $("mapWrap"), exitBtn = $("mapExit"), fsBtn = $("zFs"), ptr = new Map();
+    let last = null, settleTimer = 0, isFs = false;
     const at = (e) => { const b = svg.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
     const previewTransform = (immediate) => {
       clearTimeout(settleTimer);
@@ -2654,14 +3367,38 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
       view.cx += (x - W / 2) * (1 / view.z - 1 / z); view.cy += (y - H / 2) * (1 / view.z - 1 / z); view.z = z; view.fit = false;
       previewTransform(immediate);
     };
+    const setFs = (on) => {
+      isFs = !!on;
+      ptr.clear(); last = null; clearTimeout(settleTimer);
+      wrap.classList.toggle("fs", isFs);
+      exitBtn.hidden = !isFs;
+      fsBtn.textContent = isFs ? "✕" : "⛶";
+      fsBtn.setAttribute("aria-label", isFs ? "Exit fullscreen map" : "Fullscreen map");
+      fsBtn.title = isFs ? "Exit fullscreen" : "Fullscreen map";
+      document.body.style.overflow = isFs ? "hidden" : "";
+      view = null;
+      drawMap();
+    };
     let down = null;
-    svg.addEventListener("pointerdown", (e) => { svg.setPointerCapture(e.pointerId); ptr.set(e.pointerId, at(e)); last = null; down = ptr.size === 1 ? { p: at(e), moved: 0 } : null; });
+    svg.addEventListener("pointerdown", (e) => {
+      const isTouch = e.pointerType === "touch";
+      // Inline touch: leave single-finger vertical swipe to native page scroll (touch-action: pan-y)
+      if (!isTouch || isFs || ptr.size >= 1) {
+        try { svg.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      ptr.set(e.pointerId, at(e));
+      last = null;
+      down = ptr.size === 1 ? { p: at(e), moved: 0, touch: isTouch } : null;
+    });
     svg.addEventListener("pointermove", (e) => {
       if (!ptr.has(e.pointerId) || !view) return;
       const prev = ptr.get(e.pointerId), cur = at(e); ptr.set(e.pointerId, cur);
       if (down) down.moved = Math.max(down.moved, Math.hypot(cur[0] - down.p[0], cur[1] - down.p[1]));
-      if (ptr.size === 1) { view.cx -= (cur[0] - prev[0]) / view.z; view.cy -= (cur[1] - prev[1]) / view.z; view.fit = false; previewTransform(false); }
-      else if (ptr.size === 2) {
+      if (ptr.size === 1) {
+        // Inline single-finger touch scrolls the page instead of trapping the user in the map
+        if (!isFs && e.pointerType === "touch") return;
+        view.cx -= (cur[0] - prev[0]) / view.z; view.cy -= (cur[1] - prev[1]) / view.z; view.fit = false; previewTransform(false);
+      } else if (ptr.size === 2) {
         const [a, b] = [...ptr.values()], dd = Math.hypot(a[0] - b[0], a[1] - b[1]);
         if (last) zoomAt(dd / last, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, false);
         last = dd;
@@ -2669,19 +3406,28 @@ table.cht.pa td.mono{font-size:13px;font-weight:700}
     });
     const up = (e) => {
       const tap = down && down.moved < 6 && ptr.size === 1 && e.type === "pointerup";
-      const moved = down && down.moved >= 6;
+      const moved = down && down.moved >= 6 && (isFs || e.pointerType !== "touch");
       ptr.delete(e.pointerId); last = null;
       if (tap) pickAt(...down.p);
       else if (moved && ptr.size === 0) { clearTimeout(settleTimer); drawMap(); }
       down = null;
     };
-    svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
-    svg.addEventListener("wheel", (e) => { e.preventDefault(); const [x, y] = at(e); zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, x, y, false); }, { passive: false });
+    svg.addEventListener("pointerup", up);
+    svg.addEventListener("pointercancel", up);
+    svg.addEventListener("lostpointercapture", (e) => { ptr.delete(e.pointerId); last = null; down = null; });
+    window.addEventListener("blur", () => { ptr.clear(); last = null; down = null; });
+    svg.addEventListener("wheel", (e) => {
+      if (!isFs && !e.ctrlKey && !e.metaKey) return; // allow normal page scroll when inline
+      e.preventDefault(); const [x, y] = at(e); zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, x, y, false);
+    }, { passive: false });
     $("zIn").addEventListener("click", () => zoomAt(1.5, svg.clientWidth / 2, svg.clientHeight / 2, true));
     $("zOut").addEventListener("click", () => zoomAt(1 / 1.5, svg.clientWidth / 2, svg.clientHeight / 2, true));
     $("zFit").addEventListener("click", () => { clearTimeout(settleTimer); view = null; drawMap(); });
+    fsBtn.addEventListener("click", () => setFs(!isFs));
+    exitBtn.addEventListener("click", () => setFs(false));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && isFs) setFs(false); });
     window.addEventListener("resize", () => { if (view && view.fit) view = null; drawMap(); });
-    window.addEventListener("tabshow", (e) => { if (e.detail === "crz") { if (view && view.fit) view = null; drawMap(); } });
+    window.addEventListener("tabshow", (e) => { if (isFs && e.detail !== "crz") setFs(false); if (e.detail === "crz") { if (view && view.fit) view = null; drawMap(); } });
   })();
 
   document.querySelectorAll("[data-goto]").forEach((b) => b.addEventListener("click", () => {

@@ -40,7 +40,7 @@ test("OFP: header, route, level and speed", () => {
   assert.equal(ofp.cruiseFL, 350);
   assert.equal(ofp.mach, 0.79); assert.equal(ofp.costIndex, 30); assert.equal(ofp.cruiseTas, 467);
   assert.equal(ofp.route, "VOCI DODSI W46 MDI M300 OKABU P756 ISVUR R461 PUGER PUGER1G WMKK");
-  assert.equal(ofp.grdDist, 1697); assert.equal(ofp.zfw, 60500); assert.equal(ofp.takeoffFuel, 15422);
+  assert.equal(ofp.grdDist, 1697); assert.equal(ofp.zfw, 60500); assert.equal(ofp.takeoffFuel, 15422); assert.equal(ofp.minDivFuel, 2981);
 });
 
 test("OFP: waypoints with coordinates and nav-log data", () => {
