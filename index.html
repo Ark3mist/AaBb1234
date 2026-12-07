@@ -150,7 +150,8 @@ details>summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:600
 #map:active{cursor:grabbing}
 .mapexit{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:3;min-height:44px;padding:0 14px;border-radius:10px;font-weight:700;font-size:14px;background:var(--panel);border:1.5px solid var(--accent);color:var(--h-ink);box-shadow:0 2px 10px rgba(0,0,0,.38)}
 .mapexit[hidden]{display:none}
-.freshbtn{min-height:30px;padding:4px 10px;border-radius:999px;font:700 11px/1.2 inherit;background:var(--field);color:var(--err);border:1px solid var(--err);white-space:nowrap;cursor:pointer}
+.freshbtn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border-radius:8px;background:var(--field);color:var(--err);border:1px solid var(--err);cursor:pointer;flex:none}
+.freshbtn svg{width:16px;height:16px}
 .freshbtn:hover{background:var(--err);color:#fff}
 .zoomctl{position:absolute;top:8px;right:8px;z-index:2;display:flex;flex-direction:column;gap:4px}
 .mapwrap.fs .zoomctl{top:calc(10px + env(safe-area-inset-top));right:10px}
@@ -374,7 +375,7 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     <h1>EDTO CRZ <span id="tabTitle" class="tabtitle"></span></h1>
     <span class="right">
       <span class="fleetbadge" title="Charts and procedures apply to B737-800 only">B737-800 ONLY · OI.4.6/4.7</span>
-      <button type="button" id="freshBtn" class="freshbtn" title="Clear all flight data and start fresh">Start Fresh</button>
+      <button type="button" id="freshBtn" class="freshbtn" aria-label="Clear all data and start new" title="Clear all data and start new"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>
       <button type="button" id="updBadge" class="updbadge" hidden>Update available</button>
     </span>
   </header>
@@ -1671,7 +1672,7 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-57";
+  const APP_VERSION = "1-11-58";
   $("verTxt").textContent = APP_VERSION;
   // Updates: version.json (never cached) says what is live. A newer version is applied automatically
   // when the app opens or comes back to the front; mid-use it shows "Update available" and applies on tap.
@@ -1733,7 +1734,7 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
   $("updBtn").addEventListener("click", () => checkUpdate(true));
   $("updBadge").addEventListener("click", () => { if (latest && latest !== APP_VERSION) applyUpdate(latest, false); else { showTab("set"); checkUpdate(true); } });
   $("freshBtn").addEventListener("click", () => {
-    if (!confirm("Start a fresh flight?\n\nClears OFP, re-nomination, EDTO calculator inputs, and PREP worksheet across all tabs.\n\n(Saved diversion routing notes and appearance are kept.)")) return;
+    if (!confirm("Clear all flight data and start new?\n\nClears OFP, re-nomination, EDTO calculator inputs, and PREP worksheet across all tabs.\n\n(Saved diversion routing notes and appearance are kept.)")) return;
     try { Object.keys(localStorage).filter((k) => /^(edto|crz)\./.test(k) && k !== "edto.theme" && k !== "edto.routes").forEach((k) => localStorage.removeItem(k)); } catch (e) {}
     location.hash = ""; location.reload();
   });
