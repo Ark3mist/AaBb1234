@@ -145,10 +145,13 @@ details>summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:600
 /* while a finger moves the map, labels are hidden: browsers re-lay-out SVG text on every scale change */
 .mapwrap.gest #map text{display:none}
 #map{display:block;width:100%;transform-origin:0 0;will-change:transform;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
-.mapwrap.fs #map{flex:1;height:100%;touch-action:none}
+.mapwrap.fs #map,.mapwrap.zoomed #map{touch-action:none}
+.mapwrap.fs #map{flex:1;height:100%}
 #map:active{cursor:grabbing}
 .mapexit{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:3;min-height:44px;padding:0 14px;border-radius:10px;font-weight:700;font-size:14px;background:var(--panel);border:1.5px solid var(--accent);color:var(--h-ink);box-shadow:0 2px 10px rgba(0,0,0,.38)}
 .mapexit[hidden]{display:none}
+.freshbtn{min-height:30px;padding:4px 10px;border-radius:999px;font:700 11px/1.2 inherit;background:var(--field);color:var(--err);border:1px solid var(--err);white-space:nowrap;cursor:pointer}
+.freshbtn:hover{background:var(--err);color:#fff}
 .zoomctl{position:absolute;top:8px;right:8px;z-index:2;display:flex;flex-direction:column;gap:4px}
 .mapwrap.fs .zoomctl{top:calc(10px + env(safe-area-inset-top));right:10px}
 .zoomctl button{width:38px;height:38px;padding:0;font-size:17px;font-weight:700;background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.25)}
@@ -371,6 +374,7 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     <h1>EDTO CRZ <span id="tabTitle" class="tabtitle"></span></h1>
     <span class="right">
       <span class="fleetbadge" title="Charts and procedures apply to B737-800 only">B737-800 ONLY · OI.4.6/4.7</span>
+      <button type="button" id="freshBtn" class="freshbtn" title="Clear all flight data and start fresh">Start Fresh</button>
       <button type="button" id="updBadge" class="updbadge" hidden>Update available</button>
     </span>
   </header>
@@ -1667,7 +1671,7 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
 
   // ---------- version and update ----------
   // Keep APP_VERSION equal to version.json; bump both (and CACHE in sw.js) on each release.
-  const APP_VERSION = "1-11-56";
+  const APP_VERSION = "1-11-57";
   $("verTxt").textContent = APP_VERSION;
   // Updates: version.json (never cached) says what is live. A newer version is applied automatically
   // when the app opens or comes back to the front; mid-use it shows "Update available" and applies on tap.
@@ -1728,6 +1732,11 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
   }
   $("updBtn").addEventListener("click", () => checkUpdate(true));
   $("updBadge").addEventListener("click", () => { if (latest && latest !== APP_VERSION) applyUpdate(latest, false); else { showTab("set"); checkUpdate(true); } });
+  $("freshBtn").addEventListener("click", () => {
+    if (!confirm("Start a fresh flight?\n\nClears OFP, re-nomination, EDTO calculator inputs, and PREP worksheet across all tabs.\n\n(Saved diversion routing notes and appearance are kept.)")) return;
+    try { Object.keys(localStorage).filter((k) => /^(edto|crz)\./.test(k) && k !== "edto.theme" && k !== "edto.routes").forEach((k) => localStorage.removeItem(k)); } catch (e) {}
+    location.hash = ""; location.reload();
+  });
   $("wipeBtn").addEventListener("click", () => {
     if (!confirm("Clear all saved data on this device: EDTO inputs, worksheet, saved diversion routings, OFP and map settings? Appearance is kept.")) return;
     try { Object.keys(localStorage).filter((k) => /^(edto|crz)\./.test(k) && k !== "edto.theme").forEach((k) => localStorage.removeItem(k)); } catch (e) {}
@@ -3376,23 +3385,34 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
   let aptList = null;
   const allAirports = () => { if (!aptList) { airport("XXXX"); aptList = aptIndex ? [...new Set(aptIndex.values())] : []; } return aptList; };
 
-  // pan, zoom and fullscreen (instant SVG transform during gesture; never traps page scroll)
+  // pan, zoom and fullscreen (instant GPU transform during gesture; never traps page scroll)
   (function () {
     const svg = $("map"), wrap = $("mapWrap"), exitBtn = $("mapExit"), fsBtn = $("zFs"), ptr = new Map();
-    let last = null, settleTimer = 0, isFs = false, gest = false;
-    // pointer position in map pixels. The map itself may carry a gesture transform, so measure from its frame
-    // (never transformed) plus the map's offset inside it, taken while the map is untransformed.
-    // The map's screen position is read once when a gesture starts (reading it on every finger move forces the
-    // browser to re-lay-out the page each time, which is what made pinching lag).
+    let last = null, lastMid = null, settleTimer = 0, isFs = false, gest = false;
     let org = null;
     const measure = () => { const b = svg.getBoundingClientRect(); org = [b.left, b.top]; };
     const at = (e) => { if (!org) measure(); return [e.clientX - org[0], e.clientY - org[1]]; };
+    const canPanTouch = () => isFs || !!(view && !view.fit);
+    const syncZoomUi = () => {
+      const zoomed = !isFs && !!(view && !view.fit);
+      wrap.classList.toggle("zoomed", zoomed);
+      if (isFs) {
+        exitBtn.hidden = false;
+        exitBtn.textContent = "✕ Exit Map";
+      } else if (zoomed) {
+        exitBtn.hidden = false;
+        exitBtn.textContent = "↺ Reset Zoom";
+      } else {
+        exitBtn.hidden = true;
+      }
+    };
     // gesture transform written at most once per screen frame
     let pend = null, praf = 0;
     const paint = () => { praf = 0; if (pend !== null) { svg.style.transform = pend; pend = null; } };
     mapPendClear = () => { pend = null; cancelAnimationFrame(praf); praf = 0; };
     const previewTransform = (immediate) => {
       clearTimeout(settleTimer);
+      syncZoomUi();
       if (immediate || !mapGeo || !mapGeo.rv || !view) { drawMap(); return; }
       const rv = mapGeo.rv, sc = view.z / rv.z;
       const tx = rv.W / 2 * (1 - sc) + (rv.cx - view.cx) * view.z;
@@ -3414,26 +3434,26 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     };
     const setFs = (on) => {
       isFs = !!on;
-      ptr.clear(); last = null; clearTimeout(settleTimer);
+      ptr.clear(); last = null; lastMid = null; clearTimeout(settleTimer);
       wrap.classList.toggle("fs", isFs);
-      exitBtn.hidden = !isFs;
       fsBtn.textContent = isFs ? "✕" : "⛶";
       fsBtn.setAttribute("aria-label", isFs ? "Exit fullscreen map" : "Fullscreen map");
       fsBtn.title = isFs ? "Exit fullscreen" : "Fullscreen map";
       document.body.style.overflow = isFs ? "hidden" : "";
-      view = null;
+      view = null; org = null;
       drawMap();
+      syncZoomUi();
     };
     let down = null;
     svg.addEventListener("pointerdown", (e) => {
       const isTouch = e.pointerType === "touch";
-      // Inline touch: leave single-finger vertical swipe to native page scroll (touch-action: pan-y)
-      if (!isTouch || isFs || ptr.size >= 1) {
+      // Inline unzoomed touch: leave single-finger swipe to native page scroll; once zoomed or fullscreen, capture for 2D pan
+      if (!isTouch || canPanTouch() || ptr.size >= 1) {
         try { svg.setPointerCapture(e.pointerId); } catch (_) {}
       }
       if (!ptr.size && !gest) measure();
       ptr.set(e.pointerId, at(e));
-      last = null;
+      last = null; lastMid = null;
       down = ptr.size === 1 ? { p: at(e), moved: 0, touch: isTouch } : null;
     });
     svg.addEventListener("pointermove", (e) => {
@@ -3441,18 +3461,24 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
       const prev = ptr.get(e.pointerId), cur = at(e); ptr.set(e.pointerId, cur);
       if (down) down.moved = Math.max(down.moved, Math.hypot(cur[0] - down.p[0], cur[1] - down.p[1]));
       if (ptr.size === 1) {
-        // Inline single-finger touch scrolls the page instead of trapping the user in the map
-        if (!isFs && e.pointerType === "touch") return;
+        if (e.pointerType === "touch" && !canPanTouch()) return;
         view.cx -= (cur[0] - prev[0]) / view.z; view.cy -= (cur[1] - prev[1]) / view.z; view.fit = false; previewTransform(false);
       } else if (ptr.size === 2) {
         const [a, b] = [...ptr.values()], dd = Math.hypot(a[0] - b[0], a[1] - b[1]);
-        if (last) zoomAt(dd / last, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, false);
-        last = dd;
+        const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        if (lastMid) {
+          view.cx -= (mid[0] - lastMid[0]) / view.z;
+          view.cy -= (mid[1] - lastMid[1]) / view.z;
+          view.fit = false;
+        }
+        if (last && dd > 0) zoomAt(dd / last, mid[0], mid[1], false);
+        else if (lastMid) previewTransform(false);
+        last = dd; lastMid = mid;
       }
     });
     const up = (e) => {
       const tap = down && down.moved < 6 && ptr.size === 1 && e.type === "pointerup";
-      ptr.delete(e.pointerId); last = null;
+      ptr.delete(e.pointerId); last = null; lastMid = null;
       if (tap) pickAt(...down.p);
       else if (gest && ptr.size === 0) { gest = false; clearTimeout(settleTimer); drawMap(); }
       down = null;
@@ -3460,8 +3486,8 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     svg.addEventListener("pointerup", up);
     svg.addEventListener("pointercancel", up);
     const drop = () => { if (gest && ptr.size === 0) { gest = false; clearTimeout(settleTimer); drawMap(); } };
-    svg.addEventListener("lostpointercapture", (e) => { ptr.delete(e.pointerId); last = null; down = null; drop(); });
-    window.addEventListener("blur", () => { ptr.clear(); last = null; down = null; drop(); });
+    svg.addEventListener("lostpointercapture", (e) => { ptr.delete(e.pointerId); last = null; lastMid = null; down = null; drop(); });
+    window.addEventListener("blur", () => { ptr.clear(); last = null; lastMid = null; down = null; drop(); });
     svg.addEventListener("wheel", (e) => {
       if (!isFs && !e.ctrlKey && !e.metaKey) return; // allow normal page scroll when inline
       e.preventDefault();
@@ -3473,9 +3499,9 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
     }, { passive: false });
     $("zIn").addEventListener("click", () => zoomAt(1.5, svg.clientWidth / 2, svg.clientHeight / 2, true));
     $("zOut").addEventListener("click", () => zoomAt(1 / 1.5, svg.clientWidth / 2, svg.clientHeight / 2, true));
-    $("zFit").addEventListener("click", () => { clearTimeout(settleTimer); view = null; drawMap(); });
+    $("zFit").addEventListener("click", () => { clearTimeout(settleTimer); view = null; drawMap(); syncZoomUi(); });
     fsBtn.addEventListener("click", () => setFs(!isFs));
-    exitBtn.addEventListener("click", () => setFs(false));
+    exitBtn.addEventListener("click", () => { if (isFs) setFs(false); else { clearTimeout(settleTimer); view = null; drawMap(); syncZoomUi(); } });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && isFs) setFs(false); });
     // iOS fires resize whenever the toolbar slides while scrolling; the inline map depends only on width
     let rsW = 0, rsH = 0;
@@ -3483,9 +3509,9 @@ input.miss-in{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
       const w = wrap.clientWidth, h = isFs ? wrap.clientHeight : 0;
       if (w === rsW && h === rsH) return;
       rsW = w; rsH = h; org = null;
-      if (view && view.fit) view = null; drawMap();
+      if (view && view.fit) view = null; drawMap(); syncZoomUi();
     });
-    window.addEventListener("tabshow", (e) => { if (isFs && e.detail !== "crz") setFs(false); if (e.detail === "crz") { if (view && view.fit) view = null; drawMap(); } });
+    window.addEventListener("tabshow", (e) => { if (isFs && e.detail !== "crz") setFs(false); if (e.detail === "crz") { if (view && view.fit) view = null; drawMap(); syncZoomUi(); } });
   })();
 
   document.querySelectorAll("[data-goto]").forEach((b) => b.addEventListener("click", () => {
